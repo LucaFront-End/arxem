@@ -6,7 +6,15 @@ import {
   type FeedFormat,
   type FeedMarketplace
 } from './src/lib/catalogFeed'
-import { fetchLiveCatalogWithWixAndBanxico } from './src/lib/wixHeadless'
+import {
+  DEFAULT_FX_MARGIN_MXN,
+  DEFAULT_WIX_CLIENT_ID,
+  DEFAULT_WIX_SITE_ID,
+  WIX_CHECKOUT_BASE_URL,
+  fetchLiveCatalogWithWixAndBanxico
+} from './src/lib/wixHeadless'
+import { createArxemWixCheckout } from './src/lib/wixCheckout'
+import { fetchNormalizedWixOrder } from './src/lib/wixOrder'
 
 function arxemCatalogFeedPlugin(): Plugin {
   const attachFeedMiddleware = (middlewares: {
@@ -30,12 +38,99 @@ function arxemCatalogFeedPlugin(): Plugin {
       const parsed = new URL(req.url || '/', 'http://localhost:5173')
       const pathname = parsed.pathname.toLowerCase()
 
+      const isCheckoutEndpoint = pathname === '/api/checkout'
+      const isOrderEndpoint = pathname === '/api/order'
       const isCatalogEndpoint = pathname === '/api/catalog'
       const isFeedEndpoint =
         pathname === '/api/feed' || pathname.startsWith('/catalog-feed/')
 
-      if (!isCatalogEndpoint && !isFeedEndpoint) {
+      if (
+        !isCheckoutEndpoint &&
+        !isOrderEndpoint &&
+        !isCatalogEndpoint &&
+        !isFeedEndpoint
+      ) {
         next()
+        return
+      }
+
+      if (isCheckoutEndpoint) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, max-age=0, must-revalidate')
+        res.setHeader('Access-Control-Allow-Origin', '*')
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 200
+          res.end('')
+          return
+        }
+        if (req.method !== 'POST') {
+          res.statusCode = 405
+          res.end(JSON.stringify({ error: 'Method Not Allowed' }))
+          return
+        }
+        try {
+          const chunks: Uint8Array[] = []
+          for await (const chunk of req as unknown as AsyncIterable<Uint8Array>) {
+            chunks.push(chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk))
+          }
+          const bodyStr = Buffer.concat(chunks).toString('utf-8')
+          const body = bodyStr ? JSON.parse(bodyStr) : {}
+          const result = await createArxemWixCheckout({
+            items: Array.isArray(body.items) ? body.items : [],
+            origin: body.origin || 'http://localhost:5173',
+            visitorAccessToken: body.visitorAccessToken,
+            apiKey: process.env.WIX_API_KEY?.trim() || undefined,
+            siteId: process.env.WIX_SITE_ID?.trim() || DEFAULT_WIX_SITE_ID,
+            clientId: process.env.WIX_CLIENT_ID?.trim() || DEFAULT_WIX_CLIENT_ID,
+            banxicoToken: process.env.BANXICO_TOKEN?.trim() || undefined,
+            marginMxn: process.env.FX_MARGIN_MXN
+              ? Number(process.env.FX_MARGIN_MXN)
+              : DEFAULT_FX_MARGIN_MXN,
+            checkoutBaseUrl:
+              process.env.WIX_CHECKOUT_BASE_URL?.trim() || WIX_CHECKOUT_BASE_URL
+          })
+          res.statusCode = 200
+          res.end(JSON.stringify(result))
+        } catch (err) {
+          res.statusCode = 500
+          res.end(
+            JSON.stringify({
+              error: 'Checkout creation failed',
+              message: err instanceof Error ? err.message : 'Unknown error'
+            })
+          )
+        }
+        return
+      }
+
+      if (isOrderEndpoint) {
+        res.setHeader('Cache-Control', 'no-store, no-cache, max-age=0, must-revalidate')
+        res.setHeader('Access-Control-Allow-Origin', '*')
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        const orderId = parsed.searchParams.get('orderId') || ''
+        if (!orderId) {
+          res.statusCode = 400
+          res.end(JSON.stringify({ error: 'Missing orderId parameter' }))
+          return
+        }
+        const apiKey = process.env.WIX_API_KEY?.trim() || ''
+        if (!apiKey) {
+          res.statusCode = 404
+          res.end(JSON.stringify({ error: 'Order lookup requires WIX_API_KEY', orderId }))
+          return
+        }
+        const order = await fetchNormalizedWixOrder({
+          orderId,
+          apiKey,
+          siteId: process.env.WIX_SITE_ID?.trim() || DEFAULT_WIX_SITE_ID
+        })
+        if (!order) {
+          res.statusCode = 404
+          res.end(JSON.stringify({ error: 'Order not found', orderId }))
+          return
+        }
+        res.statusCode = 200
+        res.end(JSON.stringify(order))
         return
       }
 

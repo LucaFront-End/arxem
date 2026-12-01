@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ArxemLogo } from './ArxemLogo';
 import { StorePillar, SectorSlug } from '../data/catalogData';
+import { useCatalog } from '../context/CatalogContext';
 
 export type ActiveRoute =
   | 'home'
@@ -24,7 +25,8 @@ export type ActiveRoute =
   | 'blindaje-personalizado'
   | 'campana-vidrio'
   | 'contacto'
-  | 'producto';
+  | 'producto'
+  | 'thank-you';
 
 interface NavbarProps {
   activeRoute: ActiveRoute;
@@ -56,6 +58,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [customDropdownOpen, setCustomDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const { currency, setCurrency, exchangeRate, effectiveRate } = useCatalog();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -93,6 +96,17 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           <div className="flex items-center gap-4 shrink-0">
+            {exchangeRate && (
+              <>
+                <span className="hidden lg:inline-flex items-center gap-1.5 text-white/60">
+                  <span>TC Banxico:</span>
+                  <strong className="text-white font-semibold">
+                    ${effectiveRate.toFixed(2)} MXN
+                  </strong>
+                </span>
+                <span className="text-white/20 hidden lg:inline">|</span>
+              </>
+            )}
             <button
               onClick={() => onNavigate('campana-vidrio')}
               className="inline-flex items-center gap-1.5 text-amber-300 hover:text-amber-200 transition-colors font-semibold"
@@ -299,8 +313,34 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           </nav>
 
-          {/* Right Action Controls (Cart/Quote Drawer) */}
+          {/* Right Action Controls (Currency Switcher + Cart/Quote Drawer) */}
           <div className="flex items-center gap-2.5">
+            {/* Minimalist Currency Switcher MXN | USD */}
+            <div
+              role="group"
+              aria-label="Cambiar moneda"
+              title={`Tipo de cambio activo: 1 USD = $${effectiveRate.toFixed(2)} MXN`}
+              className="hidden sm:inline-flex items-center bg-white border border-[#0D1117]/12 rounded-full p-0.5 shadow-sm"
+            >
+              {(['MXN', 'USD'] as const).map((curr) => {
+                const active = currency === curr;
+                return (
+                  <button
+                    key={curr}
+                    type="button"
+                    onClick={() => setCurrency(curr)}
+                    className={`px-2.5 py-1.5 rounded-full font-mono text-[11px] tracking-[0.08em] transition-all ${
+                      active
+                        ? 'bg-[#0D1117] text-white font-bold shadow-xs'
+                        : 'text-[#0D1117]/55 hover:text-[#0D1117]'
+                    }`}
+                  >
+                    {curr}
+                  </button>
+                );
+              })}
+            </div>
+
             <button
               onClick={onOpenCart}
               className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[#0D1117] hover:bg-[#0052FF] text-white text-xs font-semibold transition-all shadow-sm"
@@ -326,6 +366,36 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
           <div className="lg:hidden bg-white border-b border-[#0D1117]/10 px-6 py-6 space-y-3 animate-fadeIn">
+            <div className="flex items-center justify-between px-3 py-2.5 rounded-2xl bg-[#F7F7F4] border border-[#0D1117]/8">
+              <div>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-[#0D1117]/50 block">
+                  Moneda de Catálogo
+                </span>
+                <span className="font-mono text-[11px] text-[#0D1117]/75">
+                  TC: 1 USD = ${effectiveRate.toFixed(2)} MXN
+                </span>
+              </div>
+              <div className="inline-flex items-center bg-white border border-[#0D1117]/12 rounded-full p-0.5">
+                {(['MXN', 'USD'] as const).map((curr) => {
+                  const active = currency === curr;
+                  return (
+                    <button
+                      key={curr}
+                      type="button"
+                      onClick={() => setCurrency(curr)}
+                      className={`px-3 py-1 rounded-full font-mono text-[11px] transition-all ${
+                        active
+                          ? 'bg-[#0D1117] text-white font-bold'
+                          : 'text-[#0D1117]/55'
+                      }`}
+                    >
+                      {curr}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => {

@@ -735,7 +735,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
   onSelectProduct,
   onAddToCart
 }) => {
-  const { products } = useCatalog();
+  const { products, currency, formatPrice } = useCatalog();
   const [wallPerimeterM, setWallPerimeterM] = useState<number>(14);
   const [shieldHeightM, setShieldHeightM] = useState<number>(2.1); // Standard 2.10m NOM-229
   const [doorsCount, setDoorsCount] = useState<number>(1);
@@ -998,9 +998,9 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                 </span>
                 <span
                   style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className="text-lg font-extrabold text-[#0D1117] mt-1 block"
+                  className="text-lg font-extrabold text-[#0D1117] mt-1 block tabular-nums"
                 >
-                  ${totalInvestmentMXN.toLocaleString('es-MX')}
+                  {formatPrice(totalInvestmentMXN, { decimals: 0 })}
                 </span>
               </div>
             </div>
@@ -1206,15 +1206,15 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                       <div className="text-right shrink-0">
                         <span
                           style={{ fontFamily: "'Outfit', sans-serif" }}
-                          className="font-extrabold text-base block"
+                          className="font-extrabold text-base block tabular-nums"
                         >
-                          ${sheet.priceMXN.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                          {formatPrice(sheet.priceMXN, { decimals: 2 })}
                         </span>
                         <span
                           className={`font-mono text-[10px] ${isSelected ? 'text-white/75' : 'text-[#0D1117]/40'
                             }`}
                         >
-                          MXN / placa
+                          {currency} / placa
                         </span>
                       </div>
                     </button>
@@ -1276,12 +1276,14 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                     </span>
                     <div
                       style={{ fontFamily: "'Outfit', sans-serif" }}
-                      className="text-4xl font-extrabold tracking-tight text-[#0D1117] mt-0.5"
+                      className="text-4xl font-extrabold tracking-tight text-[#0D1117] mt-0.5 tabular-nums"
                     >
-                      ${totalInvestmentMXN.toLocaleString('es-MX', { minimumFractionDigits: 2 })}{' '}
-                      <span className="text-xs font-mono uppercase tracking-[0.16em] text-[#0D1117]/40 font-normal">
-                        MXN
-                      </span>
+                      {formatPrice(totalInvestmentMXN, { decimals: 2 })}{' '}
+                      {currency === 'MXN' && (
+                        <span className="text-xs font-mono uppercase tracking-[0.16em] text-[#0D1117]/40 font-normal">
+                          MXN
+                        </span>
+                      )}
                     </div>
                   </div>
                   <span className="font-mono text-[11px] text-[#0D1117]/45">
@@ -1375,9 +1377,13 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                     </h3>
                     <span
                       style={{ fontFamily: "'Outfit', sans-serif" }}
-                      className="text-lg font-extrabold text-[#0D1117] mt-0.5 block"
+                      className="text-lg font-extrabold text-[#0D1117] mt-0.5 block tabular-nums"
                     >
-                      ${sheetProd.basePrice.toLocaleString('es-MX')} MXN
+                      {formatPrice(sheetProd.basePrice, {
+                        priceUsd: sheetProd.priceUsd,
+                        decimals: 2,
+                        showCode: true
+                      })}
                     </span>
                   </div>
 

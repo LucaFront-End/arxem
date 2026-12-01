@@ -6,6 +6,8 @@ export interface ProductVariant {
   inventory: string;
   sku: string;
   weight: number;
+  wixVariantId?: string;
+  priceUsd?: number;
 }
 
 export type StorePillar = 'catalogo-general' | 'vidrios-emplomados' | 'blindaje';
@@ -39,6 +41,8 @@ export interface CatalogProduct {
   normCompliance: string;
   priceUsd?: number;
   fxRateApplied?: number;
+  wixProductId?: string;
+  wixStoreRawPrice?: number;
 }
 
 export const CATALOG_PRODUCTS: CatalogProduct[] = [

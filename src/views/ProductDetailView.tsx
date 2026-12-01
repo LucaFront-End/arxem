@@ -11,7 +11,10 @@ import {
   ShieldCheck,
   Truck,
   FileCheck,
-  CheckCircle2
+  CheckCircle2,
+  CreditCard,
+  Loader2,
+  Lock
 } from 'lucide-react';
 import {
   CatalogProduct,
@@ -25,7 +28,12 @@ import {
   openWhatsAppWithQuote
 } from '../data/taxonomyData';
 import { ActiveRoute } from '../components/Navbar';
-import { trackViewContent, trackLeadQuote } from '../lib/metaPixel';
+import {
+  trackViewContent,
+  trackLeadQuote,
+  trackInitiateCheckout
+} from '../lib/metaPixel';
+import { startArxemCheckoutRedirect } from '../lib/wixVisitorSession';
 
 function resolveInitialVariant(product: CatalogProduct): ProductVariant | null {
   if (product.variants.length === 0) return null;
@@ -69,13 +77,15 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   onAddToCart,
   onNavigate
 }) => {
-  const { products } = useCatalog();
+  const { products, currency, formatPrice } = useCatalog();
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() =>
     resolveInitialVariant(product)
   );
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
+  const [buyingNow, setBuyingNow] = useState(false);
+  const [buyError, setBuyError] = useState<string | null>(null);
   const [openAccordion, setOpenAccordion] = useState<'specs' | 'shipping' | 'norma' | null>('specs');
   const lastTrackedContentRef = useRef<string>('');
   const prevProductIdRef = useRef<string>(product.id);
@@ -166,6 +176,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   }, [product, selectedVariant]);
 
   const activePrice = selectedVariant ? selectedVariant.price : product.basePrice;
+  const activePriceUsd =
+    selectedVariant?.priceUsd ?? (!selectedVariant ? product.priceUsd : undefined);
   const activeSku = selectedVariant?.sku || product.sku || 'ARX-STD';
   const activeWeight = selectedVariant?.weight || product.weight || 1;
   const activeVariantLabel = selectedVariant?.label || 'Estándar de Línea';
@@ -189,6 +201,33 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     }
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1600);
+  };
+
+  const handleDirectCheckout = async () => {
+    if (buyingNow) return;
+    setBuyError(null);
+    setBuyingNow(true);
+    try {
+      const line = [
+        {
+          id: `${product.id}::${activeVariantLabel}`,
+          product,
+          variantLabel: activeVariantLabel,
+          unitPrice: activePrice,
+          quantity
+        }
+      ];
+      trackInitiateCheckout(line, activePrice * quantity);
+      const { checkoutUrl } = await startArxemCheckoutRedirect(line);
+      window.location.href = checkoutUrl;
+    } catch (err) {
+      setBuyError(
+        err instanceof Error
+          ? err.message
+          : 'No pudimos abrir el checkout en línea.'
+      );
+      setBuyingNow(false);
+    }
   };
 
   const handleInstantQuoteWhatsApp = () => {
@@ -383,10 +422,12 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   style={{ fontFamily: "'Outfit', sans-serif" }}
                   className="text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-[#0D1117] tabular-nums"
                 >
-                  ${activePrice.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
-                  <span className="text-xs font-mono font-normal text-[#0D1117]/45 ml-1.5">
-                    MXN
-                  </span>
+                  {formatPrice(activePrice, { priceUsd: activePriceUsd, decimals: 2 })}
+                  {currency === 'MXN' && (
+                    <span className="text-xs font-mono font-normal text-[#0D1117]/45 ml-1.5">
+                      MXN
+                    </span>
+                  )}
                 </div>
                 <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-700 font-semibold">
                   ● En Stock · Envío Hoy
@@ -507,15 +548,44 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                     <>
                       <ShoppingBag className="w-4 h-4" />
                       <span>
-                        Agregar — $
-                        {(activePrice * quantity).toLocaleString('es-MX', {
-                          maximumFractionDigits: 0
+                        Agregar —{' '}
+                        {formatPrice(activePrice * quantity, {
+                          priceUsd:
+                            typeof activePriceUsd === 'number'
+                              ? activePriceUsd * quantity
+                              : undefined,
+                          decimals: 0
                         })}
                       </span>
                     </>
                   )}
                 </button>
               </div>
+
+              <button
+                type="button"
+                disabled={buyingNow}
+                onClick={handleDirectCheckout}
+                style={{ fontFamily: "'Outfit', sans-serif" }}
+                className="w-full py-3.5 px-6 rounded-full bg-[#0052FF] hover:bg-[#0040CC] disabled:opacity-65 text-white text-xs uppercase tracking-[0.16em] font-extrabold transition-colors flex items-center justify-center gap-2 shadow-sm"
+              >
+                {buyingNow ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Abriendo Checkout Seguro...</span>
+                  </>
+                ) : (
+                  <>
+                    <CreditCard className="w-4 h-4" />
+                    <span>Comprar Ahora (Checkout en Línea)</span>
+                    <Lock className="w-3.5 h-3.5 opacity-80" />
+                  </>
+                )}
+              </button>
+
+              {buyError && (
+                <p className="text-xs font-mono text-red-600 px-2">{buyError}</p>
+              )}
 
               <button
                 type="button"
@@ -903,7 +973,10 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                         style={{ fontFamily: "'Outfit', sans-serif" }}
                         className="text-sm font-extrabold text-[#0D1117] shrink-0"
                       >
-                        ${rel.basePrice.toLocaleString('es-MX', { maximumFractionDigits: 0 })}
+                        {formatPrice(rel.basePrice, {
+                          priceUsd: rel.priceUsd,
+                          decimals: 0
+                        })}
                       </span>
                     </div>
                   </article>

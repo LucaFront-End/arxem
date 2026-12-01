@@ -1,13 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   X,
   ShoppingBag,
   Trash2,
   PhoneCall,
   Database,
-  CheckCircle2,
   ArrowUpRight,
-  Code2
+  Code2,
+  Lock,
+  Loader2,
+  CreditCard,
+  AlertCircle
 } from 'lucide-react';
 import { CatalogProduct } from '../data/catalogData';
 import {
@@ -15,7 +18,9 @@ import {
   saveQuoteToCMS,
   openWhatsAppWithQuote
 } from '../data/taxonomyData';
+import { useCatalog } from '../context/CatalogContext';
 import { trackInitiateCheckout } from '../lib/metaPixel';
+import { startArxemCheckoutRedirect } from '../lib/wixVisitorSession';
 
 export interface CartItem {
   id: string;
@@ -42,9 +47,41 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onRemove,
   onClear
 }) => {
+  const { currency, formatPrice, effectiveRate } = useCatalog();
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+
   if (!isOpen) return null;
 
   const totalMXN = items.reduce((acc, it) => acc + it.unitPrice * it.quantity, 0);
+  const totalUsdExact = items.reduce((acc, it) => {
+    const matchedVar = it.product.variants.find(
+      (v) => v.label === it.variantLabel
+    );
+    const unitUsd =
+      matchedVar?.priceUsd ??
+      (!matchedVar ? it.product.priceUsd : undefined) ??
+      it.unitPrice / effectiveRate;
+    return acc + unitUsd * it.quantity;
+  }, 0);
+
+  const handleWixOnlineCheckout = async () => {
+    if (items.length === 0 || checkoutLoading) return;
+    setCheckoutError(null);
+    setCheckoutLoading(true);
+    try {
+      trackInitiateCheckout(items, totalMXN);
+      const { checkoutUrl } = await startArxemCheckoutRedirect(items);
+      window.location.href = checkoutUrl;
+    } catch (err) {
+      setCheckoutError(
+        err instanceof Error
+          ? err.message
+          : 'No pudimos conectar con el checkout. Intenta nuevamente o cotiza por WhatsApp.'
+      );
+      setCheckoutLoading(false);
+    }
+  };
 
   const handleCheckoutWhatsAppAndCMS = () => {
     if (items.length === 0) return;
@@ -117,71 +154,130 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             </div>
           ) : (
             <div className="divide-y divide-[#0D1117]/10 my-4">
-              {items.map((item) => (
-                <div key={item.id} className="py-4 flex gap-3 items-start">
-                  <img
-                    src={item.product.media[0]}
-                    alt={item.product.name}
-                    className="w-16 h-16 rounded-xl object-contain bg-[#F7F7F4] p-1.5 border border-[#0D1117]/10 shrink-0"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="font-display font-bold text-xs text-[#0D1117] line-clamp-2">
-                      {item.product.name}
-                    </div>
-                    <div className="font-mono text-[11px] text-[#0052FF] mt-0.5">
-                      {item.variantLabel}
-                    </div>
-                    <div className="font-mono font-bold text-xs text-[#0D1117] mt-1">
-                      ${(item.unitPrice * item.quantity).toLocaleString('es-MX', {
-                        minimumFractionDigits: 2
-                      })}{' '}
-                      MXN
-                    </div>
+              {items.map((item) => {
+                const matchedVar = item.product.variants.find(
+                  (v) => v.label === item.variantLabel
+                );
+                const unitUsd =
+                  matchedVar?.priceUsd ??
+                  (!matchedVar ? item.product.priceUsd : undefined);
 
-                    <div className="flex items-center gap-2 mt-2">
-                      <button
-                        onClick={() => onUpdateQty(item.id, -1)}
-                        className="w-6 h-6 rounded bg-[#F7F7F4] font-mono text-xs font-bold"
-                      >
-                        -
-                      </button>
-                      <span className="font-mono text-xs font-bold">{item.quantity}</span>
-                      <button
-                        onClick={() => onUpdateQty(item.id, 1)}
-                        className="w-6 h-6 rounded bg-[#F7F7F4] font-mono text-xs font-bold"
-                      >
-                        +
-                      </button>
-                      <button
-                        onClick={() => onRemove(item.id)}
-                        className="ml-auto text-red-500 hover:text-red-700 p-1"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                return (
+                  <div key={item.id} className="py-4 flex gap-3 items-start">
+                    <img
+                      src={item.product.media[0]}
+                      alt={item.product.name}
+                      className="w-16 h-16 rounded-xl object-contain bg-[#F7F7F4] p-1.5 border border-[#0D1117]/10 shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="font-display font-bold text-xs text-[#0D1117] line-clamp-2">
+                        {item.product.name}
+                      </div>
+                      <div className="font-mono text-[11px] text-[#0052FF] mt-0.5">
+                        {item.variantLabel}
+                      </div>
+                      <div className="font-mono font-bold text-xs text-[#0D1117] mt-1 tabular-nums">
+                        {formatPrice(item.unitPrice * item.quantity, {
+                          priceUsd:
+                            typeof unitUsd === 'number'
+                              ? unitUsd * item.quantity
+                              : undefined,
+                          decimals: 2,
+                          showCode: true
+                        })}
+                      </div>
+
+                      <div className="flex items-center gap-2 mt-2">
+                        <button
+                          onClick={() => onUpdateQty(item.id, -1)}
+                          className="w-6 h-6 rounded bg-[#F7F7F4] font-mono text-xs font-bold"
+                        >
+                          -
+                        </button>
+                        <span className="font-mono text-xs font-bold">{item.quantity}</span>
+                        <button
+                          onClick={() => onUpdateQty(item.id, 1)}
+                          className="w-6 h-6 rounded bg-[#F7F7F4] font-mono text-xs font-bold"
+                        >
+                          +
+                        </button>
+                        <button
+                          onClick={() => onRemove(item.id)}
+                          className="ml-auto text-red-500 hover:text-red-700 p-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
 
         {items.length > 0 && (
           <div className="pt-4 border-t border-[#0D1117]/10 space-y-3">
-            <div className="flex items-baseline justify-between">
-              <span className="font-mono text-xs uppercase text-[#0D1117]/60">Total Neto:</span>
-              <span className="font-mono text-2xl font-extrabold text-[#0D1117]">
-                ${totalMXN.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
-              </span>
+            <div>
+              <div className="flex items-baseline justify-between">
+                <span className="font-mono text-xs uppercase text-[#0D1117]/60">
+                  Total Neto:
+                </span>
+                <span className="font-mono text-2xl font-extrabold text-[#0D1117] tabular-nums">
+                  {formatPrice(totalMXN, {
+                    priceUsd: totalUsdExact,
+                    decimals: 2,
+                    showCode: true
+                  })}
+                </span>
+              </div>
+              {currency === 'USD' && (
+                <p className="text-right font-mono text-[10px] text-[#0D1117]/50 mt-0.5">
+                  Checkout en MXN ($
+                  {totalMXN.toLocaleString('es-MX', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                  })}{' '}
+                  MXN · TC ${effectiveRate.toFixed(2)})
+                </p>
+              )}
             </div>
 
+            {checkoutError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{checkoutError}</span>
+              </div>
+            )}
+
             <button
-              onClick={handleCheckoutWhatsAppAndCMS}
-              className="w-full py-4 px-5 rounded-2xl bg-[#0D1117] hover:bg-[#0052FF] text-white font-display font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-lg"
+              type="button"
+              disabled={checkoutLoading}
+              onClick={handleWixOnlineCheckout}
+              className="w-full py-4 px-5 rounded-2xl bg-[#0D1117] hover:bg-[#0052FF] disabled:opacity-65 text-white font-display font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-lg"
             >
-              <PhoneCall className="w-4 h-4" />
-              <span>Procesar Pedido / Cotizar en WhatsApp</span>
-              <ArrowUpRight className="w-4 h-4" />
+              {checkoutLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Redirigiendo a Pago Seguro...</span>
+                </>
+              ) : (
+                <>
+                  <CreditCard className="w-4 h-4" />
+                  <span>Pagar en Línea (Checkout Seguro)</span>
+                  <Lock className="w-3.5 h-3.5 opacity-75" />
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCheckoutWhatsAppAndCMS}
+              className="w-full py-3 px-4 rounded-2xl bg-[#F7F7F4] hover:bg-[#0D1117]/10 text-[#0D1117] font-display font-semibold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2"
+            >
+              <PhoneCall className="w-3.5 h-3.5 text-[#0052FF]" />
+              <span>Cotizar por WhatsApp</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
 
             <button

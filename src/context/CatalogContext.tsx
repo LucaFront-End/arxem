@@ -13,21 +13,59 @@ import {
   type LiveCatalogResult
 } from '../lib/wixHeadless';
 
+export type DisplayCurrency = 'MXN' | 'USD';
+
+export interface FormatPriceOptions {
+  priceUsd?: number;
+  decimals?: number;
+  showCode?: boolean;
+}
+
 interface CatalogContextValue {
   products: CatalogProduct[];
   exchangeRate: ExchangeRateInfo | null;
+  effectiveRate: number;
   isLiveSynced: boolean;
+  currency: DisplayCurrency;
+  setCurrency: (c: DisplayCurrency) => void;
+  toggleCurrency: () => void;
+  formatPrice: (amountMxn: number, opts?: FormatPriceOptions) => string;
   refreshCatalog: () => Promise<void>;
 }
 
-const STORAGE_KEY = 'arxem_live_catalog_v1';
+const STORAGE_KEY = 'arxem_live_catalog_v2';
+const CURRENCY_STORAGE_KEY = 'arxem_currency_v1';
+const FALLBACK_EFFECTIVE_RATE = 20.55;
 
 const CatalogContext = createContext<CatalogContextValue>({
   products: CATALOG_PRODUCTS,
   exchangeRate: null,
+  effectiveRate: FALLBACK_EFFECTIVE_RATE,
   isLiveSynced: false,
+  currency: 'MXN',
+  setCurrency: () => { },
+  toggleCurrency: () => { },
+  formatPrice: (amountMxn, opts) => {
+    const decimals = opts?.decimals ?? 2;
+    const formatted = amountMxn.toLocaleString('es-MX', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    });
+    return opts?.showCode ? `$${formatted} MXN` : `$${formatted}`;
+  },
   refreshCatalog: async () => { }
 });
+
+function readStoredCurrency(): DisplayCurrency {
+  if (typeof window === 'undefined') return 'MXN';
+  try {
+    const val = window.localStorage.getItem(CURRENCY_STORAGE_KEY);
+    if (val === 'USD' || val === 'MXN') return val;
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'MXN';
+}
 
 function readCachedCatalog(): {
   products: CatalogProduct[];
@@ -63,7 +101,63 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({
     initialCache.exchangeRate
   );
   const [isLiveSynced, setIsLiveSynced] = useState<boolean>(false);
+  const [currency, setCurrencyState] = useState<DisplayCurrency>(() =>
+    readStoredCurrency()
+  );
   const lastFetchedAtRef = useRef<number>(0);
+
+  const effectiveRate =
+    exchangeRate?.effectiveRate && exchangeRate.effectiveRate > 0
+      ? exchangeRate.effectiveRate
+      : FALLBACK_EFFECTIVE_RATE;
+
+  const setCurrency = useCallback((next: DisplayCurrency) => {
+    setCurrencyState(next);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(CURRENCY_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+  }, []);
+
+  const toggleCurrency = useCallback(() => {
+    setCurrencyState((prev) => {
+      const next: DisplayCurrency = prev === 'MXN' ? 'USD' : 'MXN';
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(CURRENCY_STORAGE_KEY, next);
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  const formatPrice = useCallback(
+    (amountMxn: number, opts?: FormatPriceOptions): string => {
+      const decimals = opts?.decimals ?? 2;
+      if (currency === 'USD') {
+        const usdVal =
+          opts?.priceUsd && opts.priceUsd > 0
+            ? opts.priceUsd
+            : amountMxn / effectiveRate;
+        const formatted = usdVal.toLocaleString('en-US', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+        return `$${formatted} USD`;
+      }
+      const formatted = amountMxn.toLocaleString('es-MX', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+      return opts?.showCode ? `$${formatted} MXN` : `$${formatted}`;
+    },
+    [currency, effectiveRate]
+  );
 
   const refreshCatalog = useCallback(async () => {
     lastFetchedAtRef.current = Date.now();
@@ -142,7 +236,12 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({
       value={{
         products,
         exchangeRate,
+        effectiveRate,
         isLiveSynced,
+        currency,
+        setCurrency,
+        toggleCurrency,
+        formatPrice,
         refreshCatalog
       }}
     >

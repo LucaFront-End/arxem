@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Sparkles, SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CatalogProduct, StorePillar } from "../../data/catalogData";
+import { useCatalog } from "../../context/CatalogContext";
 
 export interface BentoCategoryConfig {
   id: string;
@@ -183,6 +184,7 @@ export function CategoriesBentoGrid({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [previewCatId, setPreviewCatId] = useState<string | null>(null);
   const [previewSubcat, setPreviewSubcat] = useState<string | null>(null);
+  const { currency, formatPrice } = useCatalog();
 
   const activePreviewCat = BENTO_CATEGORIES.find(
     (c) => c.id === previewCatId
@@ -366,14 +368,16 @@ export function CategoriesBentoGrid({
                       </div>
 
                       <div className="pt-3 mt-3 border-t border-[#0D1117]/8 flex items-center justify-between">
-                        <span className="font-mono font-bold text-sm text-[#0D1117]">
-                          $
-                          {prod.basePrice.toLocaleString("es-MX", {
-                            minimumFractionDigits: 2,
+                        <span className="font-mono font-bold text-sm text-[#0D1117] tabular-nums">
+                          {formatPrice(prod.basePrice, {
+                            priceUsd: prod.priceUsd,
+                            decimals: 2,
                           })}{" "}
-                          <span className="text-[10px] font-normal text-[#0D1117]/45">
-                            MXN
-                          </span>
+                          {currency === "MXN" && (
+                            <span className="text-[10px] font-normal text-[#0D1117]/45">
+                              MXN
+                            </span>
+                          )}
                         </span>
                         <ArrowUpRight className="w-4 h-4 text-[#0D1117]/40 group-hover:text-[#0052FF] transition-colors" />
                       </div>

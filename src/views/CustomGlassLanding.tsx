@@ -640,7 +640,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
   onSelectProduct,
   onAddToCart
 }) => {
-  const { products } = useCatalog();
+  const { products, currency, formatPrice } = useCatalog();
   const [widthCm, setWidthCm] = useState<number>(60.96); // 24"
   const [heightCm, setHeightCm] = useState<number>(91.44); // 36"
   const [selectedSpecId, setSelectedSpecId] = useState<string>('china-8mm');
@@ -920,9 +920,9 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                 </span>
                 <span
                   style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className="text-lg font-extrabold text-[#0D1117] mt-1 block"
+                  className="text-lg font-extrabold text-[#0D1117] mt-1 block tabular-nums"
                 >
-                  ${totalEstimatedMXN.toLocaleString('es-MX')}
+                  {formatPrice(totalEstimatedMXN, { decimals: 0 })}
                 </span>
               </div>
             </div>
@@ -1236,12 +1236,14 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                     </span>
                     <div
                       style={{ fontFamily: "'Outfit', sans-serif" }}
-                      className="text-4xl font-extrabold tracking-tight text-[#0D1117] mt-0.5"
+                      className="text-4xl font-extrabold tracking-tight text-[#0D1117] mt-0.5 tabular-nums"
                     >
-                      ${totalEstimatedMXN.toLocaleString('es-MX', { minimumFractionDigits: 2 })}{' '}
-                      <span className="text-xs font-mono uppercase tracking-[0.16em] text-[#0D1117]/40 font-normal">
-                        MXN
-                      </span>
+                      {formatPrice(totalEstimatedMXN, { decimals: 2 })}{' '}
+                      {currency === 'MXN' && (
+                        <span className="text-xs font-mono uppercase tracking-[0.16em] text-[#0D1117]/40 font-normal">
+                          MXN
+                        </span>
+                      )}
                     </div>
                   </div>
                   <span className="font-mono text-[11px] text-[#0D1117]/45">
@@ -1336,9 +1338,13 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                     </h3>
                     <span
                       style={{ fontFamily: "'Outfit', sans-serif" }}
-                      className="text-lg font-extrabold text-[#0D1117] mt-0.5 block"
+                      className="text-lg font-extrabold text-[#0D1117] mt-0.5 block tabular-nums"
                     >
-                      ${item.basePrice.toLocaleString('es-MX')} MXN
+                      {formatPrice(item.basePrice, {
+                        priceUsd: item.priceUsd,
+                        decimals: 2,
+                        showCode: true
+                      })}
                     </span>
                   </div>
 

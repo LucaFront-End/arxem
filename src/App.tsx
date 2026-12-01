@@ -9,6 +9,7 @@ import { CustomShieldingLanding } from './views/CustomShieldingLanding';
 import { LeadGlassCampaignLanding } from './views/LeadGlassCampaignLanding';
 import { AboutView } from './views/AboutView';
 import { ContactView } from './views/ContactView';
+import { ThankYouView } from './views/ThankYouView';
 import { CartDrawer, WixCMSModal, CartItem } from './components/Overlays';
 import {
   CATALOG_PRODUCTS,
@@ -69,6 +70,9 @@ function parsePathname(
   if (clean === '/contacto') {
     return { route: 'contacto', product: defaultProd };
   }
+  if (clean === '/thank-you' || clean === '/gracias') {
+    return { route: 'thank-you', product: defaultProd };
+  }
   if (clean.startsWith('/producto')) {
     const slugPart = decodeURIComponent(clean.replace(/^\/producto\/?/, '')).toLowerCase();
     if (slugPart) {
@@ -108,6 +112,8 @@ function buildUrlForRoute(route: ActiveRoute, product?: CatalogProduct): string 
       return '/campana-vidrio';
     case 'contacto':
       return '/contacto';
+    case 'thank-you':
+      return '/thank-you';
     case 'producto':
       return `/producto/${slugifyProduct(product || DEFAULT_PRODUCT)}`;
     default:
@@ -134,8 +140,29 @@ export function App() {
     initialLocation.product
   );
 
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [cartItems, setCartItems] = useState<CartItem[]>(() => {
+    if (typeof window === 'undefined') return [];
+    try {
+      const raw = window.localStorage.getItem('arxem_cart_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw) as CartItem[];
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Ignore invalid stored cart
+    }
+    return [];
+  });
   const [cartOpen, setCartOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem('arxem_cart_v1', JSON.stringify(cartItems));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [cartItems]);
 
   const [cmsRecords, setCmsRecords] = useState<CMSQuoteRecord[]>([]);
   const [cmsModalOpen, setCmsModalOpen] = useState(false);
@@ -310,6 +337,10 @@ export function App() {
     setCartItems((prev) => prev.filter((item) => item.id !== id));
   };
 
+  const handleClearCart = useCallback(() => {
+    setCartItems([]);
+  }, []);
+
   const totalCartCount = cartItems.reduce((sum, it) => sum + it.quantity, 0);
 
   return (
@@ -382,6 +413,13 @@ export function App() {
         {activeRoute === 'contacto' && (
           <ContactView onOpenCMSModal={() => setCmsModalOpen(true)} />
         )}
+
+        {activeRoute === 'thank-you' && (
+          <ThankYouView
+            onNavigate={handleNavigate}
+            onClearCart={handleClearCart}
+          />
+        )}
       </main>
 
       <Footer onNavigate={handleNavigate} />
@@ -392,7 +430,7 @@ export function App() {
         items={cartItems}
         onUpdateQty={handleUpdateCartQty}
         onRemove={handleRemoveCartItem}
-        onClear={() => setCartItems([])}
+        onClear={handleClearCart}
       />
 
       <WixCMSModal

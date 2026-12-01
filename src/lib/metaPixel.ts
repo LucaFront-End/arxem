@@ -188,3 +188,34 @@ export function trackLeadQuote(
     currency: 'MXN'
   });
 }
+
+export function trackPurchase(
+  orderId: string,
+  totalMXN: number,
+  items?: Array<{ id?: string; name?: string; quantity?: number; priceNum?: number }>
+) {
+  if (typeof window === 'undefined' || !orderId) return;
+  const dedupKey = `arxem_pixel_purchased_${orderId}`;
+  try {
+    if (window.sessionStorage.getItem(dedupKey) === '1') return;
+    window.sessionStorage.setItem(dedupKey, '1');
+  } catch {
+    // Ignore storage access errors
+  }
+
+  const normalizedItems = (items ?? []).map((it) => ({
+    id: it.id || 'arxem-item',
+    quantity: it.quantity || 1,
+    item_price: it.priceNum ?? 0
+  }));
+
+  dispatchPixelEvent('Purchase', {
+    order_id: orderId,
+    content_ids: normalizedItems.map((c) => c.id),
+    contents: normalizedItems,
+    content_type: 'product',
+    num_items: normalizedItems.reduce((acc, c) => acc + c.quantity, 0),
+    value: Number((totalMXN || 0).toFixed(2)),
+    currency: 'MXN'
+  });
+}

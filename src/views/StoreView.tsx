@@ -109,10 +109,12 @@ const MinimalGalleryItem: React.FC<{
 }> = ({ product, index, onSelectProduct, onAddToCart }) => {
   const [variantIdx, setVariantIdx] = useState(0);
   const [added, setAdded] = useState(false);
+  const { formatPrice } = useCatalog();
 
   const hasVariants = product.variants && product.variants.length > 0;
   const activeVariant = hasVariants ? product.variants[variantIdx] : null;
   const price = activeVariant ? activeVariant.price : product.basePrice;
+  const priceUsd = activeVariant?.priceUsd ?? (!hasVariants ? product.priceUsd : undefined);
   const variantLabel = activeVariant ? activeVariant.label : 'Estándar de Línea';
 
   const cutout = getStudioCutoutIfAvailable(product);
@@ -229,7 +231,7 @@ const MinimalGalleryItem: React.FC<{
           style={{ fontFamily: "'Outfit', sans-serif" }}
           className="shrink-0 text-[15px] font-extrabold text-[#0D1117] tabular-nums"
         >
-          ${price.toLocaleString('es-MX', { maximumFractionDigits: 0 })}
+          {formatPrice(price, { priceUsd, decimals: 0 })}
         </span>
       </div>
     </motion.article>

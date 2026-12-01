@@ -81,7 +81,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onSelectProduct,
   onAddToCart
 }) => {
-  const { products } = useCatalog();
+  const { products, formatPrice } = useCatalog();
   // 1. WebGL Glass Prism / Lead Glass Hero State
   const prismHeroRef = useRef<GlassPrismHeroHandle>(null);
   const [glassPreset, setGlassPreset] = useState<GlassThicknessPreset>('10mm-francia');
@@ -244,9 +244,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
     heroGlassOptions.find((g) => g.id === glassPreset) || heroGlassOptions[2];
 
   const formatLivePrice = (productId: string, fallback: number) => {
-    const livePrice =
-      products.find((p) => p.id === productId)?.basePrice ?? fallback;
-    return `$${livePrice.toLocaleString('es-MX', { maximumFractionDigits: 2 })} MXN`;
+    const prod = products.find((p) => p.id === productId);
+    const livePrice = prod?.basePrice ?? fallback;
+    return formatPrice(livePrice, {
+      priceUsd: prod?.priceUsd,
+      decimals: 2,
+      showCode: true
+    });
   };
 
   const orbitProducts: Dish[] = [
@@ -397,7 +401,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </strong>{' '}
                 · {activeHeroGlass.pb} · Desde{' '}
                 <span className="font-mono text-[#0D1117]">
-                  ${activeHeroGlass.product.basePrice.toLocaleString('es-MX')} MXN
+                  {formatPrice(activeHeroGlass.product.basePrice, {
+                    priceUsd: activeHeroGlass.product.priceUsd,
+                    decimals: 2,
+                    showCode: true
+                  })}
                 </span>
               </span>
               <span className="text-black/20 hidden sm:inline">—</span>

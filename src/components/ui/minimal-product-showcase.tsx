@@ -16,6 +16,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Check, Plus, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CatalogProduct, StorePillar } from "../../data/catalogData";
+import { useCatalog } from "../../context/CatalogContext";
 
 interface MinimalProductShowcaseProps {
   products: CatalogProduct[];
@@ -304,12 +305,14 @@ function StudioProductCard({
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [justAdded, setJustAdded] = useState(false);
+  const { currency, formatPrice } = useCatalog();
 
   const hasVariants = product.variants && product.variants.length > 0;
   const activeVariant = hasVariants
     ? product.variants[selectedVariantIdx] ?? product.variants[0]
     : null;
   const displayPrice = activeVariant ? activeVariant.price : product.basePrice;
+  const displayUsd = activeVariant?.priceUsd ?? (!hasVariants ? product.priceUsd : undefined);
   const studioImg = getStudioCutout(product);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -476,14 +479,13 @@ function StudioProductCard({
             <span className="block font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#0D1117]/40">
               {activeVariant ? `Medida ${activeVariant.label}` : "Precio Neto"}
             </span>
-            <div className="font-mono text-lg font-extrabold text-[#0D1117] tracking-tight">
-              $
-              {displayPrice.toLocaleString("es-MX", {
-                minimumFractionDigits: 2,
-              })}{" "}
-              <span className="text-[10px] font-normal text-[#0D1117]/45">
-                MXN
-              </span>
+            <div className="font-mono text-lg font-extrabold text-[#0D1117] tracking-tight tabular-nums">
+              {formatPrice(displayPrice, { priceUsd: displayUsd, decimals: 2 })}{" "}
+              {currency === "MXN" && (
+                <span className="text-[10px] font-normal text-[#0D1117]/45">
+                  MXN
+                </span>
+              )}
             </div>
           </div>
 

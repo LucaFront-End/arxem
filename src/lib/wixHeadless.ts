@@ -7,8 +7,11 @@ import {
 } from '../data/catalogData.js';
 
 export const DEFAULT_WIX_CLIENT_ID = '3d1f0766-944a-474c-9303-1821be3c6090';
+export const DEFAULT_WIX_SITE_ID = 'ebc20975-b554-4b9d-ab8e-b4161268a4be';
+export const WIX_STORES_APP_ID = '1380b703-ce81-ff05-f115-39571d94dfcd';
+export const WIX_CHECKOUT_BASE_URL = 'https://dilodigitalmx.wixsite.com/arxem';
 export const WIX_CMS_GLASS_COLLECTION = 'vidriosemplomados';
-export const DEFAULT_FX_MARGIN_MXN = 0.08;
+export const DEFAULT_FX_MARGIN_MXN = 0.80;
 
 export interface ExchangeRateInfo {
   baseRate: number;
@@ -241,7 +244,9 @@ export async function fetchBanxicoExchangeRate(options?: {
   return buildInfo(19.75, 'fallback', endStr);
 }
 
-async function getWixAnonymousToken(clientId: string): Promise<string | null> {
+export async function getWixAnonymousToken(
+  clientId: string = DEFAULT_WIX_CLIENT_ID
+): Promise<string | null> {
   const cached = tokenCache.get(clientId);
   if (cached && Date.now() < cached.expiresAt) {
     return cached.accessToken;
@@ -659,6 +664,7 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
 
       if (existing) {
         activeIds.add(existing.id);
+        existing.wixProductId = wp.id;
         if (wp.name) existing.name = wp.name;
         if (wp.description) {
           existing.descriptionHtml = wp.description;
@@ -672,7 +678,10 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
           existing.weight = wp.weight;
         }
         if (storeMedia.length > 0) existing.media = storeMedia;
-        if (livePrice > 0) existing.basePrice = Number(livePrice.toFixed(2));
+        if (livePrice > 0) {
+          existing.basePrice = Number(livePrice.toFixed(2));
+          existing.wixStoreRawPrice = existing.basePrice;
+        }
 
         // Full dynamic variant sync (supports added, removed, or hidden variants while keeping Pixel IDs stable)
         if (
@@ -736,6 +745,12 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
                 ? String(wv.stock.quantity)
                 : 'IN_STOCK'
               : matched?.inventory ?? liveInventory;
+            const rawWixVarId =
+              wp.manageVariants &&
+              wv.id &&
+              wv.id !== '00000000-0000-0000-0000-000000000000'
+                ? wv.id
+                : undefined;
 
             return {
               id: variantId,
@@ -750,7 +765,8 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
               weight:
                 wv.variant?.weight && wv.variant.weight > 0
                   ? wv.variant.weight
-                  : matched?.weight ?? existing.weight
+                  : matched?.weight ?? existing.weight,
+              ...(rawWixVarId ? { wixVariantId: rawWixVarId } : {})
             };
           });
 
@@ -768,37 +784,50 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
         const mappedVariants: ProductVariant[] =
           visibleWixVars.length > 1 ||
           (wp.manageVariants && visibleWixVars.length >= 1)
-            ? visibleWixVars.map((wv, idx) => ({
-                id: `${canonicalId}-${idx + 1}`,
-                label:
-                  Object.values(wv.choices ?? {}).join(' / ') ||
-                  wv.variant?.sku ||
-                  `Opción ${idx + 1}`,
-                price: Number(
-                  (
-                    wv.variant?.priceData?.discountedPrice ??
-                    wv.variant?.priceData?.price ??
-                    livePrice
-                  ).toFixed(2)
-                ),
-                inventory: wv.stock?.inStock === false ? 'OUT_OF_STOCK' : 'IN_STOCK',
-                sku: wv.variant?.sku ?? '',
-                weight: wv.variant?.weight ?? wp.weight ?? 1
-              }))
+            ? visibleWixVars.map((wv, idx) => {
+                const rawWixVarId =
+                  wp.manageVariants &&
+                  wv.id &&
+                  wv.id !== '00000000-0000-0000-0000-000000000000'
+                    ? wv.id
+                    : undefined;
+                return {
+                  id: `${canonicalId}-${idx + 1}`,
+                  label:
+                    Object.values(wv.choices ?? {}).join(' / ') ||
+                    wv.variant?.sku ||
+                    `Opción ${idx + 1}`,
+                  price: Number(
+                    (
+                      wv.variant?.priceData?.discountedPrice ??
+                      wv.variant?.priceData?.price ??
+                      livePrice
+                    ).toFixed(2)
+                  ),
+                  inventory: wv.stock?.inStock === false ? 'OUT_OF_STOCK' : 'IN_STOCK',
+                  sku: wv.variant?.sku ?? '',
+                  weight: wv.variant?.weight ?? wp.weight ?? 1,
+                  ...(rawWixVarId ? { wixVariantId: rawWixVarId } : {})
+                };
+              })
             : [];
+
+        const computedBase =
+          mappedVariants.length > 0
+            ? Math.min(...mappedVariants.map((v) => v.price))
+            : Number(livePrice.toFixed(2));
 
         const created: CatalogProduct = {
           id: canonicalId,
+          wixProductId: wp.id,
+          wixStoreRawPrice: computedBase,
           name: wp.name,
           descriptionHtml: wp.description ?? '',
           plainText: stripHtmlToPlain(wp.description ?? ''),
           wixCategories: [],
           ribbon: '',
           brand: wp.brand || 'ARXEM',
-          basePrice:
-            mappedVariants.length > 0
-              ? Math.min(...mappedVariants.map((v) => v.price))
-              : Number(livePrice.toFixed(2)),
+          basePrice: computedBase,
           inventory: liveInventory,
           sku: wp.sku || visibleWixVars[0]?.variant?.sku || '',
           weight: wp.weight || visibleWixVars[0]?.variant?.weight || 1,
@@ -918,6 +947,18 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
 
         if (existing) {
           activeIds.add(existing.id);
+          if (storeProd?.id || ref._id) {
+            existing.wixProductId =
+              storeProd?.id || ref._id || existing.wixProductId;
+          }
+          if (
+            typeof existing.wixStoreRawPrice !== 'number' &&
+            storeProd?.priceData?.price
+          ) {
+            existing.wixStoreRawPrice = Number(
+              (storeProd.priceData.discountedPrice ?? storeProd.priceData.price).toFixed(2)
+            );
+          }
           if (linkedName) existing.name = linkedName;
           if (linkedDescHtml) existing.descriptionHtml = linkedDescHtml;
           if (linkedPlain) existing.plainText = linkedPlain;
@@ -942,8 +983,14 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
           }
         } else if (linkedName) {
           const taxonomy = inferTaxonomy(linkedName);
+          const rawStorePrice =
+            storeProd?.priceData?.discountedPrice ?? storeProd?.priceData?.price;
           const created: CatalogProduct = {
             id: targetId,
+            wixProductId: storeProd?.id || ref._id,
+            ...(typeof rawStorePrice === 'number' && rawStorePrice > 0
+              ? { wixStoreRawPrice: Number(rawStorePrice.toFixed(2)) }
+              : {}),
             name: linkedName,
             descriptionHtml: linkedDescHtml,
             plainText: linkedPlain,
@@ -1002,6 +1049,7 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
           const usdMatch = skuUsdMap.get(skuKey);
           if (usdMatch) {
             variant.price = usdMatch.mxn;
+            variant.priceUsd = usdMatch.usd;
             touched = true;
           }
         }

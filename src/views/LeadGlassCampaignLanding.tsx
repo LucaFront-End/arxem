@@ -590,7 +590,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
   onAddToCart,
   onNavigate
 }) => {
-  const { products } = useCatalog();
+  const { products, currency, formatPrice } = useCatalog();
   const [heroPreset, setHeroPreset] = useState<HeroPreset>(HERO_PRESETS[1]);
   const [activeChapterIdx, setActiveChapterIdx] = useState<number>(0);
   const chapterRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -1224,14 +1224,17 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                     </span>
                     <span
                       style={{ fontFamily: "'Outfit', sans-serif" }}
-                      className="text-4xl font-extrabold text-[#0D1117] mt-0.5 block"
+                      className="text-4xl font-extrabold text-[#0D1117] mt-0.5 block tabular-nums"
                     >
-                      ${selectedGlass.basePrice.toLocaleString('es-MX', {
-                        minimumFractionDigits: 2
+                      {formatPrice(selectedGlass.basePrice, {
+                        priceUsd: selectedGlass.priceUsd,
+                        decimals: 2
                       })}{' '}
-                      <span className="text-xs font-mono uppercase tracking-[0.14em] text-[#0D1117]/40 font-normal">
-                        MXN
-                      </span>
+                      {currency === 'MXN' && (
+                        <span className="text-xs font-mono uppercase tracking-[0.14em] text-[#0D1117]/40 font-normal">
+                          MXN
+                        </span>
+                      )}
                     </span>
                   </div>
 
@@ -1352,9 +1355,12 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                   <div className="col-span-4 sm:col-span-2 flex items-center justify-end gap-3">
                     <span
                       style={{ fontFamily: "'Outfit', sans-serif" }}
-                      className="font-extrabold text-base text-[#0D1117]"
+                      className="font-extrabold text-base text-[#0D1117] tabular-nums"
                     >
-                      ${glass.basePrice.toLocaleString('es-MX')}
+                      {formatPrice(glass.basePrice, {
+                        priceUsd: glass.priceUsd,
+                        decimals: 0
+                      })}
                     </span>
 
                     <button
