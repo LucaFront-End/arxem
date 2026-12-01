@@ -6,7 +6,8 @@ import {
   Truck,
   FileCheck
 } from 'lucide-react';
-import { CATALOG_PRODUCTS, CatalogProduct } from '../data/catalogData';
+import { CatalogProduct } from '../data/catalogData';
+import { useCatalog } from '../context/CatalogContext';
 import { saveQuoteToCMS, openWhatsAppWithQuote } from '../data/taxonomyData';
 
 interface CustomShieldingLandingProps {
@@ -734,6 +735,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
   onSelectProduct,
   onAddToCart
 }) => {
+  const { products } = useCatalog();
   const [wallPerimeterM, setWallPerimeterM] = useState<number>(14);
   const [shieldHeightM, setShieldHeightM] = useState<number>(2.1); // Standard 2.10m NOM-229
   const [doorsCount, setDoorsCount] = useState<number>(1);
@@ -767,7 +769,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
   const totalWeightKg = Number((sheetsRequired * activeSheet.weightKg).toFixed(1));
   const totalInvestmentMXN = Number((sheetsRequired * activeSheet.priceMXN).toFixed(2));
 
-  const catalogLeadSheets = CATALOG_PRODUCTS.filter((p) => p.storePillar === 'blindaje');
+  const catalogLeadSheets = products.filter((p) => p.storePillar === 'blindaje');
 
   const handleThicknessSelect = (t: 1 | 1.5 | 2) => {
     setSelectedThickness(t);

@@ -48,11 +48,11 @@ import {
   ARXEM_GLOBE_TESTIMONIALS
 } from '@/components/ui/testimonial-globe';
 import {
-  CATALOG_PRODUCTS,
   CatalogProduct,
   SectorSlug,
   StorePillar
 } from '../data/catalogData';
+import { useCatalog } from '../context/CatalogContext';
 import {
   MASTER_CATEGORIES,
   INDUSTRY_SECTORS,
@@ -81,6 +81,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onSelectProduct,
   onAddToCart
 }) => {
+  const { products } = useCatalog();
   // 1. WebGL Glass Prism / Lead Glass Hero State
   const prismHeroRef = useRef<GlassPrismHeroHandle>(null);
   const [glassPreset, setGlassPreset] = useState<GlassThicknessPreset>('10mm-francia');
@@ -128,13 +129,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const currentMasterCat =
     MASTER_CATEGORIES.find((c) => c.id === selectedMasterCatId) || MASTER_CATEGORIES[0];
 
-  const masterCatProducts = CATALOG_PRODUCTS.filter((p) => {
+  const masterCatProducts = products.filter((p) => {
     const matchCat = p.masterCategory === currentMasterCat.name;
     const matchSub = selectedSubcatFilter ? p.subcategory === selectedSubcatFilter : true;
     return matchCat && matchSub;
   }).slice(0, 4);
 
-  const showcaseProducts = CATALOG_PRODUCTS.filter((p) => p.storePillar === showcasePillar).slice(
+  const showcaseProducts = products.filter((p) => p.storePillar === showcasePillar).slice(
     0,
     8
   );
@@ -154,7 +155,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       ],
       ctaText: 'Configurar Vidrio a Medida',
       ctaAction: () => onNavigate('vidrio-personalizado'),
-      productPreview: CATALOG_PRODUCTS.find((p) => p.id.includes('1d10b4f7')) || CATALOG_PRODUCTS[0]
+      productPreview: products.find((p) => p.id.includes('1d10b4f7')) || products[0]
     },
     {
       index: '02',
@@ -171,7 +172,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       ctaText: 'Calcular Blindaje de Sala',
       ctaAction: () => onNavigate('blindaje-personalizado'),
       productPreview:
-        CATALOG_PRODUCTS.find((p) => p.subcategory === 'Láminas de Plomo') || CATALOG_PRODUCTS[0]
+        products.find((p) => p.subcategory === 'Láminas de Plomo') || products[0]
     },
     {
       index: '03',
@@ -192,8 +193,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           category: 'Protección Radiológica'
         }),
       productPreview:
-        CATALOG_PRODUCTS.find((p) => p.name.toLowerCase().includes('chaleco')) ||
-        CATALOG_PRODUCTS[0]
+        products.find((p) => p.name.toLowerCase().includes('chaleco')) ||
+        products[0]
     },
     {
       index: '04',
@@ -210,8 +211,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       ctaText: 'Ver Catálogo Completo',
       ctaAction: () => onNavigate('tienda', { pillar: 'catalogo-general' }),
       productPreview:
-        CATALOG_PRODUCTS.find((p) => p.name.toLowerCase().includes('chasis')) ||
-        CATALOG_PRODUCTS[0]
+        products.find((p) => p.name.toLowerCase().includes('chasis')) ||
+        products[0]
     }
   ];
 
@@ -221,21 +222,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
       label: 'China · 8 mm',
       pb: '1.9 mm Pb',
       product:
-        CATALOG_PRODUCTS.find((p) => p.id.includes('b2c5150a')) || CATALOG_PRODUCTS[0]
+        products.find((p) => p.id.includes('b2c5150a')) || products[0]
     },
     {
       id: '8mm-alemania' as const,
       label: 'Alemania · 8 mm',
       pb: '2.1 mm Pb',
       product:
-        CATALOG_PRODUCTS.find((p) => p.id.includes('d7a9dd49')) || CATALOG_PRODUCTS[0]
+        products.find((p) => p.id.includes('d7a9dd49')) || products[0]
     },
     {
       id: '10mm-francia' as const,
       label: 'Francia · 10 mm',
       pb: '2.6 mm Pb',
       product:
-        CATALOG_PRODUCTS.find((p) => p.id.includes('1d10b4f7')) || CATALOG_PRODUCTS[0]
+        products.find((p) => p.id.includes('1d10b4f7')) || products[0]
     }
   ];
 
@@ -426,7 +427,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           orderLabel="Cotizar / Comprar"
           onPlay={(dish) => {
             const found =
-              CATALOG_PRODUCTS.find((p) => p.id === dish.productId) || CATALOG_PRODUCTS[0];
+              products.find((p) => p.id === dish.productId) || products[0];
             onSelectProduct(found);
           }}
           onOrder={(dish) => {
@@ -435,7 +436,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               return;
             }
             const found =
-              CATALOG_PRODUCTS.find((p) => p.id === dish.productId) || CATALOG_PRODUCTS[0];
+              products.find((p) => p.id === dish.productId) || products[0];
             onAddToCart(found);
           }}
         />
@@ -467,7 +468,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           SECTION 04: ARQUITECTURA DE LAS 6 CATEGORÍAS (ASYMMETRIC BENTO GRID)
       ===================================================================== */}
       <CategoriesBentoGrid
-        products={CATALOG_PRODUCTS}
+        products={products}
         onNavigateStore={(opts) => onNavigate('tienda', opts)}
         onNavigateCustom={(route) => onNavigate(route)}
         onSelectProduct={onSelectProduct}
@@ -489,7 +490,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           SECTION 06: MINIMALIST STUDIO PRODUCT SHOWCASE (3 STORE PILLARS)
       ===================================================================== */}
       <MinimalProductShowcase
-        products={CATALOG_PRODUCTS}
+        products={products}
         activePillar={showcasePillar}
         onChangePillar={setShowcasePillar}
         onSelectProduct={onSelectProduct}

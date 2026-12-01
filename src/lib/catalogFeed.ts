@@ -31,6 +31,7 @@ export interface GenerateFeedOptions {
   format?: FeedFormat;
   marketplace?: FeedMarketplace;
   expandVariants?: boolean;
+  products?: CatalogProduct[];
   upstreamOverrides?: Map<string, Partial<CatalogFeedItem>>;
 }
 
@@ -336,16 +337,18 @@ export function parseUpstreamTsvOverrides(
 export function buildCatalogFeedItems({
   baseUrl,
   expandVariants = true,
+  products = CATALOG_PRODUCTS,
   upstreamOverrides
 }: {
   baseUrl: string;
   expandVariants?: boolean;
+  products?: CatalogProduct[];
   upstreamOverrides?: Map<string, Partial<CatalogFeedItem>>;
 }): CatalogFeedItem[] {
   const cleanBaseUrl = baseUrl.replace(/\/+$/, '');
   const items: CatalogFeedItem[] = [];
 
-  for (const product of CATALOG_PRODUCTS) {
+  for (const product of products) {
     const cleanName = normalizeTitle(product.name);
     const brand = normalizeBrand(product.brand);
     const allMedia = product.media
@@ -566,11 +569,13 @@ export function generateCatalogFeed({
   format = 'xml',
   marketplace = 'facebook',
   expandVariants = true,
+  products,
   upstreamOverrides
 }: GenerateFeedOptions): GeneratedFeedResult {
   const items = buildCatalogFeedItems({
     baseUrl,
     expandVariants,
+    products,
     upstreamOverrides
   });
 

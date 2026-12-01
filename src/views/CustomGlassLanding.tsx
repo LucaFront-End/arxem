@@ -9,7 +9,8 @@ import {
   FileCheck,
   Sparkles
 } from 'lucide-react';
-import { CATALOG_PRODUCTS, CatalogProduct } from '../data/catalogData';
+import { CatalogProduct } from '../data/catalogData';
+import { useCatalog } from '../context/CatalogContext';
 import { saveQuoteToCMS, openWhatsAppWithQuote } from '../data/taxonomyData';
 
 interface CustomGlassLandingProps {
@@ -639,6 +640,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
   onSelectProduct,
   onAddToCart
 }) => {
+  const { products } = useCatalog();
   const [widthCm, setWidthCm] = useState<number>(60.96); // 24"
   const [heightCm, setHeightCm] = useState<number>(91.44); // 36"
   const [selectedSpecId, setSelectedSpecId] = useState<string>('china-8mm');
@@ -673,12 +675,12 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
   const totalEstimatedMXN = unitEstimatedMXN * quantity;
 
   const closestCatalogGlass = useMemo(() => {
-    const glasses = CATALOG_PRODUCTS.filter((p) => p.storePillar === 'vidrios-emplomados');
+    const glasses = products.filter((p) => p.storePillar === 'vidrios-emplomados');
     const originMatch = glasses.filter((g) =>
       g.name.toLowerCase().includes(activeSpec.origin.toLowerCase())
     );
     return originMatch.length > 0 ? originMatch.slice(0, 3) : glasses.slice(0, 3);
-  }, [activeSpec]);
+  }, [products, activeSpec]);
 
   const handleSaveAndSendWhatsApp = (e: React.FormEvent) => {
     e.preventDefault();

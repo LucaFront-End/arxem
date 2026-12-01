@@ -8,11 +8,11 @@ import {
   X
 } from 'lucide-react';
 import {
-  CATALOG_PRODUCTS,
   CatalogProduct,
   StorePillar,
   SectorSlug
 } from '../data/catalogData';
+import { useCatalog } from '../context/CatalogContext';
 import { INDUSTRY_SECTORS } from '../data/taxonomyData';
 import { ActiveRoute } from '../components/Navbar';
 
@@ -248,6 +248,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
   onAddToCart,
   onNavigate
 }) => {
+  const { products } = useCatalog();
   const [collection, setCollection] = useState<CollectionFilter>('all');
   const [selectedSector, setSelectedSector] = useState<SectorSlug | null>(
     initialSector || null
@@ -282,7 +283,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
     COLLECTIONS.find((c) => c.id === collection) || COLLECTIONS[0];
 
   const filteredProducts = useMemo(() => {
-    return CATALOG_PRODUCTS.filter((p) => {
+    return products.filter((p) => {
       if (!activeCollectionObj.match(p)) return false;
       if (selectedSector && !p.sectors.includes(selectedSector)) return false;
       if (searchQuery.trim()) {
@@ -299,7 +300,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
       if (sortBy === 'price-desc') return b.basePrice - a.basePrice;
       return 0;
     });
-  }, [activeCollectionObj, selectedSector, searchQuery, sortBy]);
+  }, [products, activeCollectionObj, selectedSector, searchQuery, sortBy]);
 
   return (
     <div className="min-h-screen bg-[#F7F7F4] text-[#0D1117] pt-10 pb-28">
@@ -369,7 +370,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
               <nav className="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar pb-2 lg:pb-0">
                 {COLLECTIONS.map((col) => {
                   const active = collection === col.id;
-                  const count = CATALOG_PRODUCTS.filter(col.match).length;
+                  const count = products.filter(col.match).length;
                   return (
                     <button
                       key={col.id}

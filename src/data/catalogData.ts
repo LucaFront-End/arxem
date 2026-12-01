@@ -37,6 +37,8 @@ export interface CatalogProduct {
   rating: number;
   reviewCount: number;
   normCompliance: string;
+  priceUsd?: number;
+  fxRateApplied?: number;
 }
 
 export const CATALOG_PRODUCTS: CatalogProduct[] = [

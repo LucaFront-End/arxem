@@ -14,10 +14,10 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import {
-  CATALOG_PRODUCTS,
   CatalogProduct,
   ProductVariant
 } from '../data/catalogData';
+import { useCatalog } from '../context/CatalogContext';
 import {
   VERIFIED_REVIEWS,
   ClinicalReview,
@@ -69,6 +69,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   onAddToCart,
   onNavigate
 }) => {
+  const { products } = useCatalog();
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [selectedVariant, setSelectedVariant] = useState<ProductVariant | null>(() =>
     resolveInitialVariant(product)
@@ -77,6 +78,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   const [justAdded, setJustAdded] = useState(false);
   const [openAccordion, setOpenAccordion] = useState<'specs' | 'shipping' | 'norma' | null>('specs');
   const lastTrackedContentRef = useRef<string>('');
+  const prevProductIdRef = useRef<string>(product.id);
 
   // Reviews state
   const reviewsSectionRef = useRef<HTMLElement>(null);
@@ -110,13 +112,21 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   }, [baseViewers]);
 
   useEffect(() => {
-    setSelectedImageIdx(0);
-    setSelectedVariant(resolveInitialVariant(product));
-    setQuantity(1);
-    setJustAdded(false);
-    setShowReviewForm(false);
-    setReviewSubmitted(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (prevProductIdRef.current !== product.id) {
+      prevProductIdRef.current = product.id;
+      setSelectedImageIdx(0);
+      setSelectedVariant(resolveInitialVariant(product));
+      setQuantity(1);
+      setJustAdded(false);
+      setShowReviewForm(false);
+      setReviewSubmitted(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (product.variants.length > 0) {
+      setSelectedVariant((prev) =>
+        (prev && product.variants.find((v) => v.id === prev.id)) ||
+        resolveInitialVariant(product)
+      );
+    }
   }, [product]);
 
   // Sync ?variant= query param and fire Meta Pixel ViewContent matching catalog feed id
@@ -166,10 +176,10 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
       ? studioCutout
       : product.media[selectedImageIdx] || product.media[0];
 
-  const siblingMeasures = CATALOG_PRODUCTS.filter(
+  const siblingMeasures = products.filter(
     (p) => p.subcategory === product.subcategory && p.id !== product.id
   );
-  const relatedProducts = CATALOG_PRODUCTS.filter(
+  const relatedProducts = products.filter(
     (p) => p.masterCategory === product.masterCategory && p.id !== product.id
   ).slice(0, 4);
 

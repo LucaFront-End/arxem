@@ -17,6 +17,7 @@ import {
   SectorSlug
 } from './data/catalogData';
 import { getSavedCMSQuotes, CMSQuoteRecord } from './data/taxonomyData';
+import { useCatalog } from './context/CatalogContext';
 import { slugifyProduct } from './lib/catalogFeed';
 import { trackAddToCart, trackPageView } from './lib/metaPixel';
 
@@ -34,37 +35,44 @@ function normalizeNameSlug(name: string): string {
   );
 }
 
-function parsePathname(pathname: string): {
+function parsePathname(
+  pathname: string,
+  catalogList: CatalogProduct[] = CATALOG_PRODUCTS
+): {
   route: ActiveRoute;
   product: CatalogProduct;
 } {
+  const defaultProd =
+    catalogList.find((p) => p.id.includes('b2c5150a')) ||
+    catalogList[0] ||
+    DEFAULT_PRODUCT;
   const clean = pathname.replace(/\/+$/, '') || '/';
 
   if (clean === '/' || clean === '/home') {
-    return { route: 'home', product: DEFAULT_PRODUCT };
+    return { route: 'home', product: defaultProd };
   }
   if (clean === '/tienda') {
-    return { route: 'tienda', product: DEFAULT_PRODUCT };
+    return { route: 'tienda', product: defaultProd };
   }
   if (clean === '/nosotros') {
-    return { route: 'nosotros', product: DEFAULT_PRODUCT };
+    return { route: 'nosotros', product: defaultProd };
   }
   if (clean === '/vidrio-personalizado') {
-    return { route: 'vidrio-personalizado', product: DEFAULT_PRODUCT };
+    return { route: 'vidrio-personalizado', product: defaultProd };
   }
   if (clean === '/blindaje-personalizado') {
-    return { route: 'blindaje-personalizado', product: DEFAULT_PRODUCT };
+    return { route: 'blindaje-personalizado', product: defaultProd };
   }
   if (clean === '/campana-vidrio' || clean === '/vidrio-emplomado') {
-    return { route: 'campana-vidrio', product: DEFAULT_PRODUCT };
+    return { route: 'campana-vidrio', product: defaultProd };
   }
   if (clean === '/contacto') {
-    return { route: 'contacto', product: DEFAULT_PRODUCT };
+    return { route: 'contacto', product: defaultProd };
   }
   if (clean.startsWith('/producto')) {
     const slugPart = decodeURIComponent(clean.replace(/^\/producto\/?/, '')).toLowerCase();
     if (slugPart) {
-      const matched = CATALOG_PRODUCTS.find((p) => {
+      const matched = catalogList.find((p) => {
         const cleanShortId = p.id.replace(/^Product_/i, '').slice(0, 8).toLowerCase();
         return (
           slugifyProduct(p) === slugPart ||
@@ -78,10 +86,10 @@ function parsePathname(pathname: string): {
         return { route: 'producto', product: matched };
       }
     }
-    return { route: 'producto', product: DEFAULT_PRODUCT };
+    return { route: 'producto', product: defaultProd };
   }
 
-  return { route: 'home', product: DEFAULT_PRODUCT };
+  return { route: 'home', product: defaultProd };
 }
 
 function buildUrlForRoute(route: ActiveRoute, product?: CatalogProduct): string {
@@ -108,8 +116,10 @@ function buildUrlForRoute(route: ActiveRoute, product?: CatalogProduct): string 
 }
 
 export function App() {
+  const { products } = useCatalog();
   const initialLocation = parsePathname(
-    typeof window !== 'undefined' ? window.location.pathname : '/'
+    typeof window !== 'undefined' ? window.location.pathname : '/',
+    products
   );
 
   const [activeRoute, setActiveRoute] = useState<ActiveRoute>(initialLocation.route);
@@ -137,6 +147,19 @@ export function App() {
     return () => window.removeEventListener('arxem-cms-updated', refreshCMS);
   }, []);
 
+  // Keep selectedProduct synced with live Wix Headless + Banxico prices
+  useEffect(() => {
+    if (activeRoute === 'producto' && typeof window !== 'undefined') {
+      const parsed = parsePathname(window.location.pathname, products);
+      setSelectedProduct(parsed.product);
+      return;
+    }
+    const updated = products.find((p) => p.id === selectedProduct.id);
+    if (updated && updated !== selectedProduct) {
+      setSelectedProduct(updated);
+    }
+  }, [products, activeRoute, selectedProduct.id]);
+
   // Track route PageViews for Meta Pixel
   useEffect(() => {
     trackPageView();
@@ -145,7 +168,7 @@ export function App() {
   // Sync browser Back / Forward navigation (popstate)
   useEffect(() => {
     const handlePopState = () => {
-      const parsed = parsePathname(window.location.pathname);
+      const parsed = parsePathname(window.location.pathname, products);
       setActiveRoute(parsed.route);
       if (parsed.route === 'producto') {
         setSelectedProduct(parsed.product);
@@ -155,7 +178,7 @@ export function App() {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [products]);
 
   const handleNavigate = useCallback(
     (
@@ -179,7 +202,7 @@ export function App() {
 
       let targetProd = selectedProduct;
       if (options?.productId) {
-        const found = CATALOG_PRODUCTS.find((p) => p.id === options.productId);
+        const found = products.find((p) => p.id === options.productId);
         if (found) {
           targetProd = found;
           setSelectedProduct(found);
@@ -193,7 +216,7 @@ export function App() {
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [selectedProduct]
+    [selectedProduct, products]
   );
 
   const handleSelectProduct = useCallback((product: CatalogProduct) => {

@@ -1,0 +1,905 @@
+import {
+  CATALOG_PRODUCTS,
+  type CatalogProduct,
+  type ProductVariant,
+  type StorePillar,
+  type SectorSlug
+} from '../data/catalogData.js';
+
+export const DEFAULT_WIX_CLIENT_ID = '3d1f0766-944a-474c-9303-1821be3c6090';
+export const WIX_CMS_GLASS_COLLECTION = 'vidriosemplomados';
+export const DEFAULT_FX_MARGIN_MXN = 0.08;
+
+export interface ExchangeRateInfo {
+  baseRate: number;
+  marginMxn: number;
+  effectiveRate: number;
+  source:
+    | 'banxico-sie'
+    | 'banxico-dof'
+    | 'open-er-api'
+    | 'frankfurter'
+    | 'fallback';
+  date: string;
+  fetchedAt: string;
+}
+
+export interface LiveCatalogResult {
+  products: CatalogProduct[];
+  exchangeRate: ExchangeRateInfo;
+  cmsUsdItemsCount: number;
+  syncedAt: string;
+  source: 'wix-headless' | 'static-fallback';
+}
+
+interface FxCacheEntry {
+  info: ExchangeRateInfo;
+  expiresAt: number;
+}
+
+interface TokenCacheEntry {
+  accessToken: string;
+  expiresAt: number;
+}
+
+const fxCache = new Map<number, FxCacheEntry>();
+const tokenCache = new Map<string, TokenCacheEntry>();
+const FX_CACHE_TTL_MS = 15 * 60 * 1000;
+const TOKEN_CACHE_TTL_MS = 50 * 60 * 1000;
+
+async function fetchJsonWithTimeout<T = unknown>(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs = 4500
+): Promise<T | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      ...init,
+      signal: controller.signal
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function formatMexicoDateDdMmYyyy(date: Date): string {
+  const parts = new Intl.DateTimeFormat('es-MX', {
+    timeZone: 'America/Mexico_City',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  }).formatToParts(date);
+  const day = parts.find((p) => p.type === 'day')?.value ?? '01';
+  const month = parts.find((p) => p.type === 'month')?.value ?? '01';
+  const year = parts.find((p) => p.type === 'year')?.value ?? '2026';
+  return `${day}-${month}-${year}`;
+}
+
+function parseDdMmYyyySortable(ddMmYyyy: string): number {
+  const match = ddMmYyyy.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if (!match) return 0;
+  return Number(`${match[3]}${match[2]}${match[1]}`);
+}
+
+function isValidMxnRate(rate: number): boolean {
+  return Number.isFinite(rate) && rate > 10 && rate < 40;
+}
+
+/**
+ * Fetches live USD -> MXN exchange rate from Banxico / DOF (with public FX fallbacks)
+ * and adds the requested MXN margin (+0.080 MXN by default).
+ */
+export async function fetchBanxicoExchangeRate(options?: {
+  banxicoToken?: string;
+  marginMxn?: number;
+}): Promise<ExchangeRateInfo> {
+  const marginMxn =
+    typeof options?.marginMxn === 'number' && Number.isFinite(options.marginMxn)
+      ? options.marginMxn
+      : DEFAULT_FX_MARGIN_MXN;
+
+  const cached = fxCache.get(marginMxn);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.info;
+  }
+
+  const fetchedAt = new Date().toISOString();
+  const buildInfo = (
+    baseRate: number,
+    source: ExchangeRateInfo['source'],
+    date: string
+  ): ExchangeRateInfo => {
+    const cleanBase = Number(baseRate.toFixed(4));
+    const effectiveRate = Number((cleanBase + marginMxn).toFixed(4));
+    const info: ExchangeRateInfo = {
+      baseRate: cleanBase,
+      marginMxn,
+      effectiveRate,
+      source,
+      date,
+      fetchedAt
+    };
+    fxCache.set(marginMxn, { info, expiresAt: Date.now() + FX_CACHE_TTL_MS });
+    return info;
+  };
+
+  // 1. Official Banxico SIE API (when BANXICO_TOKEN env var is configured)
+  const bmxToken = options?.banxicoToken?.trim();
+  if (bmxToken) {
+    const sieData = await fetchJsonWithTimeout<{
+      bmx?: {
+        series?: Array<{
+          datos?: Array<{ fecha?: string; dato?: string }>;
+        }>;
+      };
+    }>(
+      'https://www.banxico.org.mx/SieAPIRest/service/v1/series/SF43718/datos/oportuno',
+      {
+        headers: {
+          'Bmx-Token': bmxToken,
+          Accept: 'application/json'
+        }
+      }
+    );
+    const datoEntry = sieData?.bmx?.series?.[0]?.datos?.[0];
+    const parsedSie = Number(datoEntry?.dato);
+    if (isValidMxnRate(parsedSie)) {
+      return buildInfo(
+        parsedSie,
+        'banxico-sie',
+        datoEntry?.fecha ?? formatMexicoDateDdMmYyyy(new Date())
+      );
+    }
+  }
+
+  // 2. Official Banxico FIX published in Diario Oficial de la Federación (SIDOF)
+  const now = new Date();
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 86400_000);
+  const startStr = formatMexicoDateDdMmYyyy(sevenDaysAgo);
+  const endStr = formatMexicoDateDdMmYyyy(now);
+
+  interface SidofIndicator {
+    codTipoIndicador?: number;
+    fecha?: string;
+    valor?: string;
+  }
+  interface SidofResponse {
+    ListaIndicadores?: SidofIndicator[];
+  }
+
+  const dofRange = await fetchJsonWithTimeout<SidofResponse>(
+    `https://sidof.segob.gob.mx/dof/sidof/indicadores/158/${startStr}/${endStr}`,
+    { headers: { Accept: 'application/json' } }
+  );
+
+  const pickDofUsd = (resp: SidofResponse | null): SidofIndicator | null => {
+    const list = (resp?.ListaIndicadores ?? []).filter(
+      (item) =>
+        item.codTipoIndicador === 158 && isValidMxnRate(Number(item.valor))
+    );
+    if (list.length === 0) return null;
+    list.sort(
+      (a, b) =>
+        parseDdMmYyyySortable(b.fecha ?? '') -
+        parseDdMmYyyySortable(a.fecha ?? '')
+    );
+    return list[0];
+  };
+
+  const rangeHit = pickDofUsd(dofRange);
+  if (rangeHit) {
+    return buildInfo(
+      Number(rangeHit.valor),
+      'banxico-dof',
+      rangeHit.fecha ?? endStr
+    );
+  }
+
+  const dofToday = await fetchJsonWithTimeout<SidofResponse>(
+    'https://sidof.segob.gob.mx/dof/sidof/indicadores/',
+    { headers: { Accept: 'application/json' } }
+  );
+  const todayHit = pickDofUsd(dofToday);
+  if (todayHit) {
+    return buildInfo(
+      Number(todayHit.valor),
+      'banxico-dof',
+      todayHit.fecha ?? endStr
+    );
+  }
+
+  // 3. Public FX fallback: open.er-api.com
+  const erData = await fetchJsonWithTimeout<{
+    rates?: { MXN?: number };
+    time_last_update_utc?: string;
+  }>('https://open.er-api.com/v6/latest/USD');
+  const erRate = Number(erData?.rates?.MXN);
+  if (isValidMxnRate(erRate)) {
+    return buildInfo(
+      erRate,
+      'open-er-api',
+      erData?.time_last_update_utc ?? endStr
+    );
+  }
+
+  // 4. Public FX fallback: Frankfurter (ECB)
+  const frankData = await fetchJsonWithTimeout<{
+    rates?: { MXN?: number };
+    date?: string;
+  }>('https://api.frankfurter.dev/v1/latest?base=USD&symbols=MXN');
+  const frankRate = Number(frankData?.rates?.MXN);
+  if (isValidMxnRate(frankRate)) {
+    return buildInfo(frankRate, 'frankfurter', frankData?.date ?? endStr);
+  }
+
+  return buildInfo(19.75, 'fallback', endStr);
+}
+
+async function getWixAnonymousToken(clientId: string): Promise<string | null> {
+  const cached = tokenCache.get(clientId);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.accessToken;
+  }
+
+  const data = await fetchJsonWithTimeout<{ access_token?: string }>(
+    'https://www.wixapis.com/oauth2/token',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        clientId,
+        grantType: 'anonymous'
+      })
+    },
+    4500
+  );
+
+  if (!data?.access_token) return null;
+  tokenCache.set(clientId, {
+    accessToken: data.access_token,
+    expiresAt: Date.now() + TOKEN_CACHE_TTL_MS
+  });
+  return data.access_token;
+}
+
+interface WixStoreVariantRaw {
+  id?: string;
+  choices?: Record<string, string>;
+  variant?: {
+    priceData?: { price?: number; discountedPrice?: number };
+    weight?: number;
+    sku?: string;
+    visible?: boolean;
+  };
+  stock?: {
+    inStock?: boolean;
+    quantity?: number;
+  };
+}
+
+interface WixStoreMediaItemRaw {
+  id?: string;
+  image?: { url?: string };
+}
+
+interface WixStoreProductRaw {
+  id: string;
+  exportProductId?: string;
+  name?: string;
+  description?: string;
+  brand?: string;
+  visible?: boolean;
+  sku?: string;
+  weight?: number;
+  stock?: {
+    inStock?: boolean;
+    inventoryStatus?: string;
+    quantity?: number;
+  };
+  priceData?: {
+    price?: number;
+    discountedPrice?: number;
+  };
+  media?: {
+    mainMedia?: WixStoreMediaItemRaw;
+    items?: WixStoreMediaItemRaw[];
+  };
+  variants?: WixStoreVariantRaw[];
+}
+
+interface WixCmsReferencedProductRaw {
+  _id?: string;
+  handle?: string;
+  name?: string;
+  plainDescription?: string;
+  brand?: { name?: string } | string;
+  visible?: boolean;
+  physicalProperties?: {
+    shippingWeightRange?: { minValue?: number; maxValue?: number };
+  };
+  inventory?: {
+    availabilityStatus?: string;
+  };
+  media?: {
+    main?: {
+      _id?: string;
+      uploadId?: string;
+      image?: string;
+    };
+  };
+}
+
+interface WixCmsGlassItemRaw {
+  id: string;
+  data?: {
+    _id?: string;
+    _publishStatus?: string;
+    title?: string;
+    precioEnUsd?: number | string;
+    precioUsd?: number | string;
+    priceUsd?: number | string;
+    productos?:
+      | WixCmsReferencedProductRaw
+      | WixCmsReferencedProductRaw[]
+      | string
+      | string[];
+  };
+}
+
+async function fetchAllWixCmsGlassItems(
+  accessToken: string
+): Promise<WixCmsGlassItemRaw[]> {
+  const items: WixCmsGlassItemRaw[] = [];
+  let offset = 0;
+  const limit = 100;
+
+  for (let page = 0; page < 10; page++) {
+    const res = await fetchJsonWithTimeout<{
+      dataItems?: WixCmsGlassItemRaw[];
+      pagingMetadata?: { hasNext?: boolean };
+    }>(
+      'https://www.wixapis.com/wix-data/v2/items/query',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: accessToken
+        },
+        body: JSON.stringify({
+          dataCollectionId: WIX_CMS_GLASS_COLLECTION,
+          query: { paging: { limit, offset } },
+          referencedItemOptions: [{ fieldName: 'productos' }]
+        })
+      },
+      5000
+    );
+
+    const batch = res?.dataItems ?? [];
+    items.push(...batch);
+    if (!res?.pagingMetadata?.hasNext || batch.length < limit) break;
+    offset += limit;
+  }
+
+  return items;
+}
+
+async function fetchAllWixStoreProducts(
+  accessToken: string
+): Promise<WixStoreProductRaw[]> {
+  const products: WixStoreProductRaw[] = [];
+  let offset = 0;
+  const limit = 100;
+
+  for (let page = 0; page < 10; page++) {
+    const res = await fetchJsonWithTimeout<{
+      products?: WixStoreProductRaw[];
+      totalResults?: number;
+    }>(
+      'https://www.wixapis.com/stores-reader/v1/products/query',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: accessToken
+        },
+        body: JSON.stringify({
+          query: { paging: { limit, offset } },
+          includeVariants: true
+        })
+      },
+      5500
+    );
+
+    const batch = res?.products ?? [];
+    products.push(...batch);
+    const total = res?.totalResults ?? products.length;
+    if (batch.length < limit || products.length >= total) break;
+    offset += limit;
+  }
+
+  return products;
+}
+
+function stripHtmlToPlain(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<\/p>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizeNameKey(name: string): string {
+  return name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function extractStoreMediaUrls(wp: WixStoreProductRaw): string[] {
+  const rawItems = wp.media?.items ?? (wp.media?.mainMedia ? [wp.media.mainMedia] : []);
+  const urls: string[] = [];
+  for (const item of rawItems) {
+    if (item.id && !item.id.startsWith('http')) {
+      urls.push(`https://static.wixstatic.com/media/${item.id}`);
+    } else if (item.image?.url) {
+      // Normalize wixstatic fit URLs to base static media URL when possible
+      const baseMatch = item.image.url.match(
+        /^(https:\/\/static\.wixstatic\.com\/media\/[^/]+)/
+      );
+      urls.push(baseMatch ? baseMatch[1] : item.image.url);
+    }
+  }
+  return Array.from(new Set(urls));
+}
+
+function extractRefMediaUrl(ref: WixCmsReferencedProductRaw): string | null {
+  const uploadId = ref.media?.main?.uploadId || ref.media?.main?._id;
+  if (uploadId && !uploadId.startsWith('http')) {
+    return `https://static.wixstatic.com/media/${uploadId}`;
+  }
+  const wixImg = ref.media?.main?.image;
+  if (wixImg) {
+    const m = wixImg.match(/^wix:image:\/\/v1\/([^/]+)\//);
+    if (m) return `https://static.wixstatic.com/media/${m[1]}`;
+  }
+  return null;
+}
+
+function inferTaxonomy(name: string): {
+  masterCategory: string;
+  subcategory: string;
+  storePillar: StorePillar;
+  sectors: SectorSlug[];
+  leadEquivalency: string;
+  normCompliance: string;
+} {
+  const lower = name.toLowerCase();
+  if (lower.includes('vidrio emplomado')) {
+    const mmMatch = name.match(/\b(8|10|12)\s*mm\b/i);
+    const pb =
+      mmMatch?.[1] === '12'
+        ? '2.5 – 2.9 mm Pb'
+        : mmMatch?.[1] === '10'
+        ? '2.0 – 2.6 mm Pb'
+        : '1.7 – 2.1 mm Pb';
+    return {
+      masterCategory: 'Blindaje Radiológico',
+      subcategory: 'Vidrios Emplomados',
+      storePillar: 'vidrios-emplomados',
+      sectors: ['clinicas', 'dentistas', 'constructoras', 'laboratorios'],
+      leadEquivalency: pb,
+      normCompliance: 'NOM-229-SSA1-2002 / COFEPRIS'
+    };
+  }
+  if (lower.includes('lamina de plomo') || lower.includes('lámina de plomo')) {
+    return {
+      masterCategory: 'Blindaje Radiológico',
+      subcategory: 'Láminas de Plomo',
+      storePillar: 'blindaje',
+      sectors: ['constructoras', 'clinicas', 'dentistas'],
+      leadEquivalency: '99.9% Pureza Pb',
+      normCompliance: 'NOM-229-SSA1-2002 / COFEPRIS'
+    };
+  }
+  return {
+    masterCategory: 'Protección Radiológica',
+    subcategory: 'Equipamiento Clínico',
+    storePillar: 'catalogo-general',
+    sectors: ['clinicas', 'dentistas', 'veterinarias'],
+    leadEquivalency: '',
+    normCompliance: 'Grado Médico ARXEM'
+  };
+}
+
+function cloneCatalogProducts(): CatalogProduct[] {
+  return CATALOG_PRODUCTS.map((p) => ({
+    ...p,
+    wixCategories: [...p.wixCategories],
+    optionChoices: [...p.optionChoices],
+    variants: p.variants.map((v) => ({ ...v })),
+    media: [...p.media],
+    sectors: [...p.sectors]
+  }));
+}
+
+/**
+ * Fetches live Wix Headless Stores products + Wix CMS `vidriosemplomados` USD items,
+ * resolves the current Banxico USD->MXN rate (+0.080 MXN margin), and merges all
+ * product metadata and converted MXN prices onto the ARXEM catalog.
+ */
+export async function fetchLiveCatalogWithWixAndBanxico(options?: {
+  clientId?: string;
+  banxicoToken?: string;
+  marginMxn?: number;
+}): Promise<LiveCatalogResult> {
+  const clientId = options?.clientId?.trim() || DEFAULT_WIX_CLIENT_ID;
+  const marginMxn =
+    typeof options?.marginMxn === 'number' && Number.isFinite(options.marginMxn)
+      ? options.marginMxn
+      : DEFAULT_FX_MARGIN_MXN;
+
+  const syncedAt = new Date().toISOString();
+  const exchangeRate = await fetchBanxicoExchangeRate({
+    banxicoToken: options?.banxicoToken,
+    marginMxn
+  });
+
+  const products = cloneCatalogProducts();
+
+  try {
+    const accessToken = await getWixAnonymousToken(clientId);
+    if (!accessToken) {
+      return {
+        products,
+        exchangeRate,
+        cmsUsdItemsCount: 0,
+        syncedAt,
+        source: 'static-fallback'
+      };
+    }
+
+    const [cmsItems, storeProducts] = await Promise.all([
+      fetchAllWixCmsGlassItems(accessToken),
+      fetchAllWixStoreProducts(accessToken)
+    ]);
+
+    const byId = new Map<string, CatalogProduct>();
+    const byName = new Map<string, CatalogProduct>();
+    for (const p of products) {
+      byId.set(p.id, p);
+      byName.set(normalizeNameKey(p.name), p);
+    }
+
+    const wixInternalIdMap = new Map<string, WixStoreProductRaw>();
+
+    // Pass 1: Sync non-price & catalog metadata from Wix Stores Reader v1
+    for (const wp of storeProducts) {
+      if (wp.visible === false) continue;
+      wixInternalIdMap.set(wp.id, wp);
+
+      const canonicalId = wp.exportProductId || `Product_${wp.id}`;
+      const existing =
+        byId.get(canonicalId) ??
+        (wp.name ? byName.get(normalizeNameKey(wp.name)) : undefined);
+
+      const storeMedia = extractStoreMediaUrls(wp);
+      const liveInventory =
+        wp.stock?.inventoryStatus === 'OUT_OF_STOCK' || wp.stock?.inStock === false
+          ? 'OUT_OF_STOCK'
+          : typeof wp.stock?.quantity === 'number' && wp.stock.quantity > 0
+          ? String(wp.stock.quantity)
+          : 'IN_STOCK';
+      const livePrice =
+        wp.priceData?.discountedPrice ?? wp.priceData?.price ?? 0;
+
+      if (existing) {
+        if (wp.name) existing.name = wp.name;
+        if (wp.description) {
+          existing.descriptionHtml = wp.description;
+          const plain = stripHtmlToPlain(wp.description);
+          if (plain) existing.plainText = plain;
+        }
+        if (wp.brand) existing.brand = wp.brand;
+        existing.inventory = liveInventory;
+        if (wp.sku) existing.sku = wp.sku;
+        if (typeof wp.weight === 'number' && wp.weight > 0) {
+          existing.weight = wp.weight;
+        }
+        if (storeMedia.length > 0) existing.media = storeMedia;
+        if (livePrice > 0) existing.basePrice = Number(livePrice.toFixed(2));
+
+        // Update matching variants while preserving existing Pixel-synced variant IDs
+        if (
+          existing.variants.length > 0 &&
+          Array.isArray(wp.variants) &&
+          wp.variants.length > 0
+        ) {
+          for (let i = 0; i < existing.variants.length; i++) {
+            const ev = existing.variants[i];
+            const matchedWixVar =
+              (ev.sku
+                ? wp.variants.find(
+                    (wv) =>
+                      wv.variant?.sku &&
+                      wv.variant.sku.toLowerCase() === ev.sku.toLowerCase()
+                  )
+                : undefined) ?? wp.variants[i];
+
+            if (!matchedWixVar) continue;
+            const vPrice =
+              matchedWixVar.variant?.priceData?.discountedPrice ??
+              matchedWixVar.variant?.priceData?.price;
+            if (typeof vPrice === 'number' && vPrice > 0) {
+              ev.price = Number(vPrice.toFixed(2));
+            }
+            if (matchedWixVar.stock) {
+              ev.inventory =
+                matchedWixVar.stock.inStock === false
+                  ? 'OUT_OF_STOCK'
+                  : typeof matchedWixVar.stock.quantity === 'number' &&
+                    matchedWixVar.stock.quantity > 0
+                  ? String(matchedWixVar.stock.quantity)
+                  : 'IN_STOCK';
+            }
+            if (matchedWixVar.variant?.sku) ev.sku = matchedWixVar.variant.sku;
+          }
+        }
+      } else if (wp.name) {
+        const taxonomy = inferTaxonomy(wp.name);
+        const mappedVariants: ProductVariant[] =
+          wp.variants && wp.variants.length > 1
+            ? wp.variants.map((wv, idx) => ({
+                id: `${canonicalId}-${idx + 1}`,
+                label:
+                  Object.values(wv.choices ?? {}).join(' / ') ||
+                  wv.variant?.sku ||
+                  `Opción ${idx + 1}`,
+                price: Number(
+                  (
+                    wv.variant?.priceData?.discountedPrice ??
+                    wv.variant?.priceData?.price ??
+                    livePrice
+                  ).toFixed(2)
+                ),
+                inventory: wv.stock?.inStock === false ? 'OUT_OF_STOCK' : 'IN_STOCK',
+                sku: wv.variant?.sku ?? '',
+                weight: wv.variant?.weight ?? wp.weight ?? 1
+              }))
+            : [];
+
+        const created: CatalogProduct = {
+          id: canonicalId,
+          name: wp.name,
+          descriptionHtml: wp.description ?? '',
+          plainText: stripHtmlToPlain(wp.description ?? ''),
+          wixCategories: [],
+          ribbon: '',
+          brand: wp.brand || 'ARXEM',
+          basePrice: Number(livePrice.toFixed(2)),
+          inventory: liveInventory,
+          sku: wp.sku || wp.variants?.[0]?.variant?.sku || '',
+          weight: wp.weight || wp.variants?.[0]?.variant?.weight || 1,
+          optionName: '',
+          optionType: mappedVariants.length > 0 ? 'TEXT_CHOICES' : '',
+          optionChoices: mappedVariants.map((v) => v.label),
+          variants: mappedVariants,
+          media: storeMedia,
+          masterCategory: taxonomy.masterCategory,
+          subcategory: taxonomy.subcategory,
+          storePillar: taxonomy.storePillar,
+          sectors: taxonomy.sectors,
+          leadEquivalency: taxonomy.leadEquivalency,
+          saleMode: 'both',
+          rating: 4.9,
+          reviewCount: 12,
+          normCompliance: taxonomy.normCompliance
+        };
+        products.push(created);
+        byId.set(created.id, created);
+        byName.set(normalizeNameKey(created.name), created);
+      }
+    }
+
+    // Pass 2: Apply Wix CMS `vidriosemplomados` (linked product info + USD -> Banxico+0.080 MXN)
+    const skuUsdMap = new Map<string, { usd: number; mxn: number }>();
+    let cmsUsdItemsCount = 0;
+
+    for (const item of cmsItems) {
+      const data = item.data;
+      if (!data || data._publishStatus === 'DRAFT') continue;
+
+      const usdPrice = Number(
+        data.precioEnUsd ?? data.precioUsd ?? data.priceUsd ?? 0
+      );
+      if (!(usdPrice > 0)) continue;
+
+      cmsUsdItemsCount++;
+      const mxnPrice = Number((usdPrice * exchangeRate.effectiveRate).toFixed(2));
+
+      const rawRefs = Array.isArray(data.productos)
+        ? data.productos
+        : data.productos
+        ? [data.productos]
+        : [];
+
+      const resolvedRefs: WixCmsReferencedProductRaw[] = rawRefs.map((r) => {
+        if (typeof r === 'string') {
+          const sp = wixInternalIdMap.get(r);
+          return sp
+            ? {
+                _id: sp.id,
+                handle: sp.exportProductId,
+                name: sp.name,
+                plainDescription: sp.description,
+                brand: sp.brand,
+                inventory: {
+                  availabilityStatus:
+                    sp.stock?.inventoryStatus ??
+                    (sp.stock?.inStock === false ? 'OUT_OF_STOCK' : 'IN_STOCK')
+                },
+                physicalProperties: {
+                  shippingWeightRange: { minValue: sp.weight ?? 4 }
+                }
+              }
+            : { _id: r };
+        }
+        return r;
+      });
+
+      if (resolvedRefs.length === 0) {
+        resolvedRefs.push({ _id: item.id, name: data.title });
+      }
+
+      for (const ref of resolvedRefs) {
+        const storeProd = ref._id ? wixInternalIdMap.get(ref._id) : undefined;
+        const targetId =
+          ref.handle ||
+          storeProd?.exportProductId ||
+          (ref._id ? `Product_${ref._id}` : `Product_${item.id}`);
+
+        const linkedName = ref.name || storeProd?.name || data.title || '';
+        const linkedDescHtml =
+          ref.plainDescription || storeProd?.description || '';
+        const linkedPlain = stripHtmlToPlain(linkedDescHtml);
+        const linkedBrand =
+          typeof ref.brand === 'string'
+            ? ref.brand
+            : ref.brand?.name || storeProd?.brand || 'ARXEM';
+        const linkedInventory =
+          ref.inventory?.availabilityStatus === 'OUT_OF_STOCK'
+            ? 'OUT_OF_STOCK'
+            : storeProd?.stock?.inventoryStatus === 'OUT_OF_STOCK'
+            ? 'OUT_OF_STOCK'
+            : 'IN_STOCK';
+        const linkedWeight =
+          ref.physicalProperties?.shippingWeightRange?.minValue ??
+          storeProd?.weight ??
+          storeProd?.variants?.[0]?.variant?.weight;
+        const linkedSku =
+          storeProd?.sku || storeProd?.variants?.[0]?.variant?.sku || '';
+        const storeMedia = storeProd ? extractStoreMediaUrls(storeProd) : [];
+        const refMedia = extractRefMediaUrl(ref);
+        const finalMedia =
+          storeMedia.length > 0 ? storeMedia : refMedia ? [refMedia] : [];
+
+        const existing =
+          byId.get(targetId) ??
+          (linkedName ? byName.get(normalizeNameKey(linkedName)) : undefined);
+
+        if (existing) {
+          if (linkedName) existing.name = linkedName;
+          if (linkedDescHtml) existing.descriptionHtml = linkedDescHtml;
+          if (linkedPlain) existing.plainText = linkedPlain;
+          if (linkedBrand) existing.brand = linkedBrand;
+          existing.inventory = linkedInventory;
+          if (typeof linkedWeight === 'number' && linkedWeight > 0) {
+            existing.weight = linkedWeight;
+          }
+          if (linkedSku) existing.sku = linkedSku;
+          if (finalMedia.length > 0) existing.media = finalMedia;
+
+          // Override MXN price exclusively from CMS USD * (Banxico + margin)
+          existing.basePrice = mxnPrice;
+          existing.priceUsd = usdPrice;
+          existing.fxRateApplied = exchangeRate.effectiveRate;
+
+          if (existing.sku) {
+            skuUsdMap.set(existing.sku.trim().toUpperCase(), {
+              usd: usdPrice,
+              mxn: mxnPrice
+            });
+          }
+        } else if (linkedName) {
+          const taxonomy = inferTaxonomy(linkedName);
+          const created: CatalogProduct = {
+            id: targetId,
+            name: linkedName,
+            descriptionHtml: linkedDescHtml,
+            plainText: linkedPlain,
+            wixCategories: [],
+            ribbon: '',
+            brand: linkedBrand || 'Arxem',
+            basePrice: mxnPrice,
+            priceUsd: usdPrice,
+            fxRateApplied: exchangeRate.effectiveRate,
+            inventory: linkedInventory,
+            sku: linkedSku,
+            weight: typeof linkedWeight === 'number' ? linkedWeight : 4,
+            optionName: '',
+            optionType: '',
+            optionChoices: [],
+            variants: [],
+            media: finalMedia,
+            masterCategory: taxonomy.masterCategory,
+            subcategory: taxonomy.subcategory,
+            storePillar: 'vidrios-emplomados',
+            sectors: taxonomy.sectors,
+            leadEquivalency: taxonomy.leadEquivalency,
+            saleMode: 'both',
+            rating: 4.9,
+            reviewCount: 15,
+            normCompliance: taxonomy.normCompliance
+          };
+          products.push(created);
+          byId.set(created.id, created);
+          byName.set(normalizeNameKey(created.name), created);
+
+          if (created.sku) {
+            skuUsdMap.set(created.sku.trim().toUpperCase(), {
+              usd: usdPrice,
+              mxn: mxnPrice
+            });
+          }
+        }
+      }
+    }
+
+    // Cross-sync matching SKUs on multi-variant products so standalone & variant views align
+    if (skuUsdMap.size > 0) {
+      for (const product of products) {
+        if (!product.variants || product.variants.length === 0) continue;
+        let touched = false;
+        for (const variant of product.variants) {
+          const skuKey = (variant.sku || '').trim().toUpperCase();
+          if (!skuKey) continue;
+          const usdMatch = skuUsdMap.get(skuKey);
+          if (usdMatch) {
+            variant.price = usdMatch.mxn;
+            touched = true;
+          }
+        }
+        if (touched) {
+          product.basePrice = Math.min(...product.variants.map((v) => v.price));
+          product.fxRateApplied = exchangeRate.effectiveRate;
+        }
+      }
+    }
+
+    return {
+      products,
+      exchangeRate,
+      cmsUsdItemsCount,
+      syncedAt,
+      source: 'wix-headless'
+    };
+  } catch {
+    return {
+      products,
+      exchangeRate,
+      cmsUsdItemsCount: 0,
+      syncedAt,
+      source: 'static-fallback'
+    };
+  }
+}

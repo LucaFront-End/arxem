@@ -9,7 +9,8 @@ import {
   FileCheck,
   Check
 } from 'lucide-react';
-import { CATALOG_PRODUCTS, CatalogProduct } from '../data/catalogData';
+import { CatalogProduct } from '../data/catalogData';
+import { useCatalog } from '../context/CatalogContext';
 import { saveQuoteToCMS, openWhatsAppWithQuote } from '../data/taxonomyData';
 import { ActiveRoute } from '../components/Navbar';
 
@@ -589,6 +590,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
   onAddToCart,
   onNavigate
 }) => {
+  const { products } = useCatalog();
   const [heroPreset, setHeroPreset] = useState<HeroPreset>(HERO_PRESETS[1]);
   const [activeChapterIdx, setActiveChapterIdx] = useState<number>(0);
   const chapterRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -597,8 +599,8 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
 
   const allLeadGlassProducts = useMemo(() => {
-    return CATALOG_PRODUCTS.filter((p) => p.storePillar === 'vidrios-emplomados');
-  }, []);
+    return products.filter((p) => p.storePillar === 'vidrios-emplomados');
+  }, [products]);
 
   const filteredGlassProducts = useMemo(() => {
     return allLeadGlassProducts.filter((p) => {
@@ -611,18 +613,19 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
     () =>
       allLeadGlassProducts.find((p) => p.sku === 'VE8C24') ||
       allLeadGlassProducts[0] ||
-      CATALOG_PRODUCTS[0]
+      products[0]
   );
 
-  // Keep selectedGlass synced when filter changes
+  // Keep selectedGlass synced when filter or live catalog changes
   useEffect(() => {
-    if (
-      filteredGlassProducts.length > 0 &&
-      !filteredGlassProducts.some((p) => p.id === selectedGlass.id)
-    ) {
+    if (filteredGlassProducts.length === 0) return;
+    const match = filteredGlassProducts.find((p) => p.id === selectedGlass.id);
+    if (match) {
+      if (match !== selectedGlass) setSelectedGlass(match);
+    } else {
       setSelectedGlass(filteredGlassProducts[0]);
     }
-  }, [filteredGlassProducts, selectedGlass.id]);
+  }, [filteredGlassProducts, selectedGlass]);
 
   // Sticky scroll observer for Section 02 chapters
   useEffect(() => {
