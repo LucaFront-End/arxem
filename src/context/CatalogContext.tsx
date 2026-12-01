@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState
 } from 'react';
 import { CATALOG_PRODUCTS, type CatalogProduct } from '../data/catalogData';
@@ -25,7 +26,7 @@ const CatalogContext = createContext<CatalogContextValue>({
   products: CATALOG_PRODUCTS,
   exchangeRate: null,
   isLiveSynced: false,
-  refreshCatalog: async () => {}
+  refreshCatalog: async () => { }
 });
 
 function readCachedCatalog(): {
@@ -62,8 +63,10 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({
     initialCache.exchangeRate
   );
   const [isLiveSynced, setIsLiveSynced] = useState<boolean>(false);
+  const lastFetchedAtRef = useRef<number>(0);
 
   const refreshCatalog = useCallback(async () => {
+    lastFetchedAtRef.current = Date.now();
     let result: LiveCatalogResult | null = null;
 
     try {
@@ -111,6 +114,27 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     void refreshCatalog();
+  }, [refreshCatalog]);
+
+  useEffect(() => {
+    const REVALIDATE_MS = 45_000;
+    const maybeRevalidate = () => {
+      if (Date.now() - lastFetchedAtRef.current > REVALIDATE_MS) {
+        void refreshCatalog();
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        maybeRevalidate();
+      }
+    };
+
+    window.addEventListener('focus', maybeRevalidate);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('focus', maybeRevalidate);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [refreshCatalog]);
 
   return (

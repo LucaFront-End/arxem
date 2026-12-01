@@ -147,17 +147,45 @@ export function App() {
     return () => window.removeEventListener('arxem-cms-updated', refreshCMS);
   }, []);
 
-  // Keep selectedProduct synced with live Wix Headless + Banxico prices
+  // Keep selectedProduct and cartItems synced with live Wix Headless + Banxico prices
   useEffect(() => {
     if (activeRoute === 'producto' && typeof window !== 'undefined') {
       const parsed = parsePathname(window.location.pathname, products);
       setSelectedProduct(parsed.product);
-      return;
+    } else {
+      const updated = products.find((p) => p.id === selectedProduct.id);
+      if (updated && updated !== selectedProduct) {
+        setSelectedProduct(updated);
+      }
     }
-    const updated = products.find((p) => p.id === selectedProduct.id);
-    if (updated && updated !== selectedProduct) {
-      setSelectedProduct(updated);
-    }
+
+    setCartItems((prev) => {
+      if (prev.length === 0) return prev;
+      let changed = false;
+      const next: CartItem[] = [];
+      for (const item of prev) {
+        const matchedProd = products.find((p) => p.id === item.product.id);
+        if (!matchedProd) {
+          changed = true;
+          continue;
+        }
+        const matchedVar = matchedProd.variants.find(
+          (v) => v.label === item.variantLabel
+        );
+        const livePrice = matchedVar ? matchedVar.price : matchedProd.basePrice;
+        if (matchedProd !== item.product || livePrice !== item.unitPrice) {
+          changed = true;
+          next.push({
+            ...item,
+            product: matchedProd,
+            unitPrice: livePrice
+          });
+        } else {
+          next.push(item);
+        }
+      }
+      return changed ? next : prev;
+    });
   }, [products, activeRoute, selectedProduct.id]);
 
   // Track route PageViews for Meta Pixel
