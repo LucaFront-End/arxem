@@ -656,8 +656,38 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
   const [clientCity, setClientCity] = useState('');
   const [savedRecordId, setSavedRecordId] = useState<string | null>(null);
 
+  const liveSpecsMeta = useMemo(() => {
+    const refSpecs: Record<string, { sku: string; areaM2: number }> = {
+      'china-8mm': { sku: 'VE8C8', areaM2: 0.2032 * 0.254 },
+      'alemania-8mm': { sku: 'VE8A.60', areaM2: 0.6 * 1.1 },
+      'china-10mm': { sku: 'VE10C24', areaM2: 0.6096 * 0.6096 },
+      'francia-10mm': { sku: 'VE10F24', areaM2: 0.6096 * 0.6096 },
+      'china-12mm': { sku: 'VE12C36', areaM2: 0.9144 * 0.9144 }
+    };
+
+    const specs = GLASS_SPECS.map((spec) => {
+      const ref = refSpecs[spec.id];
+      if (!ref) return spec;
+      const matched = products.find(
+        (p) => p.sku.trim().toUpperCase() === ref.sku.toUpperCase()
+      );
+      if (matched && matched.basePrice > 0) {
+        return {
+          ...spec,
+          pricePerSqMeterMXN: Math.round(matched.basePrice / ref.areaM2)
+        };
+      }
+      return spec;
+    });
+
+    const minBase =
+      products.find((p) => p.sku.trim().toUpperCase() === 'VE8C8')?.basePrice ??
+      3320;
+    return { specs, minUnitFloor: Math.round(minBase) };
+  }, [products]);
+
   const activeSpec =
-    GLASS_SPECS.find((s) => s.id === selectedSpecId) || GLASS_SPECS[0];
+    liveSpecsMeta.specs.find((s) => s.id === selectedSpecId) || liveSpecsMeta.specs[0];
 
   // Engineering calculations
   const widthInches = (widthCm / 2.54).toFixed(1);
@@ -671,7 +701,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
 
   const rawGlassPrice = Math.round(areaSqM * activeSpec.pricePerSqMeterMXN);
   const crateFee = includeWoodCrate ? 1250 : 0;
-  const unitEstimatedMXN = Math.max(3320, rawGlassPrice + crateFee);
+  const unitEstimatedMXN = Math.max(liveSpecsMeta.minUnitFloor, rawGlassPrice + crateFee);
   const totalEstimatedMXN = unitEstimatedMXN * quantity;
 
   const closestCatalogGlass = useMemo(() => {
@@ -1017,12 +1047,12 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                   02 / Espesor, Origen y Equivalencia (mm Pb)
                 </span>
                 <span className="font-mono text-[11px] text-[#0D1117]/40">
-                  {GLASS_SPECS.length} especificaciones
+                  {liveSpecsMeta.specs.length} especificaciones
                 </span>
               </div>
 
               <div className="divide-y divide-[#0D1117]/[0.08] border-b border-[#0D1117]/[0.08]">
-                {GLASS_SPECS.map((spec) => {
+                {liveSpecsMeta.specs.map((spec) => {
                   const isSelected = spec.id === selectedSpecId;
                   return (
                     <button

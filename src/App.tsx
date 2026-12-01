@@ -241,8 +241,8 @@ export function App() {
       price !== undefined
         ? price
         : product.variants.length > 0
-        ? product.variants[0].price
-        : product.basePrice;
+          ? product.variants[0].price
+          : product.basePrice;
 
     trackAddToCart(product, label, unitPrice, 1);
 

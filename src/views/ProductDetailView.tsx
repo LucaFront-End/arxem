@@ -304,8 +304,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   exit={{ opacity: 0, scale: 0.98 }}
                   transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
                   className={`relative z-10 max-h-[76%] max-w-[78%] object-contain ${studioCutout && selectedImageIdx === 0
-                      ? 'drop-shadow-[0_24px_40px_rgba(13,17,23,0.16)]'
-                      : 'mix-blend-multiply'
+                    ? 'drop-shadow-[0_24px_40px_rgba(13,17,23,0.16)]'
+                    : 'mix-blend-multiply'
                     }`}
                 />
               </AnimatePresence>
@@ -329,8 +329,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                     type="button"
                     onClick={() => setSelectedImageIdx(idx)}
                     className={`w-16 h-16 rounded-2xl bg-white p-2 transition-all ${selectedImageIdx === idx
-                        ? 'ring-1 ring-[#0D1117]'
-                        : 'opacity-50 hover:opacity-100'
+                      ? 'ring-1 ring-[#0D1117]'
+                      : 'opacity-50 hover:opacity-100'
                       }`}
                   >
                     <img
@@ -431,8 +431,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                         type="button"
                         onClick={() => setSelectedVariant(v)}
                         className={`px-3.5 py-2 rounded-xl font-mono text-xs transition-all ${active
-                            ? 'bg-[#0D1117] text-white font-semibold'
-                            : 'bg-white text-[#0D1117]/65 hover:text-[#0D1117]'
+                          ? 'bg-[#0D1117] text-white font-semibold'
+                          : 'bg-white text-[#0D1117]/65 hover:text-[#0D1117]'
                           }`}
                       >
                         {v.label}
@@ -494,8 +494,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   onClick={handleAdd}
                   style={{ fontFamily: "'Outfit', sans-serif" }}
                   className={`flex-1 h-13 py-4 px-6 rounded-full text-xs uppercase tracking-[0.16em] font-extrabold transition-all flex items-center justify-center gap-2 ${justAdded
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-[#0D1117] text-white hover:bg-[#0052FF]'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-[#0D1117] text-white hover:bg-[#0052FF]'
                     }`}
                 >
                   {justAdded ? (
@@ -751,8 +751,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                           >
                             <Star
                               className={`w-4 h-4 ${r <= reviewRating
-                                  ? 'fill-[#D97706] text-[#D97706]'
-                                  : 'text-[#0D1117]/20'
+                                ? 'fill-[#D97706] text-[#D97706]'
+                                : 'text-[#0D1117]/20'
                                 }`}
                             />
                           </button>

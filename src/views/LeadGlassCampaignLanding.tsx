@@ -225,11 +225,11 @@ const IsometricOpticalMonolith: React.FC<{
         depthBias?: number;
       }
     ): PolyFace[] => [
-      ...makeBox(x0, x1, y0, y0 + barW, z0, z1, opts),
-      ...makeBox(x0, x1, y1 - barW, y1, z0, z1, opts),
-      ...makeBox(x0, x1, y0 + barW, y1 - barW, z0, z0 + barW, opts),
-      ...makeBox(x0, x1, y0 + barW, y1 - barW, z1 - barW, z1, opts)
-    ];
+        ...makeBox(x0, x1, y0, y0 + barW, z0, z1, opts),
+        ...makeBox(x0, x1, y1 - barW, y1, z0, z1, opts),
+        ...makeBox(x0, x1, y0 + barW, y1 - barW, z0, z0 + barW, opts),
+        ...makeBox(x0, x1, y0 + barW, y1 - barW, z1 - barW, z1, opts)
+      ];
 
     const render = (now: number) => {
       const st = animRef.current;
@@ -344,19 +344,19 @@ const IsometricOpticalMonolith: React.FC<{
       const palette =
         curPreset.origin === 'Francia'
           ? {
-              top: 'rgba(56, 189, 248, 0.72)',
-              left: 'rgba(14, 165, 233, 0.48)',
-              right: 'rgba(2, 132, 199, 0.62)',
-              stroke: '#0284C7'
-            }
+            top: 'rgba(56, 189, 248, 0.72)',
+            left: 'rgba(14, 165, 233, 0.48)',
+            right: 'rgba(2, 132, 199, 0.62)',
+            stroke: '#0284C7'
+          }
           : curPreset.origin === 'Alemania'
-          ? {
+            ? {
               top: 'rgba(99, 102, 241, 0.70)',
               left: 'rgba(79, 70, 229, 0.46)',
               right: 'rgba(67, 56, 202, 0.60)',
               stroke: '#4338CA'
             }
-          : {
+            : {
               top: 'rgba(96, 165, 250, 0.72)',
               left: 'rgba(37, 99, 235, 0.48)',
               right: 'rgba(0, 82, 255, 0.62)',
@@ -806,11 +806,10 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                       key={p.id}
                       type="button"
                       onClick={() => setHeroPreset(p)}
-                      className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] transition-all ${
-                        heroPreset.id === p.id
+                      className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] transition-all ${heroPreset.id === p.id
                           ? 'bg-[#0D1117] text-white font-semibold'
                           : 'text-[#0D1117]/50 hover:text-[#0D1117]'
-                      }`}
+                        }`}
                     >
                       {p.label}
                     </button>
@@ -881,9 +880,8 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                     ref={(el) => {
                       chapterRefs.current[idx] = el;
                     }}
-                    className={`transition-opacity duration-500 space-y-6 ${
-                      isActive ? 'opacity-100' : 'opacity-30'
-                    }`}
+                    className={`transition-opacity duration-500 space-y-6 ${isActive ? 'opacity-100' : 'opacity-30'
+                      }`}
                   >
                     <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-[#0052FF]">
                       <span>{chap.index} / 03</span>
@@ -998,9 +996,8 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                     {ORIGIN_CHAPTERS.map((c, i) => (
                       <span
                         key={c.index}
-                        className={`h-1.5 rounded-full transition-all duration-500 ${
-                          i === activeChapterIdx ? 'w-8 bg-[#0052FF]' : 'w-2 bg-[#0D1117]/15'
-                        }`}
+                        className={`h-1.5 rounded-full transition-all duration-500 ${i === activeChapterIdx ? 'w-8 bg-[#0052FF]' : 'w-2 bg-[#0D1117]/15'
+                          }`}
                       />
                     ))}
                   </div>
@@ -1066,11 +1063,10 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                   key={tab.id}
                   type="button"
                   onClick={() => setOriginFilter(tab.id)}
-                  className={`px-4 py-2 rounded-full font-mono text-[11px] uppercase tracking-[0.14em] transition-all ${
-                    originFilter === tab.id
+                  className={`px-4 py-2 rounded-full font-mono text-[11px] uppercase tracking-[0.14em] transition-all ${originFilter === tab.id
                       ? 'bg-[#0D1117] text-white font-semibold'
                       : 'text-[#0D1117]/55 hover:text-[#0D1117]'
-                  }`}
+                    }`}
                 >
                   {tab.label}
                 </button>
@@ -1089,17 +1085,15 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                     key={glass.id}
                     type="button"
                     onClick={() => setSelectedGlass(glass)}
-                    className={`px-4 py-2.5 rounded-full font-mono text-xs transition-all flex items-center gap-2 ${
-                      active
+                    className={`px-4 py-2.5 rounded-full font-mono text-xs transition-all flex items-center gap-2 ${active
                         ? 'bg-[#0052FF] text-white font-semibold shadow-sm'
                         : 'bg-white text-[#0D1117]/70 hover:text-[#0D1117]'
-                    }`}
+                      }`}
                   >
                     <span>{dims.label}</span>
                     <span
-                      className={`text-[10px] ${
-                        active ? 'text-white/80' : 'text-[#0D1117]/35'
-                      }`}
+                      className={`text-[10px] ${active ? 'text-white/80' : 'text-[#0D1117]/35'
+                        }`}
                     >
                       · {glass.sku || 'PB'}
                     </span>
@@ -1371,11 +1365,10 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                         setJustAddedId(glass.id);
                         setTimeout(() => setJustAddedId(null), 1400);
                       }}
-                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-all shrink-0 ${
-                        isAdded
+                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-all shrink-0 ${isAdded
                           ? 'bg-emerald-600 text-white'
                           : 'bg-white group-hover:bg-[#0D1117] group-hover:text-white text-[#0D1117]'
-                      }`}
+                        }`}
                       aria-label={`Agregar ${glass.name}`}
                     >
                       {isAdded ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}

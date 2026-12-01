@@ -243,6 +243,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const activeHeroGlass =
     heroGlassOptions.find((g) => g.id === glassPreset) || heroGlassOptions[2];
 
+  const formatLivePrice = (productId: string, fallback: number) => {
+    const livePrice =
+      products.find((p) => p.id === productId)?.basePrice ?? fallback;
+    return `$${livePrice.toLocaleString('es-MX', { maximumFractionDigits: 2 })} MXN`;
+  };
+
   const orbitProducts: Dish[] = [
     {
       title: 'Vidrio Emplomado',
@@ -252,7 +258,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       image: '/products/orbit-01-vidrio.png',
       rating: 5.0,
       chef: '2.6 mm Pb Cert.',
-      kitchen: 'Desde $8,944 MXN · NOM-229-SSA1',
+      kitchen: `Desde ${formatLivePrice('Product_1d10b4f7-9b46-4689-9295-c8defe561fcf', 8944)} · NOM-229-SSA1`,
       description:
         'Cristal óptico de silicato de plomo importado de Francia con transmisión luminosa superior al 85% para consolas de Tomografía y Rayos X.',
       likes: 184,
@@ -269,7 +275,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       image: '/products/orbit-02-lamina.png',
       rating: 4.9,
       chef: '1.0 a 2.0 mm Pb',
-      kitchen: 'Desde $2,316 MXN · Rollos 1x1m a 1.10x2.10m',
+      kitchen: `Desde ${formatLivePrice('Product_9d33c17f-34fa-42dd-8236-1fa12947c3d2', 2316.08)} · Rollos 1x1m a 1.10x2.10m`,
       description:
         'Plomo electrolítico al 99.94% libre de porosidad para muros de tablaroca, puertas blindadas y marcos radiológicos con memoria analítica.',
       likes: 219,
@@ -286,7 +292,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       image: '/products/orbit-03-chaleco.png',
       rating: 4.9,
       chef: '0.50 mm Pb',
-      kitchen: '$14,384 MXN · Redistribución Lumbar',
+      kitchen: `${formatLivePrice('Product_9753d4a5-e0f7-4966-a8da-3c6881f50cf8', 14384)} · Redistribución Lumbar`,
       description:
         'Conjunto de dos piezas con núcleo flexible emplomado y cierre de velcro en nylon clínico que elimina la fatiga vertebral en quirófano.',
       likes: 142,
@@ -302,7 +308,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       image: '/products/orbit-04-mandil.png',
       rating: 4.8,
       chef: '0.50 mm Pb',
-      kitchen: '$5,311 MXN · Mod. SV Cierre Velcro',
+      kitchen: `${formatLivePrice('Product_e008539c-89e6-4e3a-acdf-aab5434b9549', 5311)} · Mod. SV Cierre Velcro`,
       description:
         'Mandil emplomado estándar con soporte en hombros, acabado impermeable de alta resistencia y atenuación certificada para diagnóstico.',
       likes: 268,
@@ -318,7 +324,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       image: '/products/orbit-05-lentes.png',
       rating: 4.9,
       chef: '0.75 mm Pb',
-      kitchen: '$2,555 MXN · Incluye Estuche Rígido',
+      kitchen: `${formatLivePrice('Product_f8aceaa0-7bb8-4bcd-9ac1-02ce25b8d5b0', 2555)} · Incluye Estuche Rígido`,
       description:
         'Lentes de cristal emplomado de alta transparencia con blindaje lateral integrado para proteger el cristalino ante radiación dispersa.',
       likes: 156,
@@ -334,7 +340,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       image: '/products/orbit-06-chasis.png',
       rating: 4.9,
       chef: 'Pantalla Vel. 600',
-      kitchen: '$4,004 MXN · Con Ventana Identificadora',
+      kitchen: `${formatLivePrice('Product_ec33a435-ac02-4ed5-bd14-00abd2f46135', 4004)} · Con Ventana Identificadora`,
       description:
         'Chasis radiográfico de manufactura alemana con pantalla intensificadora verde velocidad 600 y contacto película-pantalla uniforme.',
       likes: 131,
@@ -369,11 +375,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     key={option.id}
                     type="button"
                     onClick={() => setGlassPreset(option.id)}
-                    className={`relative font-mono text-xs sm:text-[13px] tracking-[0.08em] uppercase transition-colors ${
-                      isActive
+                    className={`relative font-mono text-xs sm:text-[13px] tracking-[0.08em] uppercase transition-colors ${isActive
                         ? 'text-[#0D1117] font-semibold'
                         : 'text-[#0D1117]/40 hover:text-[#0D1117]/75'
-                    }`}
+                      }`}
                   >
                     {option.label}
                     {isActive && (

@@ -295,6 +295,7 @@ interface WixStoreProductRaw {
   description?: string;
   brand?: string;
   visible?: boolean;
+  manageVariants?: boolean;
   sku?: string;
   weight?: number;
   stock?: {
@@ -313,11 +314,17 @@ interface WixStoreProductRaw {
   variants?: WixStoreVariantRaw[];
 }
 
+interface WixCmsRichTextNode {
+  textData?: { text?: string };
+  nodes?: WixCmsRichTextNode[];
+}
+
 interface WixCmsReferencedProductRaw {
   _id?: string;
   handle?: string;
   name?: string;
   plainDescription?: string;
+  description?: { nodes?: WixCmsRichTextNode[] } | string;
   brand?: { name?: string } | string;
   visible?: boolean;
   physicalProperties?: {
@@ -374,6 +381,7 @@ async function fetchAllWixCmsGlassItems(
         body: JSON.stringify({
           dataCollectionId: WIX_CMS_GLASS_COLLECTION,
           query: { paging: { limit, offset } },
+          consistentRead: true,
           referencedItemOptions: [{ fieldName: 'productos' }]
         })
       },
@@ -435,6 +443,41 @@ function stripHtmlToPlain(html: string): string {
     .replace(/&amp;/gi, '&')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function collectRichText(nodes: WixCmsRichTextNode[] | undefined): string {
+  if (!Array.isArray(nodes) || nodes.length === 0) return '';
+  const chunks: string[] = [];
+  for (const node of nodes) {
+    if (node.textData?.text) chunks.push(node.textData.text);
+    if (Array.isArray(node.nodes) && node.nodes.length > 0) {
+      const inner = collectRichText(node.nodes);
+      if (inner) chunks.push(inner);
+    }
+  }
+  return chunks.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+function extractRefDescription(ref: WixCmsReferencedProductRaw): {
+  html: string;
+  plain: string;
+} {
+  const plainFromHtml = stripHtmlToPlain(ref.plainDescription || '');
+  if (plainFromHtml) {
+    return {
+      html: ref.plainDescription || `<p>${plainFromHtml}</p>`,
+      plain: plainFromHtml
+    };
+  }
+  if (typeof ref.description === 'string') {
+    const plain = stripHtmlToPlain(ref.description);
+    return { html: ref.description, plain };
+  }
+  if (ref.description && Array.isArray(ref.description.nodes)) {
+    const plain = collectRichText(ref.description.nodes);
+    return { html: plain ? `<p>${plain}</p>` : '', plain };
+  }
+  return { html: '', plain: '' };
 }
 
 function normalizeNameKey(name: string): string {
@@ -582,16 +625,23 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
     }
 
     const wixInternalIdMap = new Map<string, WixStoreProductRaw>();
+    const activeIds = new Set<string>();
+    const hiddenIds = new Set<string>();
 
     // Pass 1: Sync non-price & catalog metadata from Wix Stores Reader v1
     for (const wp of storeProducts) {
-      if (wp.visible === false) continue;
       wixInternalIdMap.set(wp.id, wp);
 
       const canonicalId = wp.exportProductId || `Product_${wp.id}`;
       const existing =
         byId.get(canonicalId) ??
         (wp.name ? byName.get(normalizeNameKey(wp.name)) : undefined);
+
+      if (wp.visible === false) {
+        hiddenIds.add(canonicalId);
+        if (existing) hiddenIds.add(existing.id);
+        continue;
+      }
 
       const storeMedia = extractStoreMediaUrls(wp);
       const liveInventory =
@@ -603,7 +653,12 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
       const livePrice =
         wp.priceData?.discountedPrice ?? wp.priceData?.price ?? 0;
 
+      const visibleWixVars = (wp.variants ?? []).filter(
+        (wv) => wv.variant?.visible !== false
+      );
+
       if (existing) {
+        activeIds.add(existing.id);
         if (wp.name) existing.name = wp.name;
         if (wp.description) {
           existing.descriptionHtml = wp.description;
@@ -619,47 +674,101 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
         if (storeMedia.length > 0) existing.media = storeMedia;
         if (livePrice > 0) existing.basePrice = Number(livePrice.toFixed(2));
 
-        // Update matching variants while preserving existing Pixel-synced variant IDs
+        // Full dynamic variant sync (supports added, removed, or hidden variants while keeping Pixel IDs stable)
         if (
-          existing.variants.length > 0 &&
-          Array.isArray(wp.variants) &&
-          wp.variants.length > 0
+          visibleWixVars.length > 1 ||
+          (wp.manageVariants && visibleWixVars.length >= 1)
         ) {
-          for (let i = 0; i < existing.variants.length; i++) {
-            const ev = existing.variants[i];
-            const matchedWixVar =
-              (ev.sku
-                ? wp.variants.find(
-                    (wv) =>
-                      wv.variant?.sku &&
-                      wv.variant.sku.toLowerCase() === ev.sku.toLowerCase()
-                  )
-                : undefined) ?? wp.variants[i];
+          const prevVars = existing.variants;
+          const usedPrevIds = new Set<string>();
+          let maxSuffix = prevVars.reduce((maxVal, v) => {
+            const tail = Number(v.id.split('-').pop());
+            return Number.isFinite(tail) ? Math.max(maxVal, tail) : maxVal;
+          }, 0);
 
-            if (!matchedWixVar) continue;
+          const rebuiltVariants: ProductVariant[] = visibleWixVars.map((wv, idx) => {
+            const choiceLabel = Object.values(wv.choices ?? {})
+              .join(' / ')
+              .trim();
+            const wvSku = (wv.variant?.sku ?? '').trim();
+
+            let matched =
+              (wvSku
+                ? prevVars.find(
+                    (ev) =>
+                      !usedPrevIds.has(ev.id) &&
+                      ev.sku &&
+                      ev.sku.toLowerCase() === wvSku.toLowerCase()
+                  )
+                : undefined) ??
+              (choiceLabel
+                ? prevVars.find(
+                    (ev) =>
+                      !usedPrevIds.has(ev.id) &&
+                      normalizeNameKey(ev.label) === normalizeNameKey(choiceLabel)
+                  )
+                : undefined);
+
+            if (
+              !matched &&
+              prevVars.length === visibleWixVars.length &&
+              prevVars[idx] &&
+              !usedPrevIds.has(prevVars[idx].id)
+            ) {
+              matched = prevVars[idx];
+            }
+
+            const variantId = matched
+              ? matched.id
+              : `${existing.id}-${++maxSuffix}`;
+            if (matched) usedPrevIds.add(matched.id);
+
             const vPrice =
-              matchedWixVar.variant?.priceData?.discountedPrice ??
-              matchedWixVar.variant?.priceData?.price;
-            if (typeof vPrice === 'number' && vPrice > 0) {
-              ev.price = Number(vPrice.toFixed(2));
-            }
-            if (matchedWixVar.stock) {
-              ev.inventory =
-                matchedWixVar.stock.inStock === false
-                  ? 'OUT_OF_STOCK'
-                  : typeof matchedWixVar.stock.quantity === 'number' &&
-                    matchedWixVar.stock.quantity > 0
-                  ? String(matchedWixVar.stock.quantity)
-                  : 'IN_STOCK';
-            }
-            if (matchedWixVar.variant?.sku) ev.sku = matchedWixVar.variant.sku;
+              wv.variant?.priceData?.discountedPrice ??
+              wv.variant?.priceData?.price ??
+              matched?.price ??
+              livePrice;
+            const vInv = wv.stock
+              ? wv.stock.inStock === false
+                ? 'OUT_OF_STOCK'
+                : typeof wv.stock.quantity === 'number' &&
+                  wv.stock.quantity > 0
+                ? String(wv.stock.quantity)
+                : 'IN_STOCK'
+              : matched?.inventory ?? liveInventory;
+
+            return {
+              id: variantId,
+              label:
+                choiceLabel ||
+                matched?.label ||
+                wvSku ||
+                `Opción ${idx + 1}`,
+              price: Number((vPrice || 0).toFixed(2)),
+              inventory: vInv,
+              sku: wvSku || matched?.sku || '',
+              weight:
+                wv.variant?.weight && wv.variant.weight > 0
+                  ? wv.variant.weight
+                  : matched?.weight ?? existing.weight
+            };
+          });
+
+          existing.variants = rebuiltVariants;
+          existing.optionChoices = rebuiltVariants.map((v) => v.label);
+          if (rebuiltVariants.length > 0) {
+            existing.basePrice = Math.min(...rebuiltVariants.map((v) => v.price));
           }
+        } else if (wp.manageVariants === false || visibleWixVars.length <= 1) {
+          existing.variants = [];
+          existing.optionChoices = [];
         }
       } else if (wp.name) {
         const taxonomy = inferTaxonomy(wp.name);
         const mappedVariants: ProductVariant[] =
-          wp.variants && wp.variants.length > 1
-            ? wp.variants.map((wv, idx) => ({
+          visibleWixVars.length > 1 ||
+          (wp.manageVariants && visibleWixVars.length >= 1)
+            ? visibleWixVars.map((wv, idx) => ({
                 id: `${canonicalId}-${idx + 1}`,
                 label:
                   Object.values(wv.choices ?? {}).join(' / ') ||
@@ -686,10 +795,13 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
           wixCategories: [],
           ribbon: '',
           brand: wp.brand || 'ARXEM',
-          basePrice: Number(livePrice.toFixed(2)),
+          basePrice:
+            mappedVariants.length > 0
+              ? Math.min(...mappedVariants.map((v) => v.price))
+              : Number(livePrice.toFixed(2)),
           inventory: liveInventory,
-          sku: wp.sku || wp.variants?.[0]?.variant?.sku || '',
-          weight: wp.weight || wp.variants?.[0]?.variant?.weight || 1,
+          sku: wp.sku || visibleWixVars[0]?.variant?.sku || '',
+          weight: wp.weight || visibleWixVars[0]?.variant?.weight || 1,
           optionName: '',
           optionType: mappedVariants.length > 0 ? 'TEXT_CHOICES' : '',
           optionChoices: mappedVariants.map((v) => v.label),
@@ -708,6 +820,7 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
         products.push(created);
         byId.set(created.id, created);
         byName.set(normalizeNameKey(created.name), created);
+        activeIds.add(created.id);
       }
     }
 
@@ -743,6 +856,7 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
                 name: sp.name,
                 plainDescription: sp.description,
                 brand: sp.brand,
+                visible: sp.visible,
                 inventory: {
                   availabilityStatus:
                     sp.stock?.inventoryStatus ??
@@ -763,15 +877,20 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
 
       for (const ref of resolvedRefs) {
         const storeProd = ref._id ? wixInternalIdMap.get(ref._id) : undefined;
+        if (ref.visible === false || storeProd?.visible === false) {
+          continue;
+        }
+
         const targetId =
           ref.handle ||
           storeProd?.exportProductId ||
           (ref._id ? `Product_${ref._id}` : `Product_${item.id}`);
 
         const linkedName = ref.name || storeProd?.name || data.title || '';
-        const linkedDescHtml =
-          ref.plainDescription || storeProd?.description || '';
-        const linkedPlain = stripHtmlToPlain(linkedDescHtml);
+        const refDesc = extractRefDescription(ref);
+        const linkedDescHtml = refDesc.html || storeProd?.description || '';
+        const linkedPlain =
+          refDesc.plain || stripHtmlToPlain(storeProd?.description || '');
         const linkedBrand =
           typeof ref.brand === 'string'
             ? ref.brand
@@ -798,6 +917,7 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
           (linkedName ? byName.get(normalizeNameKey(linkedName)) : undefined);
 
         if (existing) {
+          activeIds.add(existing.id);
           if (linkedName) existing.name = linkedName;
           if (linkedDescHtml) existing.descriptionHtml = linkedDescHtml;
           if (linkedPlain) existing.plainText = linkedPlain;
@@ -854,6 +974,7 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
           products.push(created);
           byId.set(created.id, created);
           byName.set(normalizeNameKey(created.name), created);
+          activeIds.add(created.id);
 
           if (created.sku) {
             skuUsdMap.set(created.sku.trim().toUpperCase(), {
@@ -865,9 +986,14 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
       }
     }
 
+    const finalProducts =
+      storeProducts.length > 0
+        ? products.filter((p) => activeIds.has(p.id) && !hiddenIds.has(p.id))
+        : products;
+
     // Cross-sync matching SKUs on multi-variant products so standalone & variant views align
     if (skuUsdMap.size > 0) {
-      for (const product of products) {
+      for (const product of finalProducts) {
         if (!product.variants || product.variants.length === 0) continue;
         let touched = false;
         for (const variant of product.variants) {
@@ -887,7 +1013,7 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
     }
 
     return {
-      products,
+      products: finalProducts,
       exchangeRate,
       cmsUsdItemsCount,
       syncedAt,
