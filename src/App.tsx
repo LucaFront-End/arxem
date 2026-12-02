@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Navbar, ActiveRoute } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { SeoManager } from './components/SeoManager';
 import { HomeView } from './views/HomeView';
 import { StoreView } from './views/StoreView';
 import { ProductDetailView } from './views/ProductDetailView';
@@ -437,6 +438,12 @@ export function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F7F4] text-[#0D1117]">
+      <SeoManager
+        activeRoute={activeRoute}
+        storeFilter={storeFilter}
+        selectedIndustry={selectedIndustry}
+        selectedProduct={selectedProduct}
+      />
       <Navbar
         activeRoute={activeRoute}
         activeIndustry={selectedIndustry}

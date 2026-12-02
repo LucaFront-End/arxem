@@ -15,6 +15,7 @@ import {
 } from './src/lib/wixHeadless'
 import { createArxemWixCheckout } from './src/lib/wixCheckout'
 import { fetchNormalizedWixOrder } from './src/lib/wixOrder'
+import { generateArxemSitemapXml } from './src/lib/sitemapGenerator'
 
 function arxemCatalogFeedPlugin(): Plugin {
   const attachFeedMiddleware = (middlewares: {
@@ -38,6 +39,10 @@ function arxemCatalogFeedPlugin(): Plugin {
       const parsed = new URL(req.url || '/', 'http://localhost:5173')
       const pathname = parsed.pathname.toLowerCase()
 
+      const isSitemapEndpoint =
+        pathname === '/api/sitemap' ||
+        pathname === '/sitemap.xml' ||
+        pathname.startsWith('/sitemap-')
       const isCheckoutEndpoint = pathname === '/api/checkout'
       const isOrderEndpoint = pathname === '/api/order'
       const isCatalogEndpoint = pathname === '/api/catalog'
@@ -45,12 +50,35 @@ function arxemCatalogFeedPlugin(): Plugin {
         pathname === '/api/feed' || pathname.startsWith('/catalog-feed/')
 
       if (
+        !isSitemapEndpoint &&
         !isCheckoutEndpoint &&
         !isOrderEndpoint &&
         !isCatalogEndpoint &&
         !isFeedEndpoint
       ) {
         next()
+        return
+      }
+
+      if (isSitemapEndpoint) {
+        res.setHeader(
+          'Cache-Control',
+          'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0, s-maxage=0'
+        )
+        res.setHeader('Access-Control-Allow-Origin', '*')
+        res.setHeader('Content-Type', 'application/xml; charset=utf-8')
+        let type = parsed.searchParams.get('type') || ''
+        if (!type) {
+          if (pathname.includes('sitemap-pages')) type = 'pages'
+          else if (pathname.includes('sitemap-landings')) type = 'landings'
+          else if (pathname.includes('sitemap-categorias')) type = 'categorias'
+          else if (pathname.includes('sitemap-industrias')) type = 'industrias'
+          else if (pathname.includes('sitemap-productos')) type = 'productos'
+          else type = 'index'
+        }
+        const xml = await generateArxemSitemapXml({ type })
+        res.statusCode = 200
+        res.end(req.method === 'HEAD' ? '' : xml)
         return
       }
 

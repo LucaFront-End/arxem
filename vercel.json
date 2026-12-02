@@ -1,6 +1,30 @@
 {
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap?type=index"
+    },
+    {
+      "source": "/sitemap-pages.xml",
+      "destination": "/api/sitemap?type=pages"
+    },
+    {
+      "source": "/sitemap-landings.xml",
+      "destination": "/api/sitemap?type=landings"
+    },
+    {
+      "source": "/sitemap-categorias.xml",
+      "destination": "/api/sitemap?type=categorias"
+    },
+    {
+      "source": "/sitemap-industrias.xml",
+      "destination": "/api/sitemap?type=industrias"
+    },
+    {
+      "source": "/sitemap-productos.xml",
+      "destination": "/api/sitemap?type=productos"
+    },
+    {
       "source": "/catalog-feed/meta.xml",
       "destination": "/api/feed?marketplace=facebook&format=xml"
     },
@@ -29,7 +53,7 @@
       "destination": "/api/feed?format=tsv"
     },
     {
-      "source": "/((?!api/|catalog-feed/).*)",
+      "source": "/((?!api/|catalog-feed/|sitemap|robots\\.txt).*)",
       "destination": "/index.html"
     }
   ]
