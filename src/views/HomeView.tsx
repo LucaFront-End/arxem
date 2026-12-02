@@ -69,6 +69,7 @@ interface HomeViewProps {
       category?: string;
       subcategory?: string;
       sector?: SectorSlug;
+      industrySlug?: SectorSlug;
       productId?: string;
     }
   ) => void;
@@ -380,8 +381,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     type="button"
                     onClick={() => setGlassPreset(option.id)}
                     className={`relative font-mono text-xs sm:text-[13px] tracking-[0.08em] uppercase transition-colors ${isActive
-                        ? 'text-[#0D1117] font-semibold'
-                        : 'text-[#0D1117]/40 hover:text-[#0D1117]/75'
+                      ? 'text-[#0D1117] font-semibold'
+                      : 'text-[#0D1117]/40 hover:text-[#0D1117]/75'
                       }`}
                   >
                     {option.label}
@@ -464,7 +465,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         theme="light"
         className="border-b border-[#0D1117]/10"
         onExploreAction={(item) => {
-          onNavigate('tienda', { sector: item.id as SectorSlug });
+          onNavigate('industria-detalle', { industrySlug: item.id as SectorSlug });
         }}
         onQuoteAction={(item) => {
           if (item.id === 'constructoras') {

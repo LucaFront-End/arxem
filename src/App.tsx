@@ -10,6 +10,12 @@ import { LeadGlassCampaignLanding } from './views/LeadGlassCampaignLanding';
 import { AboutView } from './views/AboutView';
 import { ContactView } from './views/ContactView';
 import { ThankYouView } from './views/ThankYouView';
+import { IndustriesHubView } from './views/IndustriesHubView';
+import { DentistasLanding } from './views/industries/DentistasLanding';
+import { ClinicasLanding } from './views/industries/ClinicasLanding';
+import { VeterinariasLanding } from './views/industries/VeterinariasLanding';
+import { ConstructorasLanding } from './views/industries/ConstructorasLanding';
+import { LaboratoriosLanding } from './views/industries/LaboratoriosLanding';
 import { CartDrawer, WixCMSModal, CartItem } from './components/Overlays';
 import {
   CATALOG_PRODUCTS,
@@ -43,12 +49,27 @@ function normalizeNameSlug(name: string): string {
   );
 }
 
+const INDUSTRY_SLUG_ALIASES: Record<string, SectorSlug> = {
+  dentistas: 'dentistas',
+  odontologia: 'dentistas',
+  clinicas: 'clinicas',
+  hospitales: 'clinicas',
+  'clinicas-y-hospitales': 'clinicas',
+  veterinarias: 'veterinarias',
+  veterinaria: 'veterinarias',
+  constructoras: 'constructoras',
+  arquitectura: 'constructoras',
+  laboratorios: 'laboratorios',
+  gabinetes: 'laboratorios'
+};
+
 function parsePathname(
   pathname: string,
   catalogList: CatalogProduct[] = CATALOG_PRODUCTS
 ): {
   route: ActiveRoute;
   product: CatalogProduct;
+  industrySlug?: SectorSlug;
 } {
   const defaultProd =
     catalogList.find((p) => p.id.includes('b2c5150a')) ||
@@ -61,6 +82,21 @@ function parsePathname(
   }
   if (clean === '/tienda' || clean.startsWith('/tienda/')) {
     return { route: 'tienda', product: defaultProd };
+  }
+  if (clean === '/industrias') {
+    return { route: 'industrias', product: defaultProd };
+  }
+  if (clean.startsWith('/industrias/')) {
+    const seg = decodeURIComponent(clean.replace(/^\/industrias\//, '')).toLowerCase();
+    const resolvedIndustry = INDUSTRY_SLUG_ALIASES[seg];
+    if (resolvedIndustry) {
+      return {
+        route: 'industria-detalle',
+        product: defaultProd,
+        industrySlug: resolvedIndustry
+      };
+    }
+    return { route: 'industrias', product: defaultProd };
   }
   if (clean === '/nosotros') {
     return { route: 'nosotros', product: defaultProd };
@@ -103,12 +139,20 @@ function parsePathname(
   return { route: 'home', product: defaultProd };
 }
 
-function buildUrlForRoute(route: ActiveRoute, product?: CatalogProduct): string {
+function buildUrlForRoute(
+  route: ActiveRoute,
+  product?: CatalogProduct,
+  industrySlug?: SectorSlug
+): string {
   switch (route) {
     case 'home':
       return '/';
     case 'tienda':
       return '/tienda';
+    case 'industrias':
+      return '/industrias';
+    case 'industria-detalle':
+      return `/industrias/${industrySlug || 'clinicas'}`;
     case 'nosotros':
       return '/nosotros';
     case 'vidrio-personalizado':
@@ -136,6 +180,9 @@ export function App() {
   );
 
   const [activeRoute, setActiveRoute] = useState<ActiveRoute>(initialLocation.route);
+  const [selectedIndustry, setSelectedIndustry] = useState<SectorSlug>(
+    initialLocation.industrySlug || 'clinicas'
+  );
   const [storeFilter, setStoreFilter] = useState<StoreFilterState>(() =>
     typeof window !== 'undefined' &&
     (window.location.pathname === '/tienda' ||
@@ -226,7 +273,7 @@ export function App() {
   // Track route PageViews for Meta Pixel
   useEffect(() => {
     trackPageView();
-  }, [activeRoute]);
+  }, [activeRoute, selectedIndustry]);
 
   // Sync browser Back / Forward navigation (popstate)
   useEffect(() => {
@@ -237,6 +284,9 @@ export function App() {
         setStoreFilter(
           parseStoreUrl(window.location.pathname, window.location.search)
         );
+      }
+      if (parsed.route === 'industria-detalle' && parsed.industrySlug) {
+        setSelectedIndustry(parsed.industrySlug);
       }
       if (parsed.route === 'producto') {
         setSelectedProduct(parsed.product);
@@ -272,6 +322,7 @@ export function App() {
         category?: string;
         subcategory?: string;
         sector?: SectorSlug;
+        industrySlug?: SectorSlug;
         productId?: string;
       }
     ) => {
@@ -281,6 +332,12 @@ export function App() {
           nextStoreFilter = resolveStoreFilterFromNavOptions(options);
           setStoreFilter(nextStoreFilter);
         }
+      }
+
+      let targetIndustry = selectedIndustry;
+      if (route === 'industria-detalle' && options?.industrySlug) {
+        targetIndustry = options.industrySlug;
+        setSelectedIndustry(targetIndustry);
       }
 
       let targetProd = selectedProduct;
@@ -296,14 +353,14 @@ export function App() {
       const nextUrl =
         route === 'tienda'
           ? buildStoreUrl(nextStoreFilter)
-          : buildUrlForRoute(route, targetProd);
+          : buildUrlForRoute(route, targetProd, targetIndustry);
       const currentFullUrl = `${window.location.pathname}${window.location.search}`;
       if (currentFullUrl !== nextUrl) {
         window.history.pushState({ route }, '', nextUrl);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [selectedProduct, products, storeFilter]
+    [selectedProduct, products, storeFilter, selectedIndustry]
   );
 
   const handleSelectProduct = useCallback((product: CatalogProduct) => {
@@ -320,8 +377,10 @@ export function App() {
   const handleAddToCart = (
     product: CatalogProduct,
     variantLabel?: string,
-    price?: number
+    price?: number,
+    quantity = 1
   ) => {
+    const cleanQty = Math.max(1, Math.round(quantity || 1));
     const label =
       variantLabel ||
       (product.variants.length > 0 ? product.variants[0].label : 'Estándar de Línea');
@@ -332,14 +391,14 @@ export function App() {
           ? product.variants[0].price
           : product.basePrice;
 
-    trackAddToCart(product, label, unitPrice, 1);
+    trackAddToCart(product, label, unitPrice, cleanQty);
 
     const itemId = `${product.id}::${label}`;
     setCartItems((prev) => {
       const existing = prev.find((i) => i.id === itemId);
       if (existing) {
         return prev.map((i) =>
-          i.id === itemId ? { ...i, quantity: i.quantity + 1 } : i
+          i.id === itemId ? { ...i, quantity: i.quantity + cleanQty } : i
         );
       }
       return [
@@ -349,7 +408,7 @@ export function App() {
           product,
           variantLabel: label,
           unitPrice,
-          quantity: 1
+          quantity: cleanQty
         }
       ];
     });
@@ -380,6 +439,7 @@ export function App() {
     <div className="min-h-screen flex flex-col bg-[#F7F7F4] text-[#0D1117]">
       <Navbar
         activeRoute={activeRoute}
+        activeIndustry={selectedIndustry}
         onNavigate={handleNavigate}
         cartCount={totalCartCount}
         onOpenCart={() => setCartOpen(true)}
@@ -390,6 +450,54 @@ export function App() {
       <main className="flex-1">
         {activeRoute === 'home' && (
           <HomeView
+            onNavigate={handleNavigate}
+            onSelectProduct={handleSelectProduct}
+            onAddToCart={handleAddToCart}
+          />
+        )}
+
+        {activeRoute === 'industrias' && (
+          <IndustriesHubView
+            onNavigate={handleNavigate}
+            onSelectProduct={handleSelectProduct}
+            onAddToCart={handleAddToCart}
+          />
+        )}
+
+        {activeRoute === 'industria-detalle' && selectedIndustry === 'dentistas' && (
+          <DentistasLanding
+            onNavigate={handleNavigate}
+            onSelectProduct={handleSelectProduct}
+            onAddToCart={handleAddToCart}
+          />
+        )}
+
+        {activeRoute === 'industria-detalle' && selectedIndustry === 'clinicas' && (
+          <ClinicasLanding
+            onNavigate={handleNavigate}
+            onSelectProduct={handleSelectProduct}
+            onAddToCart={handleAddToCart}
+          />
+        )}
+
+        {activeRoute === 'industria-detalle' && selectedIndustry === 'veterinarias' && (
+          <VeterinariasLanding
+            onNavigate={handleNavigate}
+            onSelectProduct={handleSelectProduct}
+            onAddToCart={handleAddToCart}
+          />
+        )}
+
+        {activeRoute === 'industria-detalle' && selectedIndustry === 'constructoras' && (
+          <ConstructorasLanding
+            onNavigate={handleNavigate}
+            onSelectProduct={handleSelectProduct}
+            onAddToCart={handleAddToCart}
+          />
+        )}
+
+        {activeRoute === 'industria-detalle' && selectedIndustry === 'laboratorios' && (
+          <LaboratoriosLanding
             onNavigate={handleNavigate}
             onSelectProduct={handleSelectProduct}
             onAddToCart={handleAddToCart}

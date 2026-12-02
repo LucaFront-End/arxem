@@ -32,6 +32,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       jobsLabel="01 // SOLUCIONES & TIENDA"
       jobs={[
         {
+          title: 'Soluciones por Industria (5 Sectores)',
+          onClick: () => onNavigate('industrias'),
+        },
+        {
           title: 'Vidrios Emplomados a Medida',
           onClick: () => onNavigate('vidrio-personalizado'),
         },

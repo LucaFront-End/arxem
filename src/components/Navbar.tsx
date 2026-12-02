@@ -14,12 +14,15 @@ import {
 } from 'lucide-react';
 import { ArxemLogo } from './ArxemLogo';
 import { StorePillar, SectorSlug } from '../data/catalogData';
+import { INDUSTRY_SECTORS } from '../data/taxonomyData';
 import { useCatalog } from '../context/CatalogContext';
 
 export type ActiveRoute =
   | 'home'
   | 'nosotros'
   | 'tienda'
+  | 'industrias'
+  | 'industria-detalle'
   | 'vidrio-personalizado'
   | 'blindaje-personalizado'
   | 'campana-vidrio'
@@ -29,6 +32,7 @@ export type ActiveRoute =
 
 interface NavbarProps {
   activeRoute: ActiveRoute;
+  activeIndustry?: SectorSlug;
   onNavigate: (
     route: ActiveRoute,
     options?: {
@@ -36,6 +40,7 @@ interface NavbarProps {
       category?: string;
       subcategory?: string;
       sector?: SectorSlug;
+      industrySlug?: SectorSlug;
       productId?: string;
     }
   ) => void;
@@ -47,6 +52,7 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({
   activeRoute,
+  activeIndustry,
   onNavigate,
   cartCount,
   onOpenCart,
@@ -55,8 +61,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [scrolled, setScrolled] = useState(false);
   const [customDropdownOpen, setCustomDropdownOpen] = useState(false);
+  const [industriesDropdownOpen, setIndustriesDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const industriesRef = useRef<HTMLDivElement>(null);
   const { currency, setCurrency, exchangeRate, effectiveRate } = useCatalog();
 
   useEffect(() => {
@@ -70,6 +78,9 @@ export const Navbar: React.FC<NavbarProps> = ({
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setCustomDropdownOpen(false);
       }
+      if (industriesRef.current && !industriesRef.current.contains(e.target as Node)) {
+        setIndustriesDropdownOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -77,6 +88,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const isCustomActive =
     activeRoute === 'vidrio-personalizado' || activeRoute === 'blindaje-personalizado';
+  const isIndustriesActive =
+    activeRoute === 'industrias' || activeRoute === 'industria-detalle';
 
   return (
     <>
@@ -174,6 +187,97 @@ export const Navbar: React.FC<NavbarProps> = ({
                 3 Líneas
               </span>
             </button>
+
+            {/* Industrias Mega Dropdown (Hub + 5 Specialized Landings) */}
+            <div
+              className="relative"
+              ref={industriesRef}
+              onMouseEnter={() => setIndustriesDropdownOpen(true)}
+              onMouseLeave={() => setIndustriesDropdownOpen(false)}
+            >
+              <button
+                onClick={() => {
+                  setIndustriesDropdownOpen(false);
+                  onNavigate('industrias');
+                }}
+                className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 ${
+                  isIndustriesActive
+                    ? 'bg-[#0D1117] text-white shadow-sm'
+                    : 'text-[#0D1117]/75 hover:text-[#0D1117] hover:bg-[#0D1117]/5'
+                }`}
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span>Industrias</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    industriesDropdownOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {industriesDropdownOpen && (
+                <div className="absolute left-1/2 -translate-x-1/2 pt-3 w-[560px] z-50">
+                  <div className="bg-white rounded-3xl border border-[#0D1117]/12 shadow-[0_30px_70px_-15px_rgba(13,17,23,0.18)] p-4 space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIndustriesDropdownOpen(false);
+                        onNavigate('industrias');
+                      }}
+                      className="w-full px-3.5 py-3 rounded-2xl bg-[#F7F7F4] hover:bg-[#0D1117] hover:text-white transition-all flex items-center justify-between group text-left"
+                    >
+                      <div>
+                        <span className="font-mono text-[10px] uppercase tracking-[0.2em] opacity-55 block">
+                          ATLAS DE DOSIMETRÍA APLICADA · 5 SECTORES
+                        </span>
+                        <span className="font-display font-bold text-sm">
+                          Ver Ecosistema General de Industrias
+                        </span>
+                      </div>
+                      <ArrowUpRight className="w-4 h-4 text-[#0052FF] group-hover:text-white transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </button>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      {INDUSTRY_SECTORS.map((sec) => {
+                        const isSecActive =
+                          activeRoute === 'industria-detalle' &&
+                          activeIndustry === sec.slug;
+                        return (
+                          <button
+                            key={sec.slug}
+                            type="button"
+                            onClick={() => {
+                              setIndustriesDropdownOpen(false);
+                              onNavigate('industria-detalle', {
+                                industrySlug: sec.slug
+                              });
+                            }}
+                            className={`group p-3 rounded-2xl border text-left transition-all flex items-start justify-between gap-2 ${
+                              isSecActive
+                                ? 'bg-[#0052FF]/8 border-[#0052FF]'
+                                : 'bg-white hover:bg-[#F7F7F4] border-[#0D1117]/8'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="font-mono text-[10px] text-[#0052FF] font-semibold">
+                                {sec.number} · {sec.metricValue}
+                              </div>
+                              <div className="font-display font-bold text-xs text-[#0D1117] truncate mt-0.5">
+                                {sec.title}
+                              </div>
+                              <div className="text-[11px] text-[#0D1117]/55 truncate">
+                                {sec.subtitle}
+                              </div>
+                            </div>
+                            <ArrowUpRight className="w-3.5 h-3.5 text-[#0D1117]/35 group-hover:text-[#0052FF] shrink-0 mt-0.5" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
 
             {/* Medidas Personalizadas Mega Dropdown with the 2 Options */}
             <div
@@ -411,6 +515,39 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 Contacto
               </button>
+            </div>
+
+            <div className="pt-2 border-t border-[#0D1117]/10">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[#0D1117]/50">
+                  Soluciones por Industria
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onNavigate('industrias');
+                  }}
+                  className="font-mono text-[10px] uppercase tracking-wider text-[#0052FF] font-semibold"
+                >
+                  Ver todas →
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {INDUSTRY_SECTORS.map((sec) => (
+                  <button
+                    key={sec.slug}
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onNavigate('industria-detalle', { industrySlug: sec.slug });
+                    }}
+                    className="px-3 py-2 rounded-xl bg-[#F7F7F4] hover:bg-[#0D1117] hover:text-white font-mono text-[11px] transition-colors"
+                  >
+                    {sec.number} {sec.shortTitle}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="pt-2 border-t border-[#0D1117]/10">
