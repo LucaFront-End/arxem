@@ -20,6 +20,13 @@ import {
 import { getSavedCMSQuotes, CMSQuoteRecord } from './data/taxonomyData';
 import { useCatalog } from './context/CatalogContext';
 import { slugifyProduct } from './lib/catalogFeed';
+import {
+  DEFAULT_STORE_FILTER,
+  buildStoreUrl,
+  parseStoreUrl,
+  resolveStoreFilterFromNavOptions,
+  type StoreFilterState
+} from './lib/storeUrl';
 import { trackAddToCart, trackPageView } from './lib/metaPixel';
 
 const DEFAULT_PRODUCT =
@@ -52,7 +59,7 @@ function parsePathname(
   if (clean === '/' || clean === '/home') {
     return { route: 'home', product: defaultProd };
   }
-  if (clean === '/tienda') {
+  if (clean === '/tienda' || clean.startsWith('/tienda/')) {
     return { route: 'tienda', product: defaultProd };
   }
   if (clean === '/nosotros') {
@@ -129,12 +136,13 @@ export function App() {
   );
 
   const [activeRoute, setActiveRoute] = useState<ActiveRoute>(initialLocation.route);
-  const [storeFilter, setStoreFilter] = useState<{
-    pillar?: StorePillar;
-    category?: string;
-    subcategory?: string;
-    sector?: SectorSlug;
-  }>({ pillar: 'catalogo-general' });
+  const [storeFilter, setStoreFilter] = useState<StoreFilterState>(() =>
+    typeof window !== 'undefined' &&
+    (window.location.pathname === '/tienda' ||
+      window.location.pathname.startsWith('/tienda/'))
+      ? parseStoreUrl(window.location.pathname, window.location.search)
+      : DEFAULT_STORE_FILTER
+  );
 
   const [selectedProduct, setSelectedProduct] = useState<CatalogProduct>(
     initialLocation.product
@@ -225,6 +233,11 @@ export function App() {
     const handlePopState = () => {
       const parsed = parsePathname(window.location.pathname, products);
       setActiveRoute(parsed.route);
+      if (parsed.route === 'tienda') {
+        setStoreFilter(
+          parseStoreUrl(window.location.pathname, window.location.search)
+        );
+      }
       if (parsed.route === 'producto') {
         setSelectedProduct(parsed.product);
       }
@@ -234,6 +247,22 @@ export function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [products]);
+
+  const handleStoreFilterChange = useCallback(
+    (nextFilter: StoreFilterState, opts?: { replace?: boolean }) => {
+      setStoreFilter(nextFilter);
+      const nextUrl = buildStoreUrl(nextFilter);
+      const currentFullUrl = `${window.location.pathname}${window.location.search}`;
+      if (currentFullUrl !== nextUrl) {
+        if (opts?.replace) {
+          window.history.replaceState({ route: 'tienda' }, '', nextUrl);
+        } else {
+          window.history.pushState({ route: 'tienda' }, '', nextUrl);
+        }
+      }
+    },
+    []
+  );
 
   const handleNavigate = useCallback(
     (
@@ -246,13 +275,12 @@ export function App() {
         productId?: string;
       }
     ) => {
-      if (options && route === 'tienda') {
-        setStoreFilter({
-          pillar: options.pillar || 'catalogo-general',
-          category: options.category,
-          subcategory: options.subcategory,
-          sector: options.sector
-        });
+      let nextStoreFilter = storeFilter;
+      if (route === 'tienda') {
+        if (options) {
+          nextStoreFilter = resolveStoreFilterFromNavOptions(options);
+          setStoreFilter(nextStoreFilter);
+        }
       }
 
       let targetProd = selectedProduct;
@@ -265,20 +293,25 @@ export function App() {
       }
 
       setActiveRoute(route);
-      const nextUrl = buildUrlForRoute(route, targetProd);
-      if (window.location.pathname !== nextUrl) {
+      const nextUrl =
+        route === 'tienda'
+          ? buildStoreUrl(nextStoreFilter)
+          : buildUrlForRoute(route, targetProd);
+      const currentFullUrl = `${window.location.pathname}${window.location.search}`;
+      if (currentFullUrl !== nextUrl) {
         window.history.pushState({ route }, '', nextUrl);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [selectedProduct, products]
+    [selectedProduct, products, storeFilter]
   );
 
   const handleSelectProduct = useCallback((product: CatalogProduct) => {
     setSelectedProduct(product);
     setActiveRoute('producto');
     const nextUrl = buildUrlForRoute('producto', product);
-    if (window.location.pathname !== nextUrl) {
+    const currentFullUrl = `${window.location.pathname}${window.location.search}`;
+    if (currentFullUrl !== nextUrl) {
       window.history.pushState({ route: 'producto', productId: product.id }, '', nextUrl);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -365,10 +398,8 @@ export function App() {
 
         {activeRoute === 'tienda' && (
           <StoreView
-            initialPillar={storeFilter.pillar}
-            initialCategory={storeFilter.category}
-            initialSubcategory={storeFilter.subcategory}
-            initialSector={storeFilter.sector}
+            filter={storeFilter}
+            onFilterChange={handleStoreFilterChange}
             onSelectProduct={handleSelectProduct}
             onAddToCart={handleAddToCart}
             onNavigate={handleNavigate}

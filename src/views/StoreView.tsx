@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Search,
@@ -7,20 +7,21 @@ import {
   Check,
   X
 } from 'lucide-react';
-import {
-  CatalogProduct,
-  StorePillar,
-  SectorSlug
-} from '../data/catalogData';
+import { CatalogProduct } from '../data/catalogData';
 import { useCatalog } from '../context/CatalogContext';
 import { INDUSTRY_SECTORS } from '../data/taxonomyData';
 import { ActiveRoute } from '../components/Navbar';
+import {
+  DEFAULT_STORE_FILTER,
+  STORE_COLLECTIONS,
+  slugifyStoreSegment,
+  type StoreFilterState,
+  type StoreSortBy
+} from '../lib/storeUrl';
 
 interface StoreViewProps {
-  initialPillar?: StorePillar;
-  initialCategory?: string;
-  initialSubcategory?: string;
-  initialSector?: SectorSlug;
+  filter: StoreFilterState;
+  onFilterChange: (next: StoreFilterState, opts?: { replace?: boolean }) => void;
   onSelectProduct: (product: CatalogProduct) => void;
   onAddToCart: (product: CatalogProduct, variantLabel?: string, price?: number) => void;
   onNavigate: (route: ActiveRoute) => void;
@@ -40,62 +41,6 @@ function getStudioCutoutIfAvailable(product: CatalogProduct): string | null {
   if (n.includes('chasis')) return '/products/orbit-06-chasis.png';
   return null;
 }
-
-type CollectionFilter =
-  | 'all'
-  | 'vidrios-emplomados'
-  | 'blindaje'
-  | 'proteccion'
-  | 'peliculas'
-  | 'equipos';
-
-const COLLECTIONS: {
-  id: CollectionFilter;
-  number: string;
-  label: string;
-  match: (p: CatalogProduct) => boolean;
-}[] = [
-  {
-    id: 'all',
-    number: '00',
-    label: 'Archivo Completo',
-    match: () => true
-  },
-  {
-    id: 'vidrios-emplomados',
-    number: '01',
-    label: 'Vidrios Emplomados',
-    match: (p) => p.storePillar === 'vidrios-emplomados'
-  },
-  {
-    id: 'blindaje',
-    number: '02',
-    label: 'Lámina de Plomo',
-    match: (p) => p.storePillar === 'blindaje'
-  },
-  {
-    id: 'proteccion',
-    number: '03',
-    label: 'Protección Personal',
-    match: (p) => p.masterCategory === 'Protección Radiológica'
-  },
-  {
-    id: 'peliculas',
-    number: '04',
-    label: 'Películas & Químicos',
-    match: (p) =>
-      p.masterCategory === 'Rayos X y Radiología' ||
-      p.masterCategory === 'Cuarto Oscuro y Revelado'
-  },
-  {
-    id: 'equipos',
-    number: '05',
-    label: 'Equipos & Accesorios',
-    match: (p) =>
-      p.masterCategory === 'Equipos Médicos' ||
-      p.masterCategory === 'Accesorios y Mobiliario Clínico'
-  }
-];
 
 /* -------------------------------------------------------------------------- */
 /*                   Frameless Minimalist Gallery Item                        */
@@ -243,66 +188,63 @@ const MinimalGalleryItem: React.FC<{
 /* -------------------------------------------------------------------------- */
 
 export const StoreView: React.FC<StoreViewProps> = ({
-  initialPillar = 'catalogo-general',
-  initialCategory,
-  initialSector,
+  filter,
+  onFilterChange,
   onSelectProduct,
   onAddToCart,
   onNavigate
 }) => {
   const { products } = useCatalog();
-  const [collection, setCollection] = useState<CollectionFilter>('all');
-  const [selectedSector, setSelectedSector] = useState<SectorSlug | null>(
-    initialSector || null
-  );
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc'>('featured');
-
-  useEffect(() => {
-    if (initialCategory === 'Blindaje Radiológico' || initialPillar === 'vidrios-emplomados') {
-      setCollection('vidrios-emplomados');
-    } else if (initialPillar === 'blindaje') {
-      setCollection('blindaje');
-    } else if (initialCategory === 'Protección Radiológica') {
-      setCollection('proteccion');
-    } else if (
-      initialCategory === 'Rayos X y Radiología' ||
-      initialCategory === 'Cuarto Oscuro y Revelado'
-    ) {
-      setCollection('peliculas');
-    } else if (
-      initialCategory === 'Equipos Médicos' ||
-      initialCategory === 'Accesorios y Mobiliario Clínico'
-    ) {
-      setCollection('equipos');
-    } else {
-      setCollection('all');
-    }
-    setSelectedSector(initialSector || null);
-  }, [initialPillar, initialCategory, initialSector]);
 
   const activeCollectionObj =
-    COLLECTIONS.find((c) => c.id === collection) || COLLECTIONS[0];
+    STORE_COLLECTIONS.find((c) => c.id === filter.collection) ||
+    STORE_COLLECTIONS[0];
+
+  const availableSubcategories = useMemo(() => {
+    const subs = new Map<string, string>();
+    for (const p of products) {
+      if (!activeCollectionObj.match(p)) continue;
+      if (p.subcategory) {
+        const slug = slugifyStoreSegment(p.subcategory);
+        if (slug && !subs.has(slug)) subs.set(slug, p.subcategory);
+      }
+    }
+    return Array.from(subs.entries()).map(([slug, label]) => ({ slug, label }));
+  }, [products, activeCollectionObj]);
 
   const filteredProducts = useMemo(() => {
-    return products.filter((p) => {
-      if (!activeCollectionObj.match(p)) return false;
-      if (selectedSector && !p.sectors.includes(selectedSector)) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchName = p.name.toLowerCase().includes(q);
-        const matchSku = p.sku.toLowerCase().includes(q);
-        const matchSub = p.subcategory.toLowerCase().includes(q);
-        const matchVariant = p.variants.some((v) => v.label.toLowerCase().includes(q));
-        return matchName || matchSku || matchSub || matchVariant;
-      }
-      return true;
-    }).sort((a, b) => {
-      if (sortBy === 'price-asc') return a.basePrice - b.basePrice;
-      if (sortBy === 'price-desc') return b.basePrice - a.basePrice;
-      return 0;
-    });
-  }, [products, activeCollectionObj, selectedSector, searchQuery, sortBy]);
+    const activeSubSlug = filter.subcategory
+      ? slugifyStoreSegment(filter.subcategory)
+      : null;
+
+    return products
+      .filter((p) => {
+        if (!activeCollectionObj.match(p)) return false;
+        if (
+          activeSubSlug &&
+          slugifyStoreSegment(p.subcategory) !== activeSubSlug
+        ) {
+          return false;
+        }
+        if (filter.sector && !p.sectors.includes(filter.sector)) return false;
+        if (filter.q.trim()) {
+          const q = filter.q.toLowerCase();
+          const matchName = p.name.toLowerCase().includes(q);
+          const matchSku = p.sku.toLowerCase().includes(q);
+          const matchSub = p.subcategory.toLowerCase().includes(q);
+          const matchVariant = p.variants.some((v) =>
+            v.label.toLowerCase().includes(q)
+          );
+          return matchName || matchSku || matchSub || matchVariant;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        if (filter.sort === 'price-asc') return a.basePrice - b.basePrice;
+        if (filter.sort === 'price-desc') return b.basePrice - a.basePrice;
+        return 0;
+      });
+  }, [products, activeCollectionObj, filter]);
 
   return (
     <div className="min-h-screen bg-[#F7F7F4] text-[#0D1117] pt-10 pb-28">
@@ -330,15 +272,17 @@ export const StoreView: React.FC<StoreViewProps> = ({
               <Search className="w-3.5 h-3.5 text-[#0D1117]/40 absolute left-0 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                value={filter.q}
+                onChange={(e) =>
+                  onFilterChange({ ...filter, q: e.target.value }, { replace: true })
+                }
                 placeholder="Buscar pieza, medida o SKU..."
                 className="w-full pl-6 pr-6 bg-transparent text-xs sm:text-sm text-[#0D1117] placeholder:text-[#0D1117]/35 focus:outline-none"
               />
-              {searchQuery && (
+              {filter.q && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery('')}
+                  onClick={() => onFilterChange({ ...filter, q: '' })}
                   className="absolute right-0 top-1/2 -translate-y-1/2 text-[#0D1117]/40 hover:text-[#0D1117]"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -347,8 +291,10 @@ export const StoreView: React.FC<StoreViewProps> = ({
             </div>
 
             <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              value={filter.sort}
+              onChange={(e) =>
+                onFilterChange({ ...filter, sort: e.target.value as StoreSortBy })
+              }
               className="bg-transparent border-b border-[#0D1117]/20 pb-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#0D1117]/65 focus:outline-none cursor-pointer"
             >
               <option value="featured">Orden: Destacados</option>
@@ -370,14 +316,20 @@ export const StoreView: React.FC<StoreViewProps> = ({
                 Colecciones
               </div>
               <nav className="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar pb-2 lg:pb-0">
-                {COLLECTIONS.map((col) => {
-                  const active = collection === col.id;
+                {STORE_COLLECTIONS.map((col) => {
+                  const active = filter.collection === col.id;
                   const count = products.filter(col.match).length;
                   return (
                     <button
                       key={col.id}
                       type="button"
-                      onClick={() => setCollection(col.id)}
+                      onClick={() =>
+                        onFilterChange({
+                          ...filter,
+                          collection: col.id,
+                          subcategory: null
+                        })
+                      }
                       className={`group flex items-baseline justify-between gap-3 py-2 text-left transition-colors shrink-0 border-b border-transparent lg:border-[#0D1117]/[0.05] ${
                         active ? 'text-[#0D1117]' : 'text-[#0D1117]/40 hover:text-[#0D1117]/75'
                       }`}
@@ -413,13 +365,16 @@ export const StoreView: React.FC<StoreViewProps> = ({
               </div>
               <div className="flex flex-wrap lg:flex-col gap-1.5">
                 {INDUSTRY_SECTORS.map((sec) => {
-                  const active = selectedSector === sec.slug;
+                  const active = filter.sector === sec.slug;
                   return (
                     <button
                       key={sec.slug}
                       type="button"
                       onClick={() =>
-                        setSelectedSector(active ? null : sec.slug)
+                        onFilterChange({
+                          ...filter,
+                          sector: active ? null : sec.slug
+                        })
                       }
                       style={{ fontFamily: "'Outfit', sans-serif" }}
                       className={`text-left text-xs py-1 transition-colors flex items-center justify-between ${
@@ -464,12 +419,79 @@ export const StoreView: React.FC<StoreViewProps> = ({
 
           {/* RIGHT COLUMN: FRAMELESS 3-COLUMN GALLERY (Cols 4-12) */}
           <div className="lg:col-span-9">
-            <div className="flex items-center justify-between mb-6 font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40">
-              <span>
-                {activeCollectionObj.number} — {activeCollectionObj.label}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40">
+              <div className="flex flex-wrap items-center gap-2">
+                <span>
+                  {activeCollectionObj.number} — {activeCollectionObj.label}
+                </span>
+                {filter.subcategory && (
+                  <button
+                    type="button"
+                    onClick={() => onFilterChange({ ...filter, subcategory: null })}
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white border border-[#0D1117]/12 text-[#0D1117] hover:text-[#0052FF]"
+                  >
+                    <span>
+                      {availableSubcategories.find(
+                        (s) => s.slug === filter.subcategory
+                      )?.label || filter.subcategory}
+                    </span>
+                    <span>✕</span>
+                  </button>
+                )}
+                {filter.sector && (
+                  <button
+                    type="button"
+                    onClick={() => onFilterChange({ ...filter, sector: null })}
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#0052FF]/10 text-[#0052FF]"
+                  >
+                    <span>
+                      {INDUSTRY_SECTORS.find((s) => s.slug === filter.sector)
+                        ?.shortTitle || filter.sector}
+                    </span>
+                    <span>✕</span>
+                  </button>
+                )}
+              </div>
               <span>{filteredProducts.length} piezas</span>
             </div>
+
+            {availableSubcategories.length > 1 && filter.collection !== 'all' && (
+              <div className="flex flex-wrap items-center gap-1.5 mb-7">
+                <button
+                  type="button"
+                  onClick={() => onFilterChange({ ...filter, subcategory: null })}
+                  className={`px-3 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
+                    !filter.subcategory
+                      ? 'bg-[#0D1117] text-white font-semibold'
+                      : 'bg-white text-[#0D1117]/60 hover:text-[#0D1117]'
+                  }`}
+                >
+                  Todas
+                </button>
+                {availableSubcategories.map((sub) => {
+                  const active = filter.subcategory === sub.slug;
+                  return (
+                    <button
+                      key={sub.slug}
+                      type="button"
+                      onClick={() =>
+                        onFilterChange({
+                          ...filter,
+                          subcategory: active ? null : sub.slug
+                        })
+                      }
+                      className={`px-3 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
+                        active
+                          ? 'bg-[#0052FF] text-white font-semibold'
+                          : 'bg-white text-[#0D1117]/60 hover:text-[#0D1117]'
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             {filteredProducts.length === 0 ? (
               <div className="py-24 text-center">
@@ -481,11 +503,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                 </p>
                 <button
                   type="button"
-                  onClick={() => {
-                    setCollection('all');
-                    setSelectedSector(null);
-                    setSearchQuery('');
-                  }}
+                  onClick={() => onFilterChange(DEFAULT_STORE_FILTER)}
                   className="font-mono text-xs uppercase tracking-[0.18em] text-[#0D1117] border-b border-[#0D1117] pb-1"
                 >
                   Ver todo el archivo
