@@ -76,29 +76,12 @@ function arxemCatalogFeedPlugin(): Plugin {
           const { default: trackingHandler } = await import('./api/tracking-config')
           const apiReq = {
             method: req.method,
+            url: req.url,
             headers: req.headers as Record<string, string | string[] | undefined>,
             query: Object.fromEntries(parsed.searchParams.entries()),
             body
           }
-          const apiRes = {
-            status(code: number) {
-              res.statusCode = code
-              return apiRes
-            },
-            json(payload: unknown) {
-              if (!res.headersSent) {
-                res.setHeader('Content-Type', 'application/json; charset=utf-8')
-              }
-              res.end(JSON.stringify(payload))
-            },
-            end(chunk?: string) {
-              res.end(chunk ?? '')
-            },
-            setHeader(name: string, value: string) {
-              res.setHeader(name, value)
-            }
-          }
-          await trackingHandler(apiReq, apiRes)
+          await trackingHandler(apiReq, res)
         } catch (err) {
           res.statusCode = 500
           res.setHeader('Content-Type', 'application/json; charset=utf-8')

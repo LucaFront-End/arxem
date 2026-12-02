@@ -1244,7 +1244,7 @@ const STORY_CHAPTERS: StoryAttributeChapter[] = [
     ctaType: 'scroll-catalog',
     stageTag: '01 / 03 · PROTECCIÓN RADIOLÓGICA',
     stageHeadline: 'Atenuación de Rayos X',
-    stageFooterLeft: 'Espesores 8 · 10 · 12 mm',
+    stageFooterLeft: 'Espesores 0.5 · 0.8 · 8 · 10 · 12 mm',
     stageFooterRight: 'Equivalencia 1.7 – 2.9 mm Pb'
   },
   {
@@ -1597,7 +1597,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
               </h1>
 
               <p className="text-base sm:text-lg text-[#0D1117]/60 font-light leading-relaxed max-w-md">
-                Cristal de silicato de plomo en espesores certificados de 8 mm, 10 mm y 12 mm. Medidas estándar en inventario para envío inmediato o corte a medida.
+                Cristal de silicato de plomo en espesores de 0.5 mm, 0.8 mm, 8 mm, 10 mm y 12 mm. Medidas estándar en inventario para envío inmediato o corte a medida.
               </p>
 
               {/* Minimalist Dual CTAs */}
