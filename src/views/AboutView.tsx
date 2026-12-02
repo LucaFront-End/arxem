@@ -36,7 +36,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
             {[
               { value: '+14 Años', label: 'De trayectoria en el sector médico mexicano' },
               { value: 'NOM-229', label: 'Cumplimiento estricto ante COFEPRIS / SSA' },
-              { value: '4 Países', label: 'Importación de Francia, Alemania, EE.UU. y China' },
+              { value: '32 Estados', label: 'Cobertura logística asegurada en todo México' },
               { value: '0 Conmutadores', label: 'Atención directa de especialista a cliente' }
             ].map((stat) => (
               <div

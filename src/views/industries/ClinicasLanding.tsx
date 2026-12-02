@@ -37,7 +37,7 @@ const HOSPITAL_MODALITIES: HospitalModality[] = [
     label: 'Quirófano & Hemodinamia (Arco en C)',
     kvp: '80 – 110 kVp · Fluoroscopía Pulsada',
     wallPb: 'Lámina 1.5 – 2.0 mm Pb',
-    visorSpec: 'Cristal Alemán 8 mm (2.10 mm Pb)',
+    visorSpec: 'Cristal Emplomado 10 mm (2.0 – 2.4 mm Pb)',
     garmentSpec: 'Conjunto Chaleco + Faldón 0.50 mm Pb + Lentes 0.75 mm Pb',
     visorThicknessPx: 13,
     wallThicknessPx: 11,
@@ -214,7 +214,7 @@ export const ClinicasLanding: React.FC<IndustryLandingProps> = ({
       },
       {
         code: 'DEP-02',
-        title: 'Visores de Consola Ópticos (Francia · Alemania · China)',
+        title: 'Visores de Consola Ópticos (8 mm · 10 mm · 12 mm)',
         items: clinicProds
           .filter((p) => p.storePillar === 'vidrios-emplomados')
           .slice(0, 4)

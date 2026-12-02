@@ -30,8 +30,7 @@ interface GlassSpecOption {
   id: string;
   label: string;
   shortLabel: string;
-  origin: 'China' | 'Francia' | 'Alemania';
-  thicknessMm: number;
+  thicknessMm: 8 | 10 | 12;
   pbEquivalency: string;
   densityGcm3: number;
   pricePerSqMeterMXN: number;
@@ -40,10 +39,9 @@ interface GlassSpecOption {
 
 const GLASS_SPECS: GlassSpecOption[] = [
   {
-    id: 'china-8mm',
-    label: '8 mm · Importado de China',
-    shortLabel: '8 mm China',
-    origin: 'China',
+    id: '8mm',
+    label: '8 mm de espesor',
+    shortLabel: '8 mm',
     thicknessMm: 8,
     pbEquivalency: '1.7 – 1.92 mm Pb',
     densityGcm3: 4.2,
@@ -51,21 +49,9 @@ const GLASS_SPECS: GlassSpecOption[] = [
     recommendedRooms: ['Dental / Periapical', 'Panorámico / CBCT', 'Mastografía', 'Veterinaria']
   },
   {
-    id: 'alemania-8mm',
-    label: '8 mm · Importado de Alemania',
-    shortLabel: '8 mm Alemania',
-    origin: 'Alemania',
-    thicknessMm: 8,
-    pbEquivalency: '2.10 mm Pb',
-    densityGcm3: 4.5,
-    pricePerSqMeterMXN: 104000,
-    recommendedRooms: ['Rayos X Convencional', 'Quirófano', 'Clínica Alta Especialidad']
-  },
-  {
-    id: 'china-10mm',
-    label: '10 mm · Importado de China',
-    shortLabel: '10 mm China',
-    origin: 'China',
+    id: '10mm',
+    label: '10 mm de espesor',
+    shortLabel: '10 mm',
     thicknessMm: 10,
     pbEquivalency: '2.0 – 2.40 mm Pb',
     densityGcm3: 4.35,
@@ -73,21 +59,9 @@ const GLASS_SPECS: GlassSpecOption[] = [
     recommendedRooms: ['Rayos X Convencional', 'Fluoroscopía', 'Tomografía Axial (CT)']
   },
   {
-    id: 'francia-10mm',
-    label: '10 mm · Importado de Francia (Grado Óptico)',
-    shortLabel: '10 mm Francia',
-    origin: 'Francia',
-    thicknessMm: 10,
-    pbEquivalency: '2.60 mm Pb',
-    densityGcm3: 4.8,
-    pricePerSqMeterMXN: 95500,
-    recommendedRooms: ['Tomografía (CT)', 'Hemodinamia', 'Hospitales Certificados']
-  },
-  {
-    id: 'china-12mm',
-    label: '12 mm · Importado de China (Máxima Atenuación)',
-    shortLabel: '12 mm China',
-    origin: 'China',
+    id: '12mm',
+    label: '12 mm de espesor (Máxima Atenuación)',
+    shortLabel: '12 mm',
     thicknessMm: 12,
     pbEquivalency: '2.5 – 2.90 mm Pb',
     densityGcm3: 4.4,
@@ -434,16 +408,16 @@ const IsometricGlassVisualizer: React.FC<{
         })
       );
 
-      // Layer 3: Lead-Silicate Optical Crystal (Tint shifts subtly by origin)
+      // Layer 3: Lead-Silicate Optical Crystal (Tint shifts subtly by thickness)
       const crystalPalette =
-        curSpec.origin === 'Francia'
+        curSpec.thicknessMm === 12
           ? {
-              top: 'rgba(56, 189, 248, 0.72)',
-              left: 'rgba(14, 165, 233, 0.48)',
-              right: 'rgba(2, 132, 199, 0.62)',
+              top: 'rgba(56, 189, 248, 0.75)',
+              left: 'rgba(14, 165, 233, 0.52)',
+              right: 'rgba(2, 132, 199, 0.66)',
               stroke: '#0284C7'
             }
-          : curSpec.origin === 'Alemania'
+          : curSpec.thicknessMm === 10
           ? {
               top: 'rgba(99, 102, 241, 0.68)',
               left: 'rgba(79, 70, 229, 0.46)',
@@ -649,7 +623,6 @@ interface ParsedStandardGlassItem {
   id: string;
   sku: string;
   thicknessMm: 8 | 10 | 12;
-  origin: 'China' | 'Francia' | 'Alemania';
   specId: string;
   wCm: number;
   hCm: number;
@@ -675,23 +648,7 @@ function parseStandardGlassCatalog(
     const thicknessMm: 8 | 10 | 12 =
       rawThick === 12 ? 12 : rawThick === 10 ? 10 : 8;
 
-    const lowerName = p.name.toLowerCase();
-    const origin: 'China' | 'Francia' | 'Alemania' = lowerName.includes('alemania')
-      ? 'Alemania'
-      : lowerName.includes('francia')
-      ? 'Francia'
-      : 'China';
-
-    const specId =
-      thicknessMm === 8
-        ? origin === 'Alemania'
-          ? 'alemania-8mm'
-          : 'china-8mm'
-        : thicknessMm === 10
-        ? origin === 'Francia'
-          ? 'francia-10mm'
-          : 'china-10mm'
-        : 'china-12mm';
+    const specId = `${thicknessMm}mm`;
 
     let wCm = 0;
     let hCm = 0;
@@ -733,9 +690,7 @@ function parseStandardGlassCatalog(
 
     if (!(wCm > 0 && hCm > 0)) continue;
 
-    const dedupeKey = `${thicknessMm}-${origin}-${Math.round(wCm)}-${Math.round(
-      hCm
-    )}`;
+    const dedupeKey = `${thicknessMm}-${Math.round(wCm)}-${Math.round(hCm)}`;
     const existing = byKey.get(dedupeKey);
     // Prefer item synced with live CMS USD price
     if (existing && existing.product.priceUsd && !p.priceUsd) {
@@ -746,7 +701,6 @@ function parseStandardGlassCatalog(
       id: p.id,
       sku: p.sku || 'STD',
       thicknessMm,
-      origin,
       specId,
       wCm,
       hCm,
@@ -780,7 +734,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
   >(8);
   const [widthCm, setWidthCm] = useState<number>(60.96); // 24"
   const [heightCm, setHeightCm] = useState<number>(91.44); // 36"
-  const [selectedSpecId, setSelectedSpecId] = useState<string>('china-8mm');
+  const [selectedSpecId, setSelectedSpecId] = useState<string>('8mm');
   const [roomType, setRoomType] = useState<string>('Rayos X Convencional');
   const [quantity, setQuantity] = useState<number>(1);
   const [includeWoodCrate, setIncludeWoodCrate] = useState<boolean>(true);
@@ -839,7 +793,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
 
   const liveSpecsMeta = useMemo(() => {
     const specs = GLASS_SPECS.map((spec) => {
-      const dynamicM2 = getGlassPricePerM2Mxn(spec.thicknessMm, spec.origin);
+      const dynamicM2 = getGlassPricePerM2Mxn(spec.thicknessMm);
       return {
         ...spec,
         pricePerSqMeterMXN:
@@ -886,7 +840,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
   // Detect if current (thicknessMm, widthCm, heightCm) matches any Standard Product (±1.2 cm, either orientation)
   const matchedStandardProducts = useMemo(() => {
     const TOLERANCE_CM = 1.2;
-    const matches = standardGlassCatalog.filter((item) => {
+    return standardGlassCatalog.filter((item) => {
       if (item.thicknessMm !== activeSpec.thicknessMm) return false;
       const directMatch =
         Math.abs(item.wCm - widthCm) <= TOLERANCE_CM &&
@@ -896,19 +850,19 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
         Math.abs(item.hCm - widthCm) <= TOLERANCE_CM;
       return directMatch || rotatedMatch;
     });
-
-    // Prioritize matching origin first if available
-    const exactOrigin = matches.filter((m) => m.origin === activeSpec.origin);
-    return exactOrigin.length > 0 ? exactOrigin : matches;
-  }, [standardGlassCatalog, activeSpec.thicknessMm, activeSpec.origin, widthCm, heightCm]);
+  }, [standardGlassCatalog, activeSpec.thicknessMm, widthCm, heightCm]);
 
   const closestCatalogGlass = useMemo(() => {
-    const glasses = products.filter((p) => p.storePillar === 'vidrios-emplomados');
-    const originMatch = glasses.filter((g) =>
-      g.name.toLowerCase().includes(activeSpec.origin.toLowerCase())
+    const glasses = products.filter(
+      (p) => p.storePillar === 'vidrios-emplomados' && p.variants.length <= 1
     );
-    return originMatch.length > 0 ? originMatch.slice(0, 3) : glasses.slice(0, 3);
-  }, [products, activeSpec]);
+    const thickMatch = glasses.filter((g) =>
+      new RegExp(`\\b${activeSpec.thicknessMm}\\s*mm\\b`, 'i').test(
+        `${g.name} ${g.leadEquivalency}`
+      )
+    );
+    return thickMatch.length > 0 ? thickMatch.slice(0, 3) : glasses.slice(0, 3);
+  }, [products, activeSpec.thicknessMm]);
 
   const handleThicknessGroupSelect = (thick: 8 | 10 | 12) => {
     setSelectedThicknessGroup(thick);
@@ -1045,7 +999,6 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
       modalidad: isStandardMatch ? 'Medida Estándar' : 'Medida Personalizada a Corte',
       skuReferencia: matchedSku,
       espesorMm: activeSpec.thicknessMm,
-      origen: activeSpec.origin,
       equivalenciaPb: activeSpec.pbEquivalency,
       anchoCm: widthCm,
       altoCm: heightCm,
@@ -1059,7 +1012,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
       precioM2AplicadoMxn: activeSpec.pricePerSqMeterMXN
     };
 
-    const summaryText = `Vidrio Emplomado ${widthCm}×${heightCm} cm (${widthInches}"×${heightInches}") · ${activeSpec.thicknessMm} mm ${activeSpec.origin} (${activeSpec.pbEquivalency})`;
+    const summaryText = `Vidrio Emplomado ${widthCm}×${heightCm} cm (${widthInches}"×${heightInches}") · ${activeSpec.thicknessMm} mm (${activeSpec.pbEquivalency})`;
 
     let folio = activeRecordId;
     if (folio) {
@@ -1138,7 +1091,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
       }* configurada en su sitio web:`,
       ``,
       `📐 *DATOS DE LA MEDIDA ELEGIDA (FOLIO CMS: ${folio})*`,
-      `• *Grosor:* ${activeSpec.thicknessMm} mm (${activeSpec.origin})`,
+      `• *Grosor:* ${activeSpec.thicknessMm} mm`,
       `• *Equivalencia en Plomo:* ${activeSpec.pbEquivalency}`,
       `• *Dimensiones:* ${widthCm} cm × ${heightCm} cm (${widthInches}" × ${heightInches}")`,
       `• *Área Óptica:* ${areaSqM.toFixed(2)} m²`,
@@ -1210,7 +1163,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
               {/* Top-Left Live Spec Tag */}
               <div className="absolute top-6 left-6 z-20 pointer-events-none">
                 <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40">
-                  SIMULACIÓN ÓPTICA 3D · {activeSpec.thicknessMm} MM {activeSpec.origin.toUpperCase()}
+                  SIMULACIÓN ÓPTICA 3D · ESPESOR {activeSpec.thicknessMm} MM
                 </div>
                 <div
                   style={{ fontFamily: "'Outfit', sans-serif" }}
@@ -1641,7 +1594,6 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                     {standardByThickness.map((std) => {
                       const isCurrentSize =
                         activeSpec.thicknessMm === std.thicknessMm &&
-                        activeSpec.origin === std.origin &&
                         Math.abs(widthCm - std.wCm) <= 1.2 &&
                         Math.abs(heightCm - std.hCm) <= 1.2;
 
@@ -1664,7 +1616,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                                 {std.dimensionsLabel}
                               </span>
                               <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-[#0D1117]/[0.06] text-[#0D1117]/70">
-                                {std.thicknessMm} mm · {std.origin}
+                                {std.thicknessMm} mm
                               </span>
                             </div>
                             <div className="font-mono text-[11px] text-[#0D1117]/45">
@@ -1722,12 +1674,12 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                     </span>
                   </div>
 
-                  {/* Custom Thickness & Origin Selector (8mm, 10mm, 12mm) */}
+                  {/* Custom Thickness Selector (8mm, 10mm, 12mm) */}
                   <div className="space-y-2.5">
                     <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/50 block">
-                      Grosor y Origen del Cristal
+                      Grosor del Cristal (8 mm · 10 mm · 12 mm)
                     </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-3 gap-2.5">
                       {liveSpecsMeta.specs.map((spec) => {
                         const isSelected = spec.id === selectedSpecId;
                         return (
@@ -1990,7 +1942,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                         </h3>
                       </div>
                       <span className="font-mono text-[10px] px-3 py-1 rounded-full bg-white/10 text-white/80">
-                        {activeSpec.thicknessMm} mm · {activeSpec.origin}
+                        Espesor {activeSpec.thicknessMm} mm
                       </span>
                     </div>
 
@@ -2013,7 +1965,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                           Grosor y Blindaje
                         </span>
                         <strong className="text-sm font-bold text-white block mt-1">
-                          {activeSpec.thicknessMm} mm ({activeSpec.origin})
+                          {activeSpec.thicknessMm} mm
                         </strong>
                         <span className="font-mono text-[10px] text-[#60A5FA]">
                           {activeSpec.pbEquivalency}
@@ -2092,7 +2044,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0D1117]/40 block mb-2">
-                ENTREGA INMEDIATA · ORIGEN {activeSpec.origin.toUpperCase()}
+                ENTREGA INMEDIATA · ESPESOR {activeSpec.thicknessMm} MM
               </span>
               <h2
                 style={{ fontFamily: "'Outfit', sans-serif" }}

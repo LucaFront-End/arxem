@@ -36,42 +36,34 @@ interface HeroPreset {
   label: string;
   pb: string;
   density: string;
-  origin: 'China' | 'Alemania' | 'Francia';
+  thicknessMm: 8 | 10 | 12;
   thickFactor: number;
 }
 
 const HERO_PRESETS: HeroPreset[] = [
   {
-    id: '8mm-cn',
+    id: '8mm',
     label: '8 mm',
-    pb: '1.9 mm Pb',
+    pb: '1.7 – 1.92 mm Pb',
     density: '4.2 g/cm³',
-    origin: 'China',
+    thicknessMm: 8,
     thickFactor: 0.75
   },
   {
-    id: '10mm-cn',
+    id: '10mm',
     label: '10 mm',
-    pb: '2.4 mm Pb',
+    pb: '2.0 – 2.40 mm Pb',
     density: '4.35 g/cm³',
-    origin: 'China',
+    thicknessMm: 10,
     thickFactor: 1.0
   },
   {
-    id: '12mm-cn',
+    id: '12mm',
     label: '12 mm',
-    pb: '2.9 mm Pb',
+    pb: '2.5 – 2.90 mm Pb',
     density: '4.4 g/cm³',
-    origin: 'China',
+    thicknessMm: 12,
     thickFactor: 1.32
-  },
-  {
-    id: '10mm-fr',
-    label: 'Francia 10 mm',
-    pb: '2.6 mm Pb',
-    density: '4.8 g/cm³',
-    origin: 'Francia',
-    thickFactor: 1.12
   }
 ];
 
@@ -342,14 +334,14 @@ const IsometricOpticalMonolith: React.FC<{
 
       // Core Lead-Silicate Crystal Monolith
       const palette =
-        curPreset.origin === 'Francia'
+        curPreset.thicknessMm === 12
           ? {
-            top: 'rgba(56, 189, 248, 0.72)',
-            left: 'rgba(14, 165, 233, 0.48)',
-            right: 'rgba(2, 132, 199, 0.62)',
+            top: 'rgba(56, 189, 248, 0.75)',
+            left: 'rgba(14, 165, 233, 0.52)',
+            right: 'rgba(2, 132, 199, 0.65)',
             stroke: '#0284C7'
           }
-          : curPreset.origin === 'Alemania'
+          : curPreset.thicknessMm === 10
             ? {
               top: 'rgba(99, 102, 241, 0.70)',
               left: 'rgba(79, 70, 229, 0.46)',
@@ -502,9 +494,9 @@ const IsometricOpticalMonolith: React.FC<{
   );
 };
 
-interface OriginChapter {
+interface ThicknessChapter {
   index: string;
-  country: 'China' | 'Alemania' | 'Francia';
+  thicknessKey: '8' | '10' | '12';
   eyebrow: string;
   titleLight: string;
   titleBold: string;
@@ -515,52 +507,45 @@ interface OriginChapter {
   preset: HeroPreset;
 }
 
-const ORIGIN_CHAPTERS: OriginChapter[] = [
+const ORIGIN_CHAPTERS: ThicknessChapter[] = [
   {
     index: '01',
-    country: 'China',
-    eyebrow: 'VERSATILIDAD COMERCIAL · 8 MM / 10 MM / 12 MM',
-    titleLight: 'Serie Estándar',
-    titleBold: 'Importación China.',
-    pbMetric: '1.7 – 2.9 mm Pb',
-    densityMetric: '4.2 – 4.4 g/cm³',
-    thicknessLabel: '18 medidas en pulgadas',
+    thicknessKey: '8',
+    eyebrow: 'ODONTOLOGÍA, MASTOGRAFÍA & RAYOS X · 8 MM',
+    titleLight: 'Espesor Ligero',
+    titleBold: 'Serie 8 mm.',
+    pbMetric: '1.7 – 1.92 mm Pb',
+    densityMetric: '4.2 g/cm³',
+    thicknessLabel: 'Desde 8"×10" hasta 36"×36"',
     summary:
-      'La línea más amplia en inventario inmediato: desde mirillas dentales de 8"×10" hasta ventanales de control de 36"×72".',
-    preset: HERO_PRESETS[1]
+      'Ideal para gabinetes dentales, mastografía y veterinarias: alta transmisión lumínica con blindaje certificado NOM-229.',
+    preset: HERO_PRESETS[0]
   },
   {
     index: '02',
-    country: 'Alemania',
-    eyebrow: 'ALTA TRANSMISIÓN LUMÍNICA · 8 MM',
-    titleLight: 'Ingeniería Óptica',
-    titleBold: 'Grado Alemán.',
-    pbMetric: '2.10 mm Pb',
-    densityMetric: '4.5 g/cm³',
-    thicknessLabel: 'Formatos 60×110 y 110×120 cm',
+    thicknessKey: '10',
+    eyebrow: 'RAYOS X CONVENCIONAL & TELEMANDO · 10 MM',
+    titleLight: 'Equilibrio Clínico',
+    titleBold: 'Serie 10 mm.',
+    pbMetric: '2.0 – 2.40 mm Pb',
+    densityMetric: '4.35 g/cm³',
+    thicknessLabel: 'Desde 12"×12" hasta 42"×60"',
     summary:
-      'Logra 2.10 mm de equivalencia en plomo en tan solo 8 mm de espesor, ofreciendo ligereza estructural y nitidez clínica.',
-    preset: {
-      id: '8mm-de',
-      label: 'Alemania 8 mm',
-      pb: '2.10 mm Pb',
-      density: '4.5 g/cm³',
-      origin: 'Alemania',
-      thickFactor: 0.82
-    }
+      'El estándar hospitalario versátil para consolas de Rayos X convencional, fluoroscopía y salas de diagnóstico general.',
+    preset: HERO_PRESETS[1]
   },
   {
     index: '03',
-    country: 'Francia',
-    eyebrow: 'MÁXIMA DENSIDAD ATÓMICA · 10 MM',
-    titleLight: 'Pureza Quirúrgica',
-    titleBold: 'Grado Francés.',
-    pbMetric: '2.60 mm Pb',
-    densityMetric: '4.8 g/cm³',
-    thicknessLabel: 'Tomografía y Hemodinamia',
+    thicknessKey: '12',
+    eyebrow: 'TOMOGRAFÍA MULTICORTE & HEMODINAMIA · 12 MM',
+    titleLight: 'Máxima Atenuación',
+    titleBold: 'Serie 12 mm.',
+    pbMetric: '2.5 – 2.90 mm Pb',
+    densityMetric: '4.4 g/cm³',
+    thicknessLabel: 'Formatos 36"×36", 36"×48" y 36"×72"',
     summary:
-      'El estándar hospitalario más alto en 10 mm de espesor: 2.60 mm Pb certificados para salas de alto flujo y tomografía multicorte.',
-    preset: HERO_PRESETS[3]
+      'Máxima protección radiológica de hasta 2.90 mm Pb para salas de alto flujo, tomografía axial (CT) e intervencionismo.',
+    preset: HERO_PRESETS[2]
   }
 ];
 
@@ -595,19 +580,23 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
   const [activeChapterIdx, setActiveChapterIdx] = useState<number>(0);
   const chapterRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const [originFilter, setOriginFilter] = useState<'all' | 'china' | 'francia' | 'alemania'>('all');
+  const [thicknessFilter, setThicknessFilter] = useState<'all' | '8' | '10' | '12'>('all');
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
 
   const allLeadGlassProducts = useMemo(() => {
-    return products.filter((p) => p.storePillar === 'vidrios-emplomados');
+    return products.filter(
+      (p) => p.storePillar === 'vidrios-emplomados' && p.variants.length <= 1
+    );
   }, [products]);
 
   const filteredGlassProducts = useMemo(() => {
     return allLeadGlassProducts.filter((p) => {
-      if (originFilter === 'all') return true;
-      return p.name.toLowerCase().includes(originFilter);
+      if (thicknessFilter === 'all') return true;
+      return new RegExp(`\\b${thicknessFilter}\\s*mm\\b`, 'i').test(
+        `${p.name} ${p.leadEquivalency}`
+      );
     });
-  }, [allLeadGlassProducts, originFilter]);
+  }, [allLeadGlassProducts, thicknessFilter]);
 
   const [selectedGlass, setSelectedGlass] = useState<CatalogProduct>(
     () =>
@@ -720,7 +709,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
               </h1>
 
               <p className="text-base sm:text-lg text-[#0D1117]/60 font-light leading-relaxed max-w-md">
-                Cristal de silicato de plomo importado de Francia, Alemania y China. Más de 21 medidas en inventario para envío hoy o corte a medida.
+                Cristal de silicato de plomo en espesores certificados de 8 mm, 10 mm y 12 mm. Medidas estándar en inventario para envío inmediato o corte a medida.
               </p>
 
               {/* Minimalist Dual CTAs */}
@@ -789,7 +778,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                 {/* Top-Left Live Spec Readout */}
                 <div className="absolute top-6 left-6 z-20 pointer-events-none">
                   <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40 block">
-                    MONOLITO ISOMÉTRICO · {heroPreset.origin.toUpperCase()}
+                    MONOLITO ISOMÉTRICO · ESPESOR {heroPreset.thicknessMm} MM
                   </span>
                   <span
                     style={{ fontFamily: "'Outfit', sans-serif" }}
@@ -855,7 +844,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                 className="text-4xl sm:text-6xl leading-[0.94] tracking-[-0.03em] uppercase text-[#0D1117]"
               >
                 <span className="font-extralight block text-[#0D1117]/55">
-                  Tres Orígenes.
+                  Tres Grosores.
                 </span>
                 <span className="font-extrabold block mt-1">
                   Grado Quirúrgico.
@@ -864,7 +853,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
             </div>
 
             <p className="text-sm text-[#0D1117]/55 max-w-sm font-light">
-              Desliza para comparar la densidad atómica y equivalencia en plomo entre nuestras tres líneas de importación directa.
+              Desliza para comparar la densidad atómica y equivalencia en plomo entre nuestros tres espesores certificados (8 mm, 10 mm y 12 mm).
             </p>
           </div>
 
@@ -934,14 +923,10 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                     <div className="pt-2">
                       <a
                         href="#comparador-escala"
-                        onClick={() =>
-                          setOriginFilter(
-                            chap.country.toLowerCase() as 'china' | 'alemania' | 'francia'
-                          )
-                        }
+                        onClick={() => setThicknessFilter(chap.thicknessKey)}
                         className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] text-[#0D1117] hover:text-[#0052FF] transition-colors"
                       >
-                        <span>Ver medidas de {chap.country}</span>
+                        <span>Ver medidas de {chap.thicknessKey} mm</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </a>
                     </div>
@@ -982,7 +967,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                 <div className="relative z-20 flex items-center justify-between">
                   <div>
                     <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40 block">
-                      CAPÍTULO {activeChapter.index} · {activeChapter.country.toUpperCase()}
+                      CAPÍTULO {activeChapter.index} · ESPESOR {activeChapter.thicknessKey} MM
                     </span>
                     <span
                       style={{ fontFamily: "'Outfit', sans-serif" }}
@@ -1049,21 +1034,21 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
               </h2>
             </div>
 
-            {/* Origin Pills */}
+            {/* Thickness Pills */}
             <div className="inline-flex p-1.5 rounded-full bg-white border border-[#0D1117]/[0.08] self-start lg:self-auto">
               {(
                 [
                   { id: 'all', label: 'Todos' },
-                  { id: 'china', label: 'China' },
-                  { id: 'francia', label: 'Francia' },
-                  { id: 'alemania', label: 'Alemania' }
+                  { id: '8', label: '8 mm' },
+                  { id: '10', label: '10 mm' },
+                  { id: '12', label: '12 mm' }
                 ] as const
               ).map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setOriginFilter(tab.id)}
-                  className={`px-4 py-2 rounded-full font-mono text-[11px] uppercase tracking-[0.14em] transition-all ${originFilter === tab.id
+                  onClick={() => setThicknessFilter(tab.id)}
+                  className={`px-4 py-2 rounded-full font-mono text-[11px] uppercase tracking-[0.14em] transition-all ${thicknessFilter === tab.id
                       ? 'bg-[#0D1117] text-white font-semibold'
                       : 'text-[#0D1117]/55 hover:text-[#0D1117]'
                     }`}

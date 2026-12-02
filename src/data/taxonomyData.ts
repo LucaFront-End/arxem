@@ -36,7 +36,7 @@ export const MASTER_CATEGORIES: MasterCategoryItem[] = [
     name: 'Blindaje Radiológico',
     code: 'CAT-02 // ARQUITECTURA BLINDADA',
     tagline: 'Ingeniería estructural para salas de Rayos X, CT y Mastografía.',
-    description: 'Cristales ópticos de alto óxido de plomo (importados de Francia, Alemania y China) y láminas de plomo electrolítico al 99.9% de pureza para muros, puertas y cabinas de control.',
+    description: 'Cristales ópticos de alto óxido de plomo en espesores de 8 mm, 10 mm y 12 mm y láminas de plomo electrolítico al 99.9% de pureza para muros, puertas y cabinas de control.',
     norm: 'NOM-229-SSA1 · Memoria Analítica COFEPRIS',
     accentColor: '#D97706',
     subcategories: [
@@ -183,8 +183,8 @@ export const INDUSTRY_SECTORS: IndustrySector[] = [
     shortTitle: 'Constructoras',
     subtitle: 'Obra Civil Hospitalaria, Arquitectos y Blindaje Llave en Mano',
     description: 'Suministro directo de rollos y láminas de plomo electrolítico al 99.9% (1mm, 1.5mm y 2mm) y vidrios emplomados de gran formato con embalaje de madera blindado y envío nacional.',
-    typicalSpec: 'Lámina Pb 99.9% Pureza · Vidrio Francés / Alemán / Chino',
-    recommendedItems: ['Lámina de Plomo 1.10x2.10m 2mm', 'Vidrio Emplomado Alemán 1.10x1.20m', 'Vidrio Francés 36"x36" 2.6 Pb'],
+    typicalSpec: 'Lámina Pb 99.9% Pureza · Vidrio Emplomado 8, 10 y 12 mm',
+    recommendedItems: ['Lámina de Plomo 1.10x2.10m 2mm', 'Vidrio Emplomado 36"x48" 12mm', 'Vidrio Emplomado 24"x36" 10mm'],
     metricLabel: 'Densidad del Plomo Estructural',
     metricValue: '11.34 g/cm³',
     accent: '#FCD34D',
@@ -225,7 +225,7 @@ export const STORE_PILLARS: {
   {
     id: 'vidrios-emplomados',
     title: 'Vidrios Emplomados',
-    badge: '8MM · 10MM · 12MM // CHINA · FRANCIA · ALEMANIA',
+    badge: '8MM · 10MM · 12MM // GRADO ÓPTICO NOM-229',
     subtitle: 'Cristales de alta densidad óptica con equivalencia de 1.7 mm a 2.9 mm Pb.',
     description: 'El mismo estándar de blindaje óptico certificado en múltiples medidas de línea o corte personalizado para salas de Rayos X, Tomografía y Mastografía.'
   },
@@ -325,8 +325,8 @@ export const PRODUCT_BENEFITS = [
   },
   {
     code: 'BEN-04',
-    title: 'Importación Directa (Alemania, Francia, EE.UU. y China)',
-    description: 'Trazabilidad total por lote de fabricación: vidrio óptico francés de 2.6 mm Pb, cristal alemán de 2.1 mm Pb, chasis alemanes velocidad 600 y mandiles americanos.'
+    title: 'Trazabilidad y Grado Óptico Certificado',
+    description: 'Trazabilidad total por lote de fabricación: vidrios emplomados en 8 mm, 10 mm y 12 mm (hasta 2.9 mm Pb), láminas electrolíticas 99.9%, chasis velocidad 600 y mandiles ergonómicos.'
   }
 ];
 

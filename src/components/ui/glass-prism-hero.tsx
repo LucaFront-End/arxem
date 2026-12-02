@@ -11,7 +11,7 @@ import * as React from "react";
 /*  Plain WebGL, zero external WebGL dependencies.                     */
 /* ------------------------------------------------------------------ */
 
-export type GlassThicknessPreset = "8mm-china" | "8mm-alemania" | "10mm-francia" | "12mm-ct";
+export type GlassThicknessPreset = "8mm" | "10mm" | "12mm";
 export type GlassShapeMode = "slab" | "prism";
 export type BeamSpectrumMode = "xray" | "optical";
 
@@ -398,32 +398,24 @@ const PRESET_CONFIG: Record<
     heightScale: number;
   }
 > = {
-  "8mm-china": {
-    depthScale: 0.11,
-    pbDensity: 0.55,
-    fanSpread: 0.9,
-    angleBias: -0.28,
-    widthScale: 0.66,
-    heightScale: 0.94,
+  "8mm": {
+    depthScale: 0.14,
+    pbDensity: 0.48,
+    fanSpread: 0.96,
+    angleBias: -0.22,
+    widthScale: 0.72,
+    heightScale: 0.96,
   },
-  "8mm-alemania": {
-    depthScale: 0.16,
-    pbDensity: 0.34,
-    fanSpread: 1.12,
-    angleBias: -0.15,
-    widthScale: 0.74,
-    heightScale: 0.98,
+  "10mm": {
+    depthScale: 0.24,
+    pbDensity: 0.76,
+    fanSpread: 1.28,
+    angleBias: -0.04,
+    widthScale: 0.82,
+    heightScale: 1.03,
   },
-  "10mm-francia": {
-    depthScale: 0.25,
-    pbDensity: 0.8,
-    fanSpread: 1.32,
-    angleBias: -0.03,
-    widthScale: 0.84,
-    heightScale: 1.04,
-  },
-  "12mm-ct": {
-    depthScale: 0.32,
+  "12mm": {
+    depthScale: 0.34,
     pbDensity: 0.95,
     fanSpread: 1.48,
     angleBias: 0.08,
@@ -448,7 +440,7 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
         rotate: "Desliza para rotar el cristal emplomado",
         back: "Subir al emisor de Rayos X",
       },
-      glassPreset = "10mm-francia",
+      glassPreset = "10mm",
       shapeMode = "slab",
       beamMode = "xray",
       stageTheme = "light",
@@ -670,13 +662,13 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
       const mouse = { x: 0.5, y: 0.5, on: false };
 
       const initialPreset =
-        PRESET_CONFIG[liveConfigRef.current.glassPreset] || PRESET_CONFIG["10mm-francia"];
+        PRESET_CONFIG[liveConfigRef.current.glassPreset] || PRESET_CONFIG["10mm"];
       const smoothPreset = { ...initialPreset };
 
       /* Solve either the Rectangular Lead-Glass Slab (Vidrio Emplomado) or the Optical Prism */
       const geometry = () => {
         const cfg = liveConfigRef.current;
-        const targetMeta = PRESET_CONFIG[cfg.glassPreset] || PRESET_CONFIG["10mm-francia"];
+        const targetMeta = PRESET_CONFIG[cfg.glassPreset] || PRESET_CONFIG["10mm"];
         smoothPreset.depthScale += (targetMeta.depthScale - smoothPreset.depthScale) * 0.08;
         smoothPreset.pbDensity += (targetMeta.pbDensity - smoothPreset.pbDensity) * 0.08;
         smoothPreset.fanSpread += (targetMeta.fanSpread - smoothPreset.fanSpread) * 0.08;

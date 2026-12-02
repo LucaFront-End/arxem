@@ -89,7 +89,7 @@ const RADAR_PROFILES: RadarProfile[] = [
     titleLight: 'Continuidad Quirúrgica',
     titleBold: 'en Clínicas.',
     summary:
-      'Diseñado para jornadas continuas en Tomografía, Hemodinamia y Quirófano con redistribución lumbar 60/40 y cristales franceses de 2.6 mm Pb.',
+      'Diseñado para jornadas continuas en Tomografía, Hemodinamia y Quirófano con redistribución lumbar 60/40 y cristales emplomados de hasta 2.9 mm Pb.',
     axes: [0.85, 0.96, 0.95, 0.88, 0.78],
     keySpec: '2.0 a 2.9 mm Pb certificados NOM-229'
   },

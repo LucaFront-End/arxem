@@ -340,7 +340,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <ArrowUpRight className="w-3.5 h-3.5 opacity-60 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                       </div>
                       <p className="text-xs opacity-70 leading-relaxed mb-3">
-                        Calcula ancho × alto, espesor (8mm, 10mm, 12mm) y origen (China, Francia, Alemania).
+                        Consulta medidas estándar o calcula ancho × alto en espesores de 8 mm, 10 mm y 12 mm.
                       </p>
                       <div className="text-[10px] font-mono text-[#0052FF] group-hover:text-amber-300">
                         1.7 a 2.9 mm Pb · Configurar a medida →

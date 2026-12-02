@@ -11,6 +11,7 @@ import {
   DEFAULT_GLASS_M2_RATES_MXN,
   DEFAULT_LEAD_M2_RATES_MXN,
   fetchLiveCatalogWithWixAndBanxico,
+  normalizeLeadGlassCatalog,
   resolveGlassPricePerM2Mxn,
   resolveLeadPricePerM2Mxn,
   type ExchangeRateInfo,
@@ -45,8 +46,10 @@ const STORAGE_KEY = 'arxem_live_catalog_v2';
 const CURRENCY_STORAGE_KEY = 'arxem_currency_v1';
 const FALLBACK_EFFECTIVE_RATE = 20.55;
 
+const INITIAL_CLEAN_CATALOG = normalizeLeadGlassCatalog(CATALOG_PRODUCTS);
+
 const CatalogContext = createContext<CatalogContextValue>({
-  products: CATALOG_PRODUCTS,
+  products: INITIAL_CLEAN_CATALOG,
   exchangeRate: null,
   leadM2RatesMxn: DEFAULT_LEAD_M2_RATES_MXN,
   glassM2RatesMxn: DEFAULT_GLASS_M2_RATES_MXN,
@@ -88,7 +91,7 @@ function readCachedCatalog(): {
 } {
   if (typeof window === 'undefined') {
     return {
-      products: CATALOG_PRODUCTS,
+      products: INITIAL_CLEAN_CATALOG,
       exchangeRate: null,
       leadM2RatesMxn: DEFAULT_LEAD_M2_RATES_MXN,
       glassM2RatesMxn: DEFAULT_GLASS_M2_RATES_MXN
@@ -98,7 +101,7 @@ function readCachedCatalog(): {
     const raw = window.sessionStorage.getItem(STORAGE_KEY);
     if (!raw) {
       return {
-        products: CATALOG_PRODUCTS,
+        products: INITIAL_CLEAN_CATALOG,
         exchangeRate: null,
         leadM2RatesMxn: DEFAULT_LEAD_M2_RATES_MXN,
         glassM2RatesMxn: DEFAULT_GLASS_M2_RATES_MXN
@@ -107,7 +110,7 @@ function readCachedCatalog(): {
     const parsed = JSON.parse(raw) as Partial<LiveCatalogResult>;
     if (Array.isArray(parsed.products) && parsed.products.length > 0) {
       return {
-        products: parsed.products,
+        products: normalizeLeadGlassCatalog(parsed.products),
         exchangeRate: parsed.exchangeRate ?? null,
         leadM2RatesMxn: parsed.leadM2RatesMxn ?? DEFAULT_LEAD_M2_RATES_MXN,
         glassM2RatesMxn: parsed.glassM2RatesMxn ?? DEFAULT_GLASS_M2_RATES_MXN
@@ -117,7 +120,7 @@ function readCachedCatalog(): {
     // Ignore invalid cache
   }
   return {
-    products: CATALOG_PRODUCTS,
+    products: INITIAL_CLEAN_CATALOG,
     exchangeRate: null,
     leadM2RatesMxn: DEFAULT_LEAD_M2_RATES_MXN,
     glassM2RatesMxn: DEFAULT_GLASS_M2_RATES_MXN

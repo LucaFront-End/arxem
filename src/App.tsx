@@ -18,6 +18,7 @@ import { VeterinariasLanding } from './views/industries/VeterinariasLanding';
 import { ConstructorasLanding } from './views/industries/ConstructorasLanding';
 import { LaboratoriosLanding } from './views/industries/LaboratoriosLanding';
 import { CartDrawer, WixCMSModal, CartItem } from './components/Overlays';
+import { WixChatWidget } from './components/chat/WixChatWidget';
 import {
   CATALOG_PRODUCTS,
   CatalogProduct,
@@ -584,6 +585,8 @@ export function App() {
         onClose={() => setCmsModalOpen(false)}
         records={cmsRecords}
       />
+
+      <WixChatWidget />
     </div>
   );
 }

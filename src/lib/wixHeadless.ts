@@ -26,14 +26,64 @@ export const DEFAULT_LEAD_M2_RATES_MXN: Record<string, number> = {
 
 export const DEFAULT_GLASS_M2_RATES_MXN: Record<string, number> = {
   '8': 51500,
-  '8-china': 51500,
-  '8-alemania': 104000,
   '10': 69500,
-  '10-china': 69500,
-  '10-francia': 95500,
-  '12': 73500,
-  '12-china': 73500
+  '12': 73500
 };
+
+export function normalizeLeadGlassCatalog(
+  items: CatalogProduct[]
+): CatalogProduct[] {
+  const stripOriginText = (txt: string): string =>
+    txt
+      .replace(
+        /\s*,?\s*importad[oa]s?\s+de\s+(?:china|francia|alemania)\b/gi,
+        ''
+      )
+      .replace(/\s+\bimport\b\s*$/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+
+  return items
+    .filter((p) => {
+      if (p.storePillar !== 'vidrios-emplomados') return true;
+      const lowerName = (p.name || '').toLowerCase();
+      const skuUpper = (p.sku || '').trim().toUpperCase();
+      if (
+        lowerName.includes('francia') ||
+        lowerName.includes('francés') ||
+        lowerName.includes('frances') ||
+        lowerName.includes('alemania') ||
+        lowerName.includes('alemán') ||
+        lowerName.includes('aleman') ||
+        skuUpper.startsWith('VE10F') ||
+        skuUpper.startsWith('VE8A')
+      ) {
+        return false;
+      }
+      return true;
+    })
+    .map((p) => {
+      if (p.storePillar !== 'vidrios-emplomados') return p;
+      const cleanedVariants = (p.variants || [])
+        .filter((v) => {
+          const vSku = (v.sku || '').trim().toUpperCase();
+          return !vSku.startsWith('VE10F') && !vSku.startsWith('VE8A');
+        })
+        .map((v) => ({
+          ...v,
+          label: stripOriginText(v.label)
+        }));
+
+      return {
+        ...p,
+        name: stripOriginText(p.name),
+        descriptionHtml: stripOriginText(p.descriptionHtml || ''),
+        plainText: stripOriginText(p.plainText || ''),
+        variants: cleanedVariants,
+        optionChoices: cleanedVariants.map((v) => v.label)
+      };
+    });
+}
 
 export function resolveGlassPricePerM2Mxn(
   thicknessMm: number,
@@ -1116,10 +1166,11 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
       }
     }
 
-    const finalProducts =
+    const rawFinalProducts =
       storeProducts.length > 0
         ? products.filter((p) => activeIds.has(p.id) && !hiddenIds.has(p.id))
         : products;
+    const finalProducts = normalizeLeadGlassCatalog(rawFinalProducts);
 
     // Cross-sync matching SKUs on multi-variant products so standalone & variant views align
     if (skuUsdMap.size > 0) {
@@ -1372,7 +1423,7 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
     };
   } catch {
     return {
-      products,
+      products: normalizeLeadGlassCatalog(products),
       exchangeRate,
       leadM2RatesMxn: { ...DEFAULT_LEAD_M2_RATES_MXN },
       glassM2RatesMxn: { ...DEFAULT_GLASS_M2_RATES_MXN },

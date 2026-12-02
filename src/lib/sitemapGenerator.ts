@@ -6,7 +6,7 @@ import {
   fetchLiveCatalogWithWixAndBanxico
 } from './wixHeadless.js';
 
-export const DEFAULT_SITEMAP_SITE_URL = 'https://arxem.vercel.app';
+export const DEFAULT_SITEMAP_SITE_URL = 'https://arxem.mx';
 
 export type SitemapGroupType =
   | 'index'

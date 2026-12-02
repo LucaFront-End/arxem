@@ -15,7 +15,7 @@ export default function GlassPrismHeroDemo() {
         stageTheme={dark ? "dark" : "light"}
         shapeMode="slab"
         beamMode="xray"
-        glassPreset="8mm-alemania"
+        glassPreset="10mm"
         eyebrow={
           <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground backdrop-blur-sm">
             <span

@@ -45,7 +45,7 @@ const CAD_DETAILS: CadDetail[] = [
     notes: [
       ' El plomo del muro debe abrazar el contramarco hasta solapar 1.5 cm con el cristal',
       'Asiento perimetral de neopreno para absorber dilatación y vibración',
-      'Cristal PbO 8 mm, 10 mm o 12 mm importado (Francia / Alemania / China)'
+      'Cristal PbO de 8 mm, 10 mm o 12 mm de espesor certificado NOM-229'
     ],
     criticalRule:
       'Nunca dejar holgura libre entre el borde del vidrio emplomado y la lámina del muro.'

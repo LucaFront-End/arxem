@@ -5,16 +5,16 @@ import DishOrbitCarousel, { type Dish } from "@/components/ui/dish-orbit-carouse
 const DEMO_PRODUCTS: Dish[] = [
   {
     title: "Vidrio Emplomado",
-    subtitle: "Francés 10mm",
+    subtitle: "Espesor 10 mm",
     eyebrow: "01 · Blindaje Óptico Salas RX y CT",
     image: "/products/orbit-01-vidrio.png",
     rating: 5.0,
-    chef: "2.6 mm Pb Cert.",
-    kitchen: "Desde $8,944 MXN · NOM-229-SSA1",
+    chef: "2.0 – 2.4 mm Pb",
+    kitchen: "Desde $7,508 MXN · NOM-229-SSA1",
     description:
-      "Cristal óptico de silicato de plomo importado de Francia con transmisión luminosa superior al 85% para consolas de Tomografía y Rayos X.",
+      "Cristal óptico de silicato de plomo de alta densidad con transmisión luminosa superior al 85% para consolas de Tomografía y Rayos X.",
     likes: 184,
-    ingredients: ["10 mm espesor", "2.6 mm Pb", "Francia", "Corte a medida", "COFEPRIS"],
+    ingredients: ["10 mm espesor", "2.0 – 2.4 mm Pb", "Corte a medida", "COFEPRIS"],
     accent: "#93C5FD",
   },
   {

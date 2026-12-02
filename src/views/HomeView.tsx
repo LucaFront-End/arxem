@@ -85,7 +85,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const { products, formatPrice } = useCatalog();
   // 1. WebGL Glass Prism / Lead Glass Hero State
   const prismHeroRef = useRef<GlassPrismHeroHandle>(null);
-  const [glassPreset, setGlassPreset] = useState<GlassThicknessPreset>('10mm-francia');
+  const [glassPreset, setGlassPreset] = useState<GlassThicknessPreset>('10mm');
   const [shapeMode, setShapeMode] = useState<GlassShapeMode>('slab');
   const [beamMode, setBeamMode] = useState<BeamSpectrumMode>('xray');
   const [stageTheme, setStageTheme] = useState<'light' | 'dark'>('light');
@@ -146,7 +146,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       index: '01',
       code: 'ÓPTICA DE ALTA DENSIDAD // VIDRIO EMPLOMADO',
       title: 'Ver al paciente con claridad absoluta. Detener el 99.8% del haz secundario.',
-      subtitle: 'Cristales de silicato de plomo y bario importados de Francia, Alemania y China.',
+      subtitle: 'Cristales de silicato de plomo y bario certificados en espesores de 8 mm, 10 mm y 12 mm.',
       description:
         'Un vidrio emplomado ARXEM no es un cristal ordinario: su matriz molecular incorpora más del 55% de óxido de plomo (PbO) de grado óptico, logrando una equivalencia de hasta 2.9 mm Pb sin sacrificar transmisión luminosa en salas de Tomografía, Rayos X y Hemodinamia.',
       metrics: [
@@ -156,7 +156,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
       ],
       ctaText: 'Configurar Vidrio a Medida',
       ctaAction: () => onNavigate('vidrio-personalizado'),
-      productPreview: products.find((p) => p.id.includes('1d10b4f7')) || products[0]
+      productPreview:
+        products.find((p) => p.sku.toUpperCase() === 'VE10C243') ||
+        products.find((p) => p.storePillar === 'vidrios-emplomados') ||
+        products[0]
     },
     {
       index: '02',
@@ -219,30 +222,39 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const heroGlassOptions = [
     {
-      id: '8mm-china' as const,
-      label: 'China · 8 mm',
-      pb: '1.9 mm Pb',
+      id: '8mm' as const,
+      label: '8 mm',
+      displayTitle: 'Vidrio Emplomado · 8 mm',
+      pb: '1.7 – 1.92 mm Pb',
       product:
-        products.find((p) => p.id.includes('b2c5150a')) || products[0]
+        products.find((p) => p.sku.toUpperCase() === 'VE8C8') ||
+        products.find((p) => p.id.includes('b2c5150a')) ||
+        products[0]
     },
     {
-      id: '8mm-alemania' as const,
-      label: 'Alemania · 8 mm',
-      pb: '2.1 mm Pb',
+      id: '10mm' as const,
+      label: '10 mm',
+      displayTitle: 'Vidrio Emplomado · 10 mm',
+      pb: '2.0 – 2.40 mm Pb',
       product:
-        products.find((p) => p.id.includes('d7a9dd49')) || products[0]
+        products.find((p) => p.sku.toUpperCase() === 'VE10C12') ||
+        products.find((p) => p.sku.toUpperCase().startsWith('VE10C')) ||
+        products[0]
     },
     {
-      id: '10mm-francia' as const,
-      label: 'Francia · 10 mm',
-      pb: '2.6 mm Pb',
+      id: '12mm' as const,
+      label: '12 mm',
+      displayTitle: 'Vidrio Emplomado · 12 mm',
+      pb: '2.5 – 2.90 mm Pb',
       product:
-        products.find((p) => p.id.includes('1d10b4f7')) || products[0]
+        products.find((p) => p.sku.toUpperCase() === 'VE12C36') ||
+        products.find((p) => p.sku.toUpperCase().startsWith('VE12C')) ||
+        products[0]
     }
   ];
 
   const activeHeroGlass =
-    heroGlassOptions.find((g) => g.id === glassPreset) || heroGlassOptions[2];
+    heroGlassOptions.find((g) => g.id === glassPreset) || heroGlassOptions[1];
 
   const formatLivePrice = (productId: string, fallback: number) => {
     const prod = products.find((p) => p.id === productId);
@@ -257,19 +269,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const orbitProducts: Dish[] = [
     {
       title: 'Vidrio Emplomado',
-      subtitle: 'Francés 10mm',
+      subtitle: 'Espesor 10 mm',
       eyebrow: '01 · Blindaje Óptico Salas RX y CT',
-      label: 'Vidrio Francés 10mm',
+      label: 'Vidrio 10 mm',
       image: '/products/orbit-01-vidrio.png',
       rating: 5.0,
-      chef: '2.6 mm Pb Cert.',
-      kitchen: `Desde ${formatLivePrice('Product_1d10b4f7-9b46-4689-9295-c8defe561fcf', 8944)} · NOM-229-SSA1`,
+      chef: '2.0 – 2.4 mm Pb',
+      kitchen: `Desde ${formatLivePrice('Product_04203bf9-ea22-49ae-a205-a816efe21da8', 7508.8)} · NOM-229-SSA1`,
       description:
-        'Cristal óptico de silicato de plomo importado de Francia con transmisión luminosa superior al 85% para consolas de Tomografía y Rayos X.',
+        'Cristal óptico de silicato de plomo de alta densidad con transmisión luminosa superior al 85% para consolas de Tomografía y Rayos X.',
       likes: 184,
-      ingredients: ['10 mm espesor', '2.6 mm Pb', 'Francia', 'Corte a medida', 'COFEPRIS'],
+      ingredients: ['8 / 10 / 12 mm', '2.0 – 2.4 mm Pb', 'Corte a medida', 'COFEPRIS'],
       accent: '#93C5FD',
-      productId: 'Product_1d10b4f7-9b46-4689-9295-c8defe561fcf',
+      productId: 'Product_04203bf9-ea22-49ae-a205-a816efe21da8',
       customRoute: 'vidrio-personalizado'
     },
     {
@@ -398,7 +410,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[14px] text-[#0D1117]/70">
               <span>
                 <strong className="font-medium text-[#0D1117]">
-                  {activeHeroGlass.product.name}
+                  {activeHeroGlass.displayTitle}
                 </strong>{' '}
                 · {activeHeroGlass.pb} · Desde{' '}
                 <span className="font-mono text-[#0D1117]">

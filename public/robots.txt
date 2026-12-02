@@ -4,4 +4,4 @@ Disallow: /thank-you
 Disallow: /gracias
 Disallow: /campana-vidrio
 
-Sitemap: https://arxem.vercel.app/sitemap.xml
+Sitemap: https://arxem.mx/sitemap.xml

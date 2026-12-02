@@ -4,7 +4,7 @@ import { slugifyProduct } from './catalogFeed.js';
 import type { StoreCollectionId, StoreFilterState } from './storeUrl.js';
 
 export const BRAND_SUFFIX = 'ARXEM PROTECCIÓN CONTRA RAYOS X';
-export const DEFAULT_SITE_ORIGIN = 'https://arxem.vercel.app';
+export const DEFAULT_SITE_ORIGIN = 'https://arxem.mx';
 
 export interface SeoMetadataEntry {
   title: string;
