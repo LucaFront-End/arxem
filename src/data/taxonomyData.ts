@@ -332,9 +332,14 @@ export const PRODUCT_BENEFITS = [
 
 export interface CMSQuoteRecord {
   id: string;
+  wixItemId?: string;
+  wixCollectionId?: string;
+  wixContactId?: string;
   createdAt: string;
+  updatedAt?: string;
   type: 'VIDRIO_PERSONALIZADO' | 'BLINDAJE_PERSONALIZADO' | 'COTIZACION_PRODUCTO' | 'CAMPANA_VIDRIO';
   clientName: string;
+  clientEmail?: string;
   clientCompany: string;
   clientPhone: string;
   clientCity: string;
@@ -356,18 +361,24 @@ export function getSavedCMSQuotes(): CMSQuoteRecord[] {
   }
 }
 
-export function saveQuoteToCMS(record: Omit<CMSQuoteRecord, 'id' | 'createdAt'>): CMSQuoteRecord {
+function formatTimestampEsMx(): string {
+  return new Date().toLocaleString('es-MX', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+export function saveQuoteToCMS(
+  record: Omit<CMSQuoteRecord, 'id' | 'createdAt'>
+): CMSQuoteRecord {
   const existing = getSavedCMSQuotes();
   const newRecord: CMSQuoteRecord = {
     ...record,
     id: `WIX-CMS-${Date.now().toString(36).toUpperCase()}`,
-    createdAt: new Date().toLocaleString('es-MX', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
+    createdAt: formatTimestampEsMx()
   };
   const updated = [newRecord, ...existing];
   try {
@@ -377,6 +388,35 @@ export function saveQuoteToCMS(record: Omit<CMSQuoteRecord, 'id' | 'createdAt'>)
     // ignore storage errors
   }
   return newRecord;
+}
+
+export function updateQuoteInCMS(
+  recordId: string,
+  updates: Partial<Omit<CMSQuoteRecord, 'id' | 'createdAt'>>
+): CMSQuoteRecord | null {
+  const existing = getSavedCMSQuotes();
+  const idx = existing.findIndex((r) => r.id === recordId);
+  if (idx === -1) return null;
+
+  const updatedRecord: CMSQuoteRecord = {
+    ...existing[idx],
+    ...updates,
+    specs: updates.specs
+      ? { ...existing[idx].specs, ...updates.specs }
+      : existing[idx].specs,
+    updatedAt: formatTimestampEsMx()
+  };
+
+  const nextList = [...existing];
+  nextList[idx] = updatedRecord;
+
+  try {
+    localStorage.setItem('arxem_wix_cms_quotes', JSON.stringify(nextList));
+    window.dispatchEvent(new CustomEvent('arxem-cms-updated'));
+  } catch {
+    // ignore storage errors
+  }
+  return updatedRecord;
 }
 
 export function openWhatsAppWithQuote(message: string) {

@@ -10,7 +10,12 @@ import {
 } from 'lucide-react';
 import { CatalogProduct } from '../data/catalogData';
 import { useCatalog } from '../context/CatalogContext';
-import { saveQuoteToCMS, openWhatsAppWithQuote } from '../data/taxonomyData';
+import {
+  saveQuoteToCMS,
+  updateQuoteInCMS,
+  openWhatsAppWithQuote
+} from '../data/taxonomyData';
+import { syncArxemLeadAndQuote } from '../lib/wixVisitorSession';
 
 interface CustomShieldingLandingProps {
   onSelectProduct: (product: CatalogProduct) => void;
@@ -788,14 +793,21 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
   const [customWidthM, setCustomWidthM] = useState<number>(1.2);
   const [customHeightM, setCustomHeightM] = useState<number>(2.1);
 
-  // Client Lead Form (Step 01)
+  // Client Lead Form (Step 01) + Active CMS/CRM Record Tracking
   const [clientName, setClientName] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
   const [clientCompany, setClientCompany] = useState('');
   const [clientPhone, setClientPhone] = useState('');
   const [clientCity, setClientCity] = useState('');
   const [roomFacilityType, setRoomFacilityType] = useState<string>(
     'Sala de Rayos X Convencional'
   );
+  const [activeRecordId, setActiveRecordId] = useState<string | null>(null);
+  const [wixSyncRefs, setWixSyncRefs] = useState<{
+    wixItemId?: string;
+    wixCollectionId?: string;
+    contactId?: string;
+  }>({});
   const [savedRecordId, setSavedRecordId] = useState<string | null>(null);
 
   // Hydrate saved lead inputs if user already filled Step 01 in another calculator
@@ -805,12 +817,14 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
       if (!raw) return;
       const parsed = JSON.parse(raw) as {
         clientName?: string;
+        clientEmail?: string;
         clientCompany?: string;
         clientPhone?: string;
         clientCity?: string;
         roomType?: string;
       };
       if (parsed.clientName) setClientName(parsed.clientName);
+      if (parsed.clientEmail) setClientEmail(parsed.clientEmail);
       if (parsed.clientCompany) setClientCompany(parsed.clientCompany);
       if (parsed.clientPhone) setClientPhone(parsed.clientPhone);
       if (parsed.clientCity) setClientCity(parsed.clientCity);
@@ -948,6 +962,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
     const cleanName = clientName.trim();
     const cleanPhone = clientPhone.trim();
     const cleanCity = clientCity.trim();
+    const cleanEmail = clientEmail.trim();
     if (!cleanName || !cleanPhone || !cleanCity) return;
 
     try {
@@ -955,6 +970,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
         CALC_LEAD_STORAGE_KEY,
         JSON.stringify({
           clientName: cleanName,
+          clientEmail: cleanEmail,
           clientCompany: clientCompany.trim(),
           clientPhone: cleanPhone,
           clientCity: cleanCity,
@@ -965,19 +981,68 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
       // Ignore storage quota errors
     }
 
-    saveQuoteToCMS({
-      type: 'BLINDAJE_PERSONALIZADO',
+    let folioToUse = activeRecordId;
+    if (folioToUse) {
+      updateQuoteInCMS(folioToUse, {
+        clientName: cleanName,
+        clientEmail: cleanEmail || undefined,
+        clientCompany: clientCompany.trim() || 'Constructora / Hospital',
+        clientPhone: cleanPhone,
+        clientCity: cleanCity,
+        summary: `Paso 1 registrado — Interés en Blindaje / Rollo de Plomo (${roomFacilityType})`,
+        specs: {
+          pasoInicial: 'Guardado en CMS y Contactos',
+          tipoSala: roomFacilityType
+        }
+      });
+    } else {
+      const created = saveQuoteToCMS({
+        type: 'BLINDAJE_PERSONALIZADO',
+        clientName: cleanName,
+        clientEmail: cleanEmail || undefined,
+        clientCompany: clientCompany.trim() || 'Constructora / Hospital',
+        clientPhone: cleanPhone,
+        clientCity: cleanCity,
+        summary: `Paso 1 registrado — Interés en Blindaje / Rollo de Plomo (${roomFacilityType})`,
+        specs: {
+          pasoInicial: 'Guardado en CMS y Contactos',
+          tipoSala: roomFacilityType
+        },
+        estimatedTotalMXN: 0,
+        status: 'GUARDADO_EN_CMS'
+      });
+      folioToUse = created.id;
+      setActiveRecordId(created.id);
+    }
+
+    void syncArxemLeadAndQuote(folioToUse, {
+      action: wixSyncRefs.wixItemId ? 'update' : 'create',
+      folio: folioToUse,
+      quoteType: 'BLINDAJE_PERSONALIZADO',
       clientName: cleanName,
+      clientEmail: cleanEmail || undefined,
       clientCompany: clientCompany.trim() || 'Constructora / Hospital',
       clientPhone: cleanPhone,
       clientCity: cleanCity,
+      roomType: roomFacilityType,
       summary: `Paso 1 registrado — Interés en Blindaje / Rollo de Plomo (${roomFacilityType})`,
+      status: 'GUARDADO_EN_CMS',
+      estimatedTotalMXN: 0,
       specs: {
         pasoInicial: 'Completado',
         tipoSala: roomFacilityType
       },
-      estimatedTotalMXN: totalApproximateMXN,
-      status: 'GUARDADO_EN_CMS'
+      wixItemId: wixSyncRefs.wixItemId,
+      wixCollectionId: wixSyncRefs.wixCollectionId,
+      wixContactId: wixSyncRefs.contactId
+    }).then((syncRes) => {
+      if (syncRes.ok) {
+        setWixSyncRefs((prev) => ({
+          wixItemId: syncRes.wixItemId || prev.wixItemId,
+          wixCollectionId: syncRes.wixCollectionId || prev.wixCollectionId,
+          contactId: syncRes.contactId || prev.contactId
+        }));
+      }
     });
 
     setLeadSubmitted(true);
@@ -988,40 +1053,95 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
     const nameToUse = clientName.trim() || 'Ingeniero / Arquitecto de Obra';
     const companyToUse = clientCompany.trim() || 'Constructora / Hospital';
     const cityToUse = clientCity.trim() || 'México';
+    const summaryText = `${sheetsRequired} Placas de Plomo (${effectivePlaque.dimensionsLabel}) para ${grossAreaM2.toFixed(1)} m²`;
+    const chosenSpecs: Record<string, string | number> = {
+      modalidad: selectionMode === 'custom' ? 'Personalizado a Medida' : 'Formato Estándar',
+      perimetroLinealM: wallPerimeterM,
+      alturaBlindajeM: shieldHeightM,
+      puertasBlindadas: doorsCount,
+      areaNetaM2: Number(netAreaM2.toFixed(2)),
+      areaConTraslapeM2: Number(grossAreaM2.toFixed(2)),
+      espesorPlomoMm: effectivePlaque.thicknessMm,
+      anchoPlacaM: effectivePlaque.widthM,
+      altoPlacaM: effectivePlaque.heightM,
+      formatoLamina: effectivePlaque.dimensionsLabel,
+      skuLamina: effectivePlaque.sku,
+      cantidadLaminas: sheetsRequired,
+      pesoTotalKg: totalWeightKg,
+      tipoSala: roomFacilityType
+    };
 
-    const record = saveQuoteToCMS({
-      type: 'BLINDAJE_PERSONALIZADO',
+    let folio = activeRecordId;
+    if (folio) {
+      const updated = updateQuoteInCMS(folio, {
+        clientName: nameToUse,
+        clientEmail: clientEmail.trim() || undefined,
+        clientCompany: companyToUse,
+        clientPhone: clientPhone.trim() || 'WhatsApp Directo',
+        clientCity: cityToUse,
+        summary: summaryText,
+        specs: chosenSpecs,
+        estimatedTotalMXN: totalApproximateMXN,
+        status: 'ENVIADO_WHATSAPP'
+      });
+      if (!updated) {
+        const created = saveQuoteToCMS({
+          type: 'BLINDAJE_PERSONALIZADO',
+          clientName: nameToUse,
+          clientEmail: clientEmail.trim() || undefined,
+          clientCompany: companyToUse,
+          clientPhone: clientPhone.trim() || 'WhatsApp Directo',
+          clientCity: cityToUse,
+          summary: summaryText,
+          specs: chosenSpecs,
+          estimatedTotalMXN: totalApproximateMXN,
+          status: 'ENVIADO_WHATSAPP'
+        });
+        folio = created.id;
+        setActiveRecordId(created.id);
+      }
+    } else {
+      const created = saveQuoteToCMS({
+        type: 'BLINDAJE_PERSONALIZADO',
+        clientName: nameToUse,
+        clientEmail: clientEmail.trim() || undefined,
+        clientCompany: companyToUse,
+        clientPhone: clientPhone.trim() || 'WhatsApp Directo',
+        clientCity: cityToUse,
+        summary: summaryText,
+        specs: chosenSpecs,
+        estimatedTotalMXN: totalApproximateMXN,
+        status: 'ENVIADO_WHATSAPP'
+      });
+      folio = created.id;
+      setActiveRecordId(created.id);
+    }
+
+    setSavedRecordId(folio);
+
+    void syncArxemLeadAndQuote(folio, {
+      action: 'update',
+      folio,
+      quoteType: 'BLINDAJE_PERSONALIZADO',
       clientName: nameToUse,
+      clientEmail: clientEmail.trim() || undefined,
       clientCompany: companyToUse,
       clientPhone: clientPhone.trim() || 'WhatsApp Directo',
       clientCity: cityToUse,
-      summary: `${sheetsRequired} Placas de Plomo (${effectivePlaque.dimensionsLabel}) para ${grossAreaM2.toFixed(1)} m²`,
-      specs: {
-        modalidad: selectionMode === 'custom' ? 'Personalizado a Medida' : 'Formato Estándar',
-        perimetroLinealM: wallPerimeterM,
-        alturaBlindajeM: shieldHeightM,
-        puertasBlindadas: doorsCount,
-        areaNetaM2: Number(netAreaM2.toFixed(2)),
-        areaConTraslapeM2: Number(grossAreaM2.toFixed(2)),
-        espesorPlomoMm: effectivePlaque.thicknessMm,
-        anchoPlacaM: effectivePlaque.widthM,
-        altoPlacaM: effectivePlaque.heightM,
-        formatoLamina: effectivePlaque.dimensionsLabel,
-        skuLamina: effectivePlaque.sku,
-        cantidadLaminas: sheetsRequired,
-        pesoTotalKg: totalWeightKg,
-        tipoSala: roomFacilityType
-      },
+      roomType: roomFacilityType,
+      summary: summaryText,
+      status: 'ENVIADO_WHATSAPP',
       estimatedTotalMXN: totalApproximateMXN,
-      status: 'ENVIADO_WHATSAPP'
+      specs: chosenSpecs,
+      wixItemId: wixSyncRefs.wixItemId,
+      wixCollectionId: wixSyncRefs.wixCollectionId,
+      wixContactId: wixSyncRefs.contactId
     });
-
-    setSavedRecordId(record.id);
 
     const whatsappMsg = [
       `Hola *ARXEM®*, realicé el cálculo de *Rollo / Placa de Plomo* en su sitio web:`,
       ``,
-      `🛡️ *CUANTIFICACIÓN DE BLINDAJE (FOLIO: ${record.id})*`,
+      `🛡️ *CUANTIFICACIÓN DE BLINDAJE (FOLIO: ${folio})*`,
       `• *Tipo de Sala:* ${roomFacilityType}`,
       `• *Perímetro de Muros:* ${wallPerimeterM} m lineales × ${shieldHeightM} m de altura`,
       `• *Puertas a Blindar:* ${doorsCount}`,
@@ -1033,6 +1153,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
       ``,
       `👤 *DATOS DE CONTACTO:*`,
       `• *Nombre:* ${nameToUse}`,
+      ...(clientEmail.trim() ? [`• *Correo:* ${clientEmail.trim()}`] : []),
       `• *Constructora / Clínica:* ${companyToUse}`,
       `• *Ciudad de Obra:* ${cityToUse}`,
       `• *Teléfono:* ${clientPhone || 'Este número'}`,
@@ -1112,11 +1233,10 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                     key={m.id}
                     type="button"
                     onClick={() => setViewMode(m.id)}
-                    className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.14em] transition-all ${
-                      viewMode === m.id
-                        ? 'bg-[#0D1117] text-white font-semibold'
-                        : 'text-[#0D1117]/50 hover:text-[#0D1117]'
-                    }`}
+                    className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.14em] transition-all ${viewMode === m.id
+                      ? 'bg-[#0D1117] text-white font-semibold'
+                      : 'text-[#0D1117]/50 hover:text-[#0D1117]'
+                      }`}
                   >
                     {m.label}
                   </button>
@@ -1214,17 +1334,15 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
               <button
                 type="button"
                 onClick={() => setCalcStep(1)}
-                className={`py-3 px-4 rounded-xl text-left transition-all flex items-center justify-between ${
-                  calcStep === 1
-                    ? 'bg-[#0D1117] text-white'
-                    : 'text-[#0D1117]/65 hover:text-[#0D1117]'
-                }`}
+                className={`py-3 px-4 rounded-xl text-left transition-all flex items-center justify-between ${calcStep === 1
+                  ? 'bg-[#0D1117] text-white'
+                  : 'text-[#0D1117]/65 hover:text-[#0D1117]'
+                  }`}
               >
                 <div>
                   <span
-                    className={`font-mono text-[10px] uppercase tracking-[0.18em] block ${
-                      calcStep === 1 ? 'text-white/60' : 'text-[#0D1117]/40'
-                    }`}
+                    className={`font-mono text-[10px] uppercase tracking-[0.18em] block ${calcStep === 1 ? 'text-white/60' : 'text-[#0D1117]/40'
+                      }`}
                   >
                     Paso 01 / 02
                   </span>
@@ -1248,19 +1366,17 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                 onClick={() => {
                   if (leadSubmitted) setCalcStep(2);
                 }}
-                className={`py-3 px-4 rounded-xl text-left transition-all flex items-center justify-between ${
-                  calcStep === 2
-                    ? 'bg-[#0D1117] text-white'
-                    : leadSubmitted
+                className={`py-3 px-4 rounded-xl text-left transition-all flex items-center justify-between ${calcStep === 2
+                  ? 'bg-[#0D1117] text-white'
+                  : leadSubmitted
                     ? 'text-[#0D1117]/65 hover:text-[#0D1117]'
                     : 'text-[#0D1117]/30 cursor-not-allowed'
-                }`}
+                  }`}
               >
                 <div>
                   <span
-                    className={`font-mono text-[10px] uppercase tracking-[0.18em] block ${
-                      calcStep === 2 ? 'text-white/60' : 'text-current opacity-70'
-                    }`}
+                    className={`font-mono text-[10px] uppercase tracking-[0.18em] block ${calcStep === 2 ? 'text-white/60' : 'text-current opacity-70'
+                      }`}
                   >
                     Paso 02 / 02
                   </span>
@@ -1572,11 +1688,10 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                       exigido por NOM-229-SSA1
                     </span>
                     <span
-                      className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors shrink-0 ml-3 ${
-                        includeOverlap
-                          ? 'bg-[#0D1117] text-white'
-                          : 'border border-[#0D1117]/25'
-                      }`}
+                      className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors shrink-0 ml-3 ${includeOverlap
+                        ? 'bg-[#0D1117] text-white'
+                        : 'border border-[#0D1117]/25'
+                        }`}
                     >
                       {includeOverlap && <Check className="w-3 h-3" />}
                     </span>
@@ -1632,18 +1747,16 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                           key={item.mode}
                           type="button"
                           onClick={() => handleModeSelect(item.mode)}
-                          className={`py-3.5 px-3.5 rounded-2xl text-left transition-all border ${
-                            active
-                              ? isCustomBtn
-                                ? 'bg-[#0052FF] border-[#0052FF] text-white'
-                                : 'bg-[#0D1117] border-[#0D1117] text-white'
-                              : 'bg-white border-[#0D1117]/[0.06] text-[#0D1117] hover:border-[#0D1117]/25'
-                          } ${isCustomBtn ? 'col-span-2 sm:col-span-1' : ''}`}
+                          className={`py-3.5 px-3.5 rounded-2xl text-left transition-all border ${active
+                            ? isCustomBtn
+                              ? 'bg-[#0052FF] border-[#0052FF] text-white'
+                              : 'bg-[#0D1117] border-[#0D1117] text-white'
+                            : 'bg-white border-[#0D1117]/[0.06] text-[#0D1117] hover:border-[#0D1117]/25'
+                            } ${isCustomBtn ? 'col-span-2 sm:col-span-1' : ''}`}
                         >
                           <span
-                            className={`font-mono text-[9px] uppercase tracking-[0.14em] block truncate ${
-                              active ? 'text-white/65' : 'text-[#0D1117]/45'
-                            }`}
+                            className={`font-mono text-[9px] uppercase tracking-[0.14em] block truncate ${active ? 'text-white/65' : 'text-[#0D1117]/45'
+                              }`}
                           >
                             {item.sub}
                           </span>
@@ -1668,11 +1781,10 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                             key={sheet.id}
                             type="button"
                             onClick={() => setSelectedSheetId(sheet.id)}
-                            className={`w-full py-4 px-4 text-left transition-all flex items-center justify-between gap-4 rounded-2xl ${
-                              isSelected
-                                ? 'bg-[#0052FF] text-white my-1'
-                                : 'hover:bg-white/70 text-[#0D1117]'
-                            }`}
+                            className={`w-full py-4 px-4 text-left transition-all flex items-center justify-between gap-4 rounded-2xl ${isSelected
+                              ? 'bg-[#0052FF] text-white my-1'
+                              : 'hover:bg-white/70 text-[#0D1117]'
+                              }`}
                           >
                             <div className="space-y-0.5">
                               <div
@@ -1682,11 +1794,10 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                                 {sheet.dimensionsLabel}
                               </div>
                               <div
-                                className={`font-mono text-[11px] ${
-                                  isSelected
-                                    ? 'text-white/80'
-                                    : 'text-[#0D1117]/45'
-                                }`}
+                                className={`font-mono text-[11px] ${isSelected
+                                  ? 'text-white/80'
+                                  : 'text-[#0D1117]/45'
+                                  }`}
                               >
                                 SKU: {sheet.sku} · {sheet.weightKg} kg/placa ·{' '}
                                 {sheet.recommendedUse}
@@ -1701,11 +1812,10 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                                 {formatPrice(sheet.priceMXN, { decimals: 2 })}
                               </span>
                               <span
-                                className={`font-mono text-[10px] ${
-                                  isSelected
-                                    ? 'text-white/75'
-                                    : 'text-[#0D1117]/40'
-                                }`}
+                                className={`font-mono text-[10px] ${isSelected
+                                  ? 'text-white/75'
+                                  : 'text-[#0D1117]/40'
+                                  }`}
                               >
                                 Precio aprox. ({currency}/placa)
                               </span>
@@ -1774,11 +1884,10 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                                 key={g}
                                 type="button"
                                 onClick={() => setCustomThicknessMm(g)}
-                                className={`px-3 py-1.5 rounded-full font-mono text-xs transition-all ${
-                                  active
-                                    ? 'bg-[#0D1117] text-white font-semibold'
-                                    : 'bg-[#F7F7F4] text-[#0D1117]/70 hover:text-[#0D1117]'
-                                }`}
+                                className={`px-3 py-1.5 rounded-full font-mono text-xs transition-all ${active
+                                  ? 'bg-[#0D1117] text-white font-semibold'
+                                  : 'bg-[#F7F7F4] text-[#0D1117]/70 hover:text-[#0D1117]'
+                                  }`}
                               >
                                 {g} mm Pb
                               </button>

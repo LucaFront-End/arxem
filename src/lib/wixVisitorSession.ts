@@ -11,6 +11,12 @@ import {
   normalizeRawWixOrder,
   type NormalizedOrderResponse
 } from './wixOrder';
+import {
+  syncLeadWithWix,
+  type WixLeadPayload,
+  type WixLeadSyncResult
+} from './wixLeads';
+import { updateQuoteInCMS } from '../data/taxonomyData';
 
 const WIX_SESSION_STORAGE_KEY = 'arxem_wix_tokens_v1';
 export const ARXEM_LAST_CHECKOUT_KEY = 'arxem_last_checkout';
@@ -280,4 +286,58 @@ export async function fetchVisitorOrderFallback(
   } catch {
     return null;
   }
+}
+
+export async function syncArxemLeadAndQuote(
+  localRecordId: string,
+  payload: Omit<WixLeadPayload, 'visitorAccessToken'>
+): Promise<WixLeadSyncResult> {
+  const visitorAccessToken = await getOrCreateVisitorToken();
+  const fullPayload: WixLeadPayload = {
+    ...payload,
+    visitorAccessToken
+  };
+
+  let result: WixLeadSyncResult | null = null;
+
+  try {
+    const res = await fetch('/api/leads', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify(fullPayload)
+    });
+    const ct = res.headers.get('content-type') || '';
+    if (res.ok && ct.includes('application/json')) {
+      result = (await res.json()) as WixLeadSyncResult;
+    }
+  } catch {
+    // Fallback to direct browser sync
+  }
+
+  if (!result) {
+    try {
+      result = await syncLeadWithWix(fullPayload);
+    } catch {
+      result = {
+        ok: false,
+        contactSaved: false,
+        cmsSaved: false
+      };
+    }
+  }
+
+  if (result.contactId || result.wixItemId || result.wixCollectionId) {
+    updateQuoteInCMS(localRecordId, {
+      ...(result.contactId ? { wixContactId: result.contactId } : {}),
+      ...(result.wixItemId ? { wixItemId: result.wixItemId } : {}),
+      ...(result.wixCollectionId
+        ? { wixCollectionId: result.wixCollectionId }
+        : {})
+    });
+  }
+
+  return result;
 }

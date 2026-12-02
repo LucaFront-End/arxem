@@ -8,8 +8,10 @@ import React, {
 } from 'react';
 import { CATALOG_PRODUCTS, type CatalogProduct } from '../data/catalogData';
 import {
+  DEFAULT_GLASS_M2_RATES_MXN,
   DEFAULT_LEAD_M2_RATES_MXN,
   fetchLiveCatalogWithWixAndBanxico,
+  resolveGlassPricePerM2Mxn,
   resolveLeadPricePerM2Mxn,
   type ExchangeRateInfo,
   type LiveCatalogResult
@@ -27,7 +29,9 @@ interface CatalogContextValue {
   products: CatalogProduct[];
   exchangeRate: ExchangeRateInfo | null;
   leadM2RatesMxn: Record<string, number>;
+  glassM2RatesMxn: Record<string, number>;
   getLeadPricePerM2Mxn: (thicknessMm: number) => number;
+  getGlassPricePerM2Mxn: (thicknessMm: number, origin?: string) => number;
   effectiveRate: number;
   isLiveSynced: boolean;
   currency: DisplayCurrency;
@@ -45,7 +49,10 @@ const CatalogContext = createContext<CatalogContextValue>({
   products: CATALOG_PRODUCTS,
   exchangeRate: null,
   leadM2RatesMxn: DEFAULT_LEAD_M2_RATES_MXN,
+  glassM2RatesMxn: DEFAULT_GLASS_M2_RATES_MXN,
   getLeadPricePerM2Mxn: (t) => resolveLeadPricePerM2Mxn(t, DEFAULT_LEAD_M2_RATES_MXN),
+  getGlassPricePerM2Mxn: (t, o) =>
+    resolveGlassPricePerM2Mxn(t, o, DEFAULT_GLASS_M2_RATES_MXN),
   effectiveRate: FALLBACK_EFFECTIVE_RATE,
   isLiveSynced: false,
   currency: 'MXN',
@@ -77,12 +84,14 @@ function readCachedCatalog(): {
   products: CatalogProduct[];
   exchangeRate: ExchangeRateInfo | null;
   leadM2RatesMxn: Record<string, number>;
+  glassM2RatesMxn: Record<string, number>;
 } {
   if (typeof window === 'undefined') {
     return {
       products: CATALOG_PRODUCTS,
       exchangeRate: null,
-      leadM2RatesMxn: DEFAULT_LEAD_M2_RATES_MXN
+      leadM2RatesMxn: DEFAULT_LEAD_M2_RATES_MXN,
+      glassM2RatesMxn: DEFAULT_GLASS_M2_RATES_MXN
     };
   }
   try {
@@ -91,7 +100,8 @@ function readCachedCatalog(): {
       return {
         products: CATALOG_PRODUCTS,
         exchangeRate: null,
-        leadM2RatesMxn: DEFAULT_LEAD_M2_RATES_MXN
+        leadM2RatesMxn: DEFAULT_LEAD_M2_RATES_MXN,
+        glassM2RatesMxn: DEFAULT_GLASS_M2_RATES_MXN
       };
     }
     const parsed = JSON.parse(raw) as Partial<LiveCatalogResult>;
@@ -99,7 +109,8 @@ function readCachedCatalog(): {
       return {
         products: parsed.products,
         exchangeRate: parsed.exchangeRate ?? null,
-        leadM2RatesMxn: parsed.leadM2RatesMxn ?? DEFAULT_LEAD_M2_RATES_MXN
+        leadM2RatesMxn: parsed.leadM2RatesMxn ?? DEFAULT_LEAD_M2_RATES_MXN,
+        glassM2RatesMxn: parsed.glassM2RatesMxn ?? DEFAULT_GLASS_M2_RATES_MXN
       };
     }
   } catch {
@@ -108,7 +119,8 @@ function readCachedCatalog(): {
   return {
     products: CATALOG_PRODUCTS,
     exchangeRate: null,
-    leadM2RatesMxn: DEFAULT_LEAD_M2_RATES_MXN
+    leadM2RatesMxn: DEFAULT_LEAD_M2_RATES_MXN,
+    glassM2RatesMxn: DEFAULT_GLASS_M2_RATES_MXN
   };
 }
 
@@ -125,6 +137,9 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({
   const [leadM2RatesMxn, setLeadM2RatesMxn] = useState<Record<string, number>>(
     initialCache.leadM2RatesMxn
   );
+  const [glassM2RatesMxn, setGlassM2RatesMxn] = useState<
+    Record<string, number>
+  >(initialCache.glassM2RatesMxn);
   const [isLiveSynced, setIsLiveSynced] = useState<boolean>(false);
   const [currency, setCurrencyState] = useState<DisplayCurrency>(() =>
     readStoredCurrency()
@@ -190,6 +205,12 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({
     [leadM2RatesMxn]
   );
 
+  const getGlassPricePerM2Mxn = useCallback(
+    (thicknessMm: number, origin?: string) =>
+      resolveGlassPricePerM2Mxn(thicknessMm, origin, glassM2RatesMxn),
+    [glassM2RatesMxn]
+  );
+
   const refreshCatalog = useCallback(async () => {
     lastFetchedAtRef.current = Date.now();
     let result: LiveCatalogResult | null = null;
@@ -224,6 +245,9 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({
       if (result.leadM2RatesMxn) {
         setLeadM2RatesMxn(result.leadM2RatesMxn);
       }
+      if (result.glassM2RatesMxn) {
+        setGlassM2RatesMxn(result.glassM2RatesMxn);
+      }
       setIsLiveSynced(result.source === 'wix-headless');
       try {
         window.sessionStorage.setItem(
@@ -232,6 +256,7 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({
             products: result.products,
             exchangeRate: result.exchangeRate,
             leadM2RatesMxn: result.leadM2RatesMxn,
+            glassM2RatesMxn: result.glassM2RatesMxn,
             syncedAt: result.syncedAt
           })
         );
@@ -272,7 +297,9 @@ export const CatalogProvider: React.FC<{ children: React.ReactNode }> = ({
         products,
         exchangeRate,
         leadM2RatesMxn,
+        glassM2RatesMxn,
         getLeadPricePerM2Mxn,
+        getGlassPricePerM2Mxn,
         effectiveRate,
         isLiveSynced,
         currency,

@@ -12,6 +12,7 @@ export const WIX_STORES_APP_ID = '1380b703-ce81-ff05-f115-39571d94dfcd';
 export const WIX_CHECKOUT_BASE_URL = 'https://dilodigitalmx.wixsite.com/arxem';
 export const WIX_CMS_GLASS_COLLECTION = 'vidriosemplomados';
 export const WIX_CMS_LEAD_M2_COLLECTION = 'preciosplomo';
+export const WIX_CMS_GLASS_M2_COLLECTION = 'preciosvidrio';
 export const DEFAULT_FX_MARGIN_MXN = 0.80;
 
 export const DEFAULT_LEAD_M2_RATES_MXN: Record<string, number> = {
@@ -22,6 +23,41 @@ export const DEFAULT_LEAD_M2_RATES_MXN: Record<string, number> = {
   '2.5': 3534.7,
   '3': 4241.64
 };
+
+export const DEFAULT_GLASS_M2_RATES_MXN: Record<string, number> = {
+  '8': 51500,
+  '8-china': 51500,
+  '8-alemania': 104000,
+  '10': 69500,
+  '10-china': 69500,
+  '10-francia': 95500,
+  '12': 73500,
+  '12-china': 73500
+};
+
+export function resolveGlassPricePerM2Mxn(
+  thicknessMm: number,
+  origin?: string,
+  ratesMap: Record<string, number> = DEFAULT_GLASS_M2_RATES_MXN
+): number {
+  const cleanT = String(Math.round(Number(thicknessMm) || 8));
+  const normOrigin = (origin || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+
+  if (normOrigin) {
+    const comboKey = `${cleanT}-${normOrigin}`;
+    if (ratesMap[comboKey] && ratesMap[comboKey] > 0) {
+      return ratesMap[comboKey];
+    }
+  }
+  if (ratesMap[cleanT] && ratesMap[cleanT] > 0) {
+    return ratesMap[cleanT];
+  }
+  return DEFAULT_GLASS_M2_RATES_MXN[cleanT] ?? 69500;
+}
 
 export function resolveLeadPricePerM2Mxn(
   thicknessMm: number,
@@ -76,6 +112,7 @@ export interface LiveCatalogResult {
   products: CatalogProduct[];
   exchangeRate: ExchangeRateInfo;
   leadM2RatesMxn?: Record<string, number>;
+  glassM2RatesMxn?: Record<string, number>;
   cmsUsdItemsCount: number;
   syncedAt: string;
   source: 'wix-headless' | 'static-fallback';
@@ -1195,10 +1232,140 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
       }
     }
 
+    // Build live Glass m² rates (derived from live catalog + optional Wix CMS collection `preciosvidrio` / `costovidriom2`)
+    const glassM2RatesMxn: Record<string, number> = {
+      ...DEFAULT_GLASS_M2_RATES_MXN
+    };
+    const glassRefMap: Array<{
+      key: string;
+      fallbackThicknessKey?: string;
+      sku: string;
+      areaM2: number;
+    }> = [
+      {
+        key: '8-china',
+        fallbackThicknessKey: '8',
+        sku: 'VE8C24',
+        areaM2: 0.6096 * 0.9144
+      },
+      { key: '8-alemania', sku: 'VE8A.60', areaM2: 0.6 * 1.1 },
+      {
+        key: '10-china',
+        fallbackThicknessKey: '10',
+        sku: 'VE10C24',
+        areaM2: 0.6096 * 0.6096
+      },
+      { key: '10-francia', sku: 'VE10F24', areaM2: 0.6096 * 0.6096 },
+      {
+        key: '12-china',
+        fallbackThicknessKey: '12',
+        sku: 'VE12C36',
+        areaM2: 0.9144 * 0.9144
+      }
+    ];
+    for (const ref of glassRefMap) {
+      const prod = finalProducts.find(
+        (p) => p.sku.trim().toUpperCase() === ref.sku
+      );
+      if (prod && prod.basePrice > 0) {
+        const computedM2 = Math.round(prod.basePrice / ref.areaM2);
+        glassM2RatesMxn[ref.key] = computedM2;
+        if (ref.fallbackThicknessKey) {
+          glassM2RatesMxn[ref.fallbackThicknessKey] = computedM2;
+        }
+      }
+    }
+
+    const glassM2Candidates = [
+      WIX_CMS_GLASS_M2_COLLECTION,
+      'costovidriom2',
+      'vidriosm2'
+    ];
+    const glassM2Responses = await Promise.all(
+      glassM2Candidates.map((colName) =>
+        fetchJsonWithTimeout<{
+          dataItems?: Array<{
+            data?: Record<string, unknown>;
+          }>;
+        }>(
+          'https://www.wixapis.com/wix-data/v2/items/query',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: accessToken
+            },
+            body: JSON.stringify({
+              dataCollectionId: colName,
+              query: { paging: { limit: 100, offset: 0 } },
+              consistentRead: true
+            })
+          },
+          2500
+        )
+      )
+    );
+
+    for (const gRes of glassM2Responses) {
+      const gItems = gRes?.dataItems ?? [];
+      if (gItems.length > 0) {
+        for (const row of gItems) {
+          const d = row.data;
+          if (!d || d._publishStatus === 'DRAFT') continue;
+          const rawThick = String(
+            d.grosor ?? d.espesor ?? d.espesorMm ?? d.title ?? ''
+          )
+            .replace(',', '.')
+            .replace(/[^0-9.]/g, '');
+          const thickNum = Math.round(Number(rawThick));
+          if (!(thickNum > 0)) continue;
+
+          const rawOrigin = String(d.origen ?? d.pais ?? '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim();
+
+          const usdVal = Number(
+            d.precioEnUsd ?? d.costoUsd ?? d.costoM2Usd ?? d.priceUsd ?? 0
+          );
+          const mxnVal = Number(
+            d.precioM2 ??
+              d.costoPorM2 ??
+              d.precioPorM2 ??
+              d.costoM2 ??
+              d.costo ??
+              d.precio ??
+              0
+          );
+          const finalRate =
+            usdVal > 0
+              ? Number((usdVal * exchangeRate.effectiveRate).toFixed(2))
+              : mxnVal > 0
+              ? Number(mxnVal.toFixed(2))
+              : 0;
+
+          if (finalRate > 0) {
+            if (rawOrigin) {
+              glassM2RatesMxn[`${thickNum}-${rawOrigin}`] = finalRate;
+              if (rawOrigin === 'china') {
+                glassM2RatesMxn[String(thickNum)] = finalRate;
+              }
+            } else {
+              glassM2RatesMxn[String(thickNum)] = finalRate;
+              glassM2RatesMxn[`${thickNum}-china`] = finalRate;
+            }
+          }
+        }
+        break;
+      }
+    }
+
     return {
       products: finalProducts,
       exchangeRate,
       leadM2RatesMxn,
+      glassM2RatesMxn,
       cmsUsdItemsCount,
       syncedAt,
       source: 'wix-headless'
@@ -1208,6 +1375,7 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
       products,
       exchangeRate,
       leadM2RatesMxn: { ...DEFAULT_LEAD_M2_RATES_MXN },
+      glassM2RatesMxn: { ...DEFAULT_GLASS_M2_RATES_MXN },
       cmsUsdItemsCount: 0,
       syncedAt,
       source: 'static-fallback'
