@@ -110,20 +110,75 @@ async function wixJsonRequest<T = Record<string, unknown>>(
 }
 
 /**
+ * Resolves the active Wix checkout host, automatically overriding legacy
+ * `.wixsite.com` URLs or accidental headless storefront domains back onto
+ * `https://checkout.arxem.mx`.
+ */
+export function resolveCheckoutBaseUrl(raw?: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return WIX_CHECKOUT_BASE_URL;
+  const withProto = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withProto);
+    const host = parsed.hostname.toLowerCase();
+    // Ignore legacy wixsite URL or accidental headless storefront host
+    if (
+      host.endsWith('.wixsite.com') ||
+      host === 'arxem.mx' ||
+      host === 'www.arxem.mx' ||
+      host === 'arxem.vercel.app'
+    ) {
+      return WIX_CHECKOUT_BASE_URL;
+    }
+    return `https://${parsed.host}${parsed.pathname.replace(/\/+$/, '')}`;
+  } catch {
+    return WIX_CHECKOUT_BASE_URL;
+  }
+}
+
+/**
  * Normalizes Wix redirect session URLs onto the ARXEM checkout base domain
- * (`https://dilodigitalmx.wixsite.com/arxem`) while preserving postFlow/thankYou callbacks.
+ * (`https://checkout.arxem.mx`) while preserving native session cookies and
+ * postFlow/thankYou callbacks untouched when already targeting that domain.
  */
 export function normalizeArxemCheckoutUrl(
   fullUrl: string,
   baseCheckoutUrl: string = WIX_CHECKOUT_BASE_URL
 ): string {
   try {
-    const baseObj = new URL(baseCheckoutUrl);
+    const cleanBase = resolveCheckoutBaseUrl(baseCheckoutUrl);
+    const baseObj = new URL(cleanBase);
     const basePrefix = baseObj.pathname.replace(/\/+$/, '');
+
+    const origObj = new URL(fullUrl);
+    const origNested = origObj.searchParams.get('redirectUrl');
+    const nestedMatchesHost =
+      !origNested ||
+      !/^https?:\/\//i.test(origNested) ||
+      new URL(origNested).host === baseObj.host;
+    const pathMatchesPrefix =
+      !basePrefix ||
+      origObj.pathname === basePrefix ||
+      origObj.pathname.startsWith(`${basePrefix}/`);
+
+    if (
+      origObj.protocol === 'https:' &&
+      origObj.host === baseObj.host &&
+      pathMatchesPrefix &&
+      nestedMatchesHost
+    ) {
+      return fullUrl;
+    }
+
     const rewriteTarget = (rawUrl: string): string => {
       const target = new URL(rawUrl);
       target.protocol = 'https:';
       target.host = baseObj.host;
+      if (!basePrefix && target.pathname.startsWith('/arxem/')) {
+        target.pathname = target.pathname.replace(/^\/arxem(?=\/)/i, '');
+      }
       if (
         basePrefix &&
         target.pathname !== basePrefix &&
@@ -216,8 +271,8 @@ export async function createArxemWixCheckout(
   const clientId = options.clientId?.trim() || DEFAULT_WIX_CLIENT_ID;
   const siteId = options.siteId?.trim() || DEFAULT_WIX_SITE_ID;
   const apiKey = options.apiKey?.trim() || '';
-  const checkoutBaseUrl = options.checkoutBaseUrl?.trim() || WIX_CHECKOUT_BASE_URL;
-  const cleanOrigin = (options.origin || 'https://arxem.vercel.app').replace(/\/+$/, '');
+  const checkoutBaseUrl = resolveCheckoutBaseUrl(options.checkoutBaseUrl);
+  const cleanOrigin = (options.origin || 'https://arxem.mx').replace(/\/+$/, '');
   const marginMxn =
     typeof options.marginMxn === 'number' && Number.isFinite(options.marginMxn)
       ? options.marginMxn
@@ -438,12 +493,15 @@ export async function createArxemWixCheckout(
 
   const redirectEndpoints = [
     'https://www.wixapis.com/_api/redirects-api/v1/redirect-session',
+    'https://www.wixapis.com/redirects-api/v1/redirect-session',
     'https://www.wixapis.com/redirect-session/v1/redirect-session'
   ];
 
   const headerCandidates: Record<string, string>[] = [];
-  if (redirectHeaders) headerCandidates.push(redirectHeaders);
   if (visitorToken) headerCandidates.push({ Authorization: visitorToken });
+  if (redirectHeaders && (!visitorToken || redirectHeaders.Authorization !== visitorToken)) {
+    headerCandidates.push(redirectHeaders);
+  }
 
   let rawRedirectUrl = '';
   let lastRedirectErr = '';

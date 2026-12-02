@@ -106,7 +106,7 @@ export default async function handler(
     const rawHost =
       (Array.isArray(fwdHost) ? fwdHost[0] : fwdHost) ||
       (Array.isArray(hostHdr) ? hostHdr[0] : hostHdr) ||
-      'arxem.vercel.app';
+      'arxem.mx';
     const proto =
       rawHost.startsWith('localhost') || rawHost.startsWith('127.')
         ? 'http'

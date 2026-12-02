@@ -9,7 +9,7 @@ import {
 export const DEFAULT_WIX_CLIENT_ID = '3d1f0766-944a-474c-9303-1821be3c6090';
 export const DEFAULT_WIX_SITE_ID = 'ebc20975-b554-4b9d-ab8e-b4161268a4be';
 export const WIX_STORES_APP_ID = '1380b703-ce81-ff05-f115-39571d94dfcd';
-export const WIX_CHECKOUT_BASE_URL = 'https://dilodigitalmx.wixsite.com/arxem';
+export const WIX_CHECKOUT_BASE_URL = 'https://checkout.arxem.mx';
 export const WIX_CMS_GLASS_COLLECTION = 'vidriosemplomados';
 export const WIX_CMS_LEAD_M2_COLLECTION = 'preciosplomo';
 export const WIX_CMS_GLASS_M2_COLLECTION = 'preciosvidrio';
