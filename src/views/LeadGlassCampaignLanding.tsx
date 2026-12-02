@@ -67,10 +67,222 @@ const HERO_PRESETS: HeroPreset[] = [
   }
 ];
 
+const makeBox = (
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  z0: number,
+  z1: number,
+  opts: {
+    top: string;
+    left: string;
+    right: string;
+    stroke: string;
+    strokeWidth?: number;
+    alpha?: number;
+    depthBias?: number;
+  }
+): PolyFace[] => {
+  const alpha = opts.alpha ?? 1;
+  const bias = opts.depthBias ?? 0;
+  const sw = opts.strokeWidth ?? 1.1;
+  return [
+    {
+      verts: [
+        { x: x0, y: y0, z: z0 },
+        { x: x1, y: y0, z: z0 },
+        { x: x1, y: y0, z: z1 },
+        { x: x0, y: y0, z: z1 }
+      ],
+      fill: opts.left,
+      stroke: opts.stroke,
+      strokeWidth: sw,
+      alpha: alpha * 0.75,
+      depthBias: bias - 4
+    },
+    {
+      verts: [
+        { x: x0, y: y0, z: z0 },
+        { x: x1, y: y0, z: z0 },
+        { x: x1, y: y1, z: z0 },
+        { x: x0, y: y1, z: z0 }
+      ],
+      fill: opts.left,
+      stroke: opts.stroke,
+      strokeWidth: sw,
+      alpha: alpha * 0.9,
+      depthBias: bias - 2
+    },
+    {
+      verts: [
+        { x: x0, y: y0, z: z0 },
+        { x: x0, y: y0, z: z1 },
+        { x: x0, y: y1, z: z1 },
+        { x: x0, y: y1, z: z0 }
+      ],
+      fill: opts.right,
+      stroke: opts.stroke,
+      strokeWidth: sw,
+      alpha: alpha * 0.9,
+      depthBias: bias - 2
+    },
+    {
+      verts: [
+        { x: x1, y: y0, z: z0 },
+        { x: x1, y: y0, z: z1 },
+        { x: x1, y: y1, z: z1 },
+        { x: x1, y: y1, z: z0 }
+      ],
+      fill: opts.right,
+      stroke: opts.stroke,
+      strokeWidth: sw,
+      alpha,
+      depthBias: bias
+    },
+    {
+      verts: [
+        { x: x0, y: y0, z: z1 },
+        { x: x1, y: y0, z: z1 },
+        { x: x1, y: y1, z: z1 },
+        { x: x0, y: y1, z: z1 }
+      ],
+      fill: opts.left,
+      stroke: opts.stroke,
+      strokeWidth: sw,
+      alpha,
+      depthBias: bias
+    },
+    {
+      verts: [
+        { x: x0, y: y1, z: z0 },
+        { x: x1, y: y1, z: z0 },
+        { x: x1, y: y1, z: z1 },
+        { x: x0, y: y1, z: z1 }
+      ],
+      fill: opts.top,
+      stroke: opts.stroke,
+      strokeWidth: sw,
+      alpha,
+      depthBias: bias + 2
+    }
+  ];
+};
+
+const makeHollowFrame = (
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  z0: number,
+  z1: number,
+  barW: number,
+  opts: {
+    top: string;
+    left: string;
+    right: string;
+    stroke: string;
+    strokeWidth?: number;
+    alpha?: number;
+    depthBias?: number;
+  }
+): PolyFace[] => [
+  ...makeBox(x0, x1, y0, y0 + barW, z0, z1, opts),
+  ...makeBox(x0, x1, y1 - barW, y1, z0, z1, opts),
+  ...makeBox(x0, x1, y0 + barW, y1 - barW, z0, z0 + barW, opts),
+  ...makeBox(x0, x1, y0 + barW, y1 - barW, z1 - barW, z1, opts)
+];
+
+function drawProjectedFaces(
+  ctx: CanvasRenderingContext2D,
+  faces: PolyFace[],
+  project: (v: Vec3) => { sx: number; sy: number; depth: number }
+) {
+  const projected = faces.map((f) => {
+    const pts = f.verts.map(project);
+    const avgDepth =
+      pts.reduce((acc, p) => acc + p.depth, 0) / pts.length + (f.depthBias ?? 0);
+    return { f, pts, avgDepth };
+  });
+
+  projected.sort((a, b) => a.avgDepth - b.avgDepth);
+
+  for (const { f, pts } of projected) {
+    ctx.save();
+    ctx.globalAlpha = f.alpha ?? 1;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].sx, pts[0].sy);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i].sx, pts[i].sy);
+    }
+    ctx.closePath();
+    ctx.fillStyle = f.fill;
+    ctx.fill();
+    if (f.stroke !== 'transparent') {
+      ctx.lineWidth = f.strokeWidth ?? 1.1;
+      ctx.strokeStyle = f.stroke;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function drawCalloutPill(
+  ctx: CanvasRenderingContext2D,
+  canvasW: number,
+  canvasH: number,
+  anchorX: number,
+  anchorY: number,
+  targetX: number,
+  targetY: number,
+  text: string,
+  accentColor: string
+) {
+  ctx.save();
+  ctx.font = '600 9.5px "JetBrains Mono", monospace';
+  const metrics = ctx.measureText(text);
+  const padX = 9;
+  const badgeW = Math.ceil(metrics.width) + padX * 2;
+  const badgeH = 22;
+
+  const bx = Math.max(12, Math.min(canvasW - badgeW - 12, targetX - badgeW * 0.5));
+  const by = Math.max(10, Math.min(canvasH - badgeH - 10, targetY - badgeH * 0.5));
+  const connX = Math.max(bx + 8, Math.min(bx + badgeW - 8, anchorX));
+  const connY = by + badgeH * 0.5;
+
+  // Leader line + anchor dot
+  ctx.strokeStyle = accentColor;
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(anchorX, anchorY);
+  ctx.lineTo(connX, connY);
+  ctx.stroke();
+
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = accentColor;
+  ctx.beginPath();
+  ctx.arc(anchorX, anchorY, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Rounded pill
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+  ctx.strokeStyle = 'rgba(13, 17, 23, 0.14)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(bx, by, badgeW, badgeH, 11);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#0D1117';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, bx + padX, by + badgeH * 0.52);
+  ctx.restore();
+}
+
 /**
- * 60fps 3D Isometric Optical Monolith & X-Ray Refraction Stage.
- * Renders a floating lead-silicate glass prism with internal PbO density planes
- * and a real-time photon attenuation simulation.
+ * 60fps 3D Isometric Optical Monolith & X-Ray Refraction Stage (Hero).
  */
 const IsometricOpticalMonolith: React.FC<{
   preset: HeroPreset;
@@ -96,132 +308,6 @@ const IsometricOpticalMonolith: React.FC<{
 
     let rafId = 0;
     animRef.current.lastNow = performance.now();
-
-    const makeBox = (
-      x0: number,
-      x1: number,
-      y0: number,
-      y1: number,
-      z0: number,
-      z1: number,
-      opts: {
-        top: string;
-        left: string;
-        right: string;
-        stroke: string;
-        strokeWidth?: number;
-        alpha?: number;
-        depthBias?: number;
-      }
-    ): PolyFace[] => {
-      const alpha = opts.alpha ?? 1;
-      const bias = opts.depthBias ?? 0;
-      const sw = opts.strokeWidth ?? 1.1;
-      return [
-        {
-          verts: [
-            { x: x0, y: y0, z: z0 },
-            { x: x1, y: y0, z: z0 },
-            { x: x1, y: y0, z: z1 },
-            { x: x0, y: y0, z: z1 }
-          ],
-          fill: opts.left,
-          stroke: opts.stroke,
-          strokeWidth: sw,
-          alpha: alpha * 0.75,
-          depthBias: bias - 4
-        },
-        {
-          verts: [
-            { x: x0, y: y0, z: z0 },
-            { x: x1, y: y0, z: z0 },
-            { x: x1, y: y1, z: z0 },
-            { x: x0, y: y1, z: z0 }
-          ],
-          fill: opts.left,
-          stroke: opts.stroke,
-          strokeWidth: sw,
-          alpha: alpha * 0.9,
-          depthBias: bias - 2
-        },
-        {
-          verts: [
-            { x: x0, y: y0, z: z0 },
-            { x: x0, y: y0, z: z1 },
-            { x: x0, y: y1, z: z1 },
-            { x: x0, y: y1, z: z0 }
-          ],
-          fill: opts.right,
-          stroke: opts.stroke,
-          strokeWidth: sw,
-          alpha: alpha * 0.9,
-          depthBias: bias - 2
-        },
-        {
-          verts: [
-            { x: x1, y: y0, z: z0 },
-            { x: x1, y: y0, z: z1 },
-            { x: x1, y: y1, z: z1 },
-            { x: x1, y: y1, z: z0 }
-          ],
-          fill: opts.right,
-          stroke: opts.stroke,
-          strokeWidth: sw,
-          alpha,
-          depthBias: bias
-        },
-        {
-          verts: [
-            { x: x0, y: y0, z: z1 },
-            { x: x1, y: y0, z: z1 },
-            { x: x1, y: y1, z: z1 },
-            { x: x0, y: y1, z: z1 }
-          ],
-          fill: opts.left,
-          stroke: opts.stroke,
-          strokeWidth: sw,
-          alpha,
-          depthBias: bias
-        },
-        {
-          verts: [
-            { x: x0, y: y1, z: z0 },
-            { x: x1, y: y1, z: z0 },
-            { x: x1, y: y1, z: z1 },
-            { x: x0, y: y1, z: z1 }
-          ],
-          fill: opts.top,
-          stroke: opts.stroke,
-          strokeWidth: sw,
-          alpha,
-          depthBias: bias + 2
-        }
-      ];
-    };
-
-    const makeHollowFrame = (
-      x0: number,
-      x1: number,
-      y0: number,
-      y1: number,
-      z0: number,
-      z1: number,
-      barW: number,
-      opts: {
-        top: string;
-        left: string;
-        right: string;
-        stroke: string;
-        strokeWidth?: number;
-        alpha?: number;
-        depthBias?: number;
-      }
-    ): PolyFace[] => [
-        ...makeBox(x0, x1, y0, y0 + barW, z0, z1, opts),
-        ...makeBox(x0, x1, y1 - barW, y1, z0, z1, opts),
-        ...makeBox(x0, x1, y0 + barW, y1 - barW, z0, z0 + barW, opts),
-        ...makeBox(x0, x1, y0 + barW, y1 - barW, z1 - barW, z1, opts)
-      ];
 
     const render = (now: number) => {
       const st = animRef.current;
@@ -407,35 +493,7 @@ const IsometricOpticalMonolith: React.FC<{
         })
       );
 
-      // Painter's Algorithm Depth Sort
-      const projected = faces.map((f) => {
-        const pts = f.verts.map(project);
-        const avgDepth =
-          pts.reduce((acc, p) => acc + p.depth, 0) / pts.length + (f.depthBias ?? 0);
-        return { f, pts, avgDepth };
-      });
-
-      projected.sort((a, b) => a.avgDepth - b.avgDepth);
-
-      for (const { f, pts } of projected) {
-        ctx.save();
-        ctx.globalAlpha = f.alpha ?? 1;
-        ctx.beginPath();
-        ctx.moveTo(pts[0].sx, pts[0].sy);
-        for (let i = 1; i < pts.length; i++) {
-          ctx.lineTo(pts[i].sx, pts[i].sy);
-        }
-        ctx.closePath();
-        ctx.fillStyle = f.fill;
-        ctx.fill();
-        if (f.stroke !== 'transparent') {
-          ctx.lineWidth = f.strokeWidth ?? 1.1;
-          ctx.strokeStyle = f.stroke;
-          ctx.lineJoin = 'round';
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
+      drawProjectedFaces(ctx, faces, project);
 
       // Live X-Ray Attenuation Beam
       const src = project({ x: -118, y: 6 + floatY, z: 0 });
@@ -494,58 +552,734 @@ const IsometricOpticalMonolith: React.FC<{
   );
 };
 
-interface ThicknessChapter {
-  index: string;
-  thicknessKey: '8' | '10' | '12';
+/**
+ * 60fps Dedicated 3D Isometric Storytelling Stage for Section 02:
+ *  - sceneIndex 0: Protección radiológica (floating plate, red rays attenuating on glass, thickness/Pb callouts, scroll rotation)
+ *  - sceneIndex 1: Claridad y transparencia (vertical partition glass, X-ray room + table behind, control station in front, blue operator sightlines, scroll camera shift)
+ *  - sceneIndex 2: Integración arquitectónica (shielded wall, lead core, blinded door, adaptable standard/custom glass frame + dimensions)
+ */
+const StoryChapterIsometricStage: React.FC<{
+  sceneIndex: 0 | 1 | 2;
+  chapterProgress: number;
+}> = ({ sceneIndex, chapterProgress }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const mouseRef = useRef({ tx: 0, ty: 0, cx: 0, cy: 0 });
+  const animRef = useRef({
+    smoothProgress: chapterProgress,
+    simTime: 0,
+    lastNow: performance.now()
+  });
+
+  const propsRef = useRef({ sceneIndex, chapterProgress });
+  propsRef.current = { sceneIndex, chapterProgress };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let rafId = 0;
+    animRef.current.lastNow = performance.now();
+
+    const render = (now: number) => {
+      const st = animRef.current;
+      const dt = Math.min(0.05, (now - st.lastNow) / 1000);
+      st.lastNow = now;
+      st.simTime += dt;
+      const t = st.simTime;
+
+      const { sceneIndex: curScene, chapterProgress: targetProg } = propsRef.current;
+      st.smoothProgress += (targetProg - st.smoothProgress) * 0.09;
+      const prog = st.smoothProgress;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) {
+        rafId = requestAnimationFrame(render);
+        return;
+      }
+
+      const W = rect.width;
+      const H = rect.height;
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, W, H);
+
+      const m = mouseRef.current;
+      m.cx += (m.tx - m.cx) * 0.08;
+      m.cy += (m.ty - m.cy) * 0.08;
+
+      // Scroll-driven camera perspective per chapter
+      let yaw = Math.PI / 4;
+      let pitch = 0.5;
+      if (curScene === 0) {
+        yaw = Math.PI / 4 - 0.22 + prog * 0.44 + Math.sin(t * 0.35) * 0.03 + m.cx * 0.22;
+        pitch = 0.5 + Math.cos(t * 0.3) * 0.02 + m.cy * 0.1;
+      } else if (curScene === 1) {
+        yaw = Math.PI / 4 + 0.18 - prog * 0.38 + m.cx * 0.18;
+        pitch = 0.44 + prog * 0.14 + m.cy * 0.1;
+      } else {
+        yaw = Math.PI / 4 - 0.16 + prog * 0.34 + m.cx * 0.18;
+        pitch = 0.5 + prog * 0.06 + m.cy * 0.1;
+      }
+
+      const scale = Math.min(W, H) * 0.0029;
+      const centerX = W * 0.5;
+      const centerY = H * 0.53;
+
+      const cosY = Math.cos(yaw);
+      const sinY = Math.sin(yaw);
+      const cosP = Math.cos(pitch);
+      const sinP = Math.sin(pitch);
+
+      const project = (v: Vec3) => {
+        const rx = v.x * cosY - v.z * sinY;
+        const rz = v.x * sinY + v.z * cosY;
+        const ry = v.y * cosP - rz * sinP;
+        const depth = v.y * sinP + rz * cosP;
+        return {
+          sx: centerX + rx * scale,
+          sy: centerY - ry * scale,
+          depth
+        };
+      };
+
+      // Technical floor grid
+      const floorY = -68;
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(13, 17, 23, 0.055)';
+      for (let g = -120; g <= 120; g += 24) {
+        const p1 = project({ x: g, y: floorY, z: -120 });
+        const p2 = project({ x: g, y: floorY, z: 120 });
+        ctx.beginPath();
+        ctx.moveTo(p1.sx, p1.sy);
+        ctx.lineTo(p2.sx, p2.sy);
+        ctx.stroke();
+
+        const q1 = project({ x: -120, y: floorY, z: g });
+        const q2 = project({ x: 120, y: floorY, z: g });
+        ctx.beginPath();
+        ctx.moveTo(q1.sx, q1.sy);
+        ctx.lineTo(q2.sx, q2.sy);
+        ctx.stroke();
+      }
+
+      if (curScene === 0) {
+        // ─── SCENE 0: PROTECCIÓN RADIOLÓGICA ──────────────────────────────
+        const floatY = Math.sin(t * 1.35) * 3.5;
+        const faces: PolyFace[] = [];
+
+        // Perimeter structural gasket frame
+        faces.push(
+          ...makeHollowFrame(-12, 12, -41 + floatY, 53 + floatY, -65, 65, 4.5, {
+            top: '#334155',
+            left: '#1E293B',
+            right: '#0F172A',
+            stroke: '#0D1117',
+            depthBias: -2
+          })
+        );
+
+        // Floating lead-glass crystal plate
+        faces.push(
+          ...makeBox(-9.5, 9.5, -38 + floatY, 50 + floatY, -61, 61, {
+            top: 'rgba(96, 165, 250, 0.72)',
+            left: 'rgba(37, 99, 235, 0.44)',
+            right: 'rgba(0, 82, 255, 0.58)',
+            stroke: '#1D4ED8',
+            strokeWidth: 1.4,
+            alpha: 0.9,
+            depthBias: 4
+          })
+        );
+
+        // Internal PbO atomic lattice planes
+        for (const offset of [-3, 3]) {
+          faces.push({
+            verts: [
+              { x: offset, y: -33 + floatY, z: -56 },
+              { x: offset, y: 45 + floatY, z: -56 },
+              { x: offset, y: 45 + floatY, z: 56 },
+              { x: offset, y: -33 + floatY, z: 56 }
+            ],
+            fill: 'rgba(245, 158, 11, 0.20)',
+            stroke: 'rgba(217, 119, 6, 0.45)',
+            alpha: 0.85,
+            depthBias: 6
+          });
+        }
+
+        // Specular reflection sweep
+        const specZ = ((t * 36) % 98) - 49;
+        faces.push({
+          verts: [
+            { x: 9.8, y: -33 + floatY, z: specZ - 9 },
+            { x: 9.8, y: 45 + floatY, z: specZ + 4 },
+            { x: 9.8, y: 45 + floatY, z: specZ + 14 },
+            { x: 9.8, y: -33 + floatY, z: specZ }
+          ],
+          fill: 'rgba(255, 255, 255, 0.68)',
+          stroke: 'transparent',
+          alpha: 0.85,
+          depthBias: 10
+        });
+
+        drawProjectedFaces(ctx, faces, project);
+
+        // Red incident radiation rays & photon particles attenuating across glass
+        const rays: Array<{ z: number; y: number; phase: number }> = [
+          { z: -38, y: 20, phase: 0.0 },
+          { z: -18, y: 2, phase: 0.25 },
+          { z: 0, y: 14, phase: 0.5 },
+          { z: 19, y: -4, phase: 0.72 },
+          { z: 38, y: 10, phase: 0.15 }
+        ];
+
+        for (const ray of rays) {
+          const yPos = ray.y + floatY;
+          const pSrc = project({ x: -126, y: yPos, z: ray.z });
+          const pEnter = project({ x: -10, y: yPos, z: ray.z });
+          const pExit = project({ x: 10, y: yPos, z: ray.z });
+          const pOut = project({ x: 118, y: yPos, z: ray.z });
+
+          // Strong incident red ray
+          ctx.save();
+          ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+          ctx.lineWidth = 1.9;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pSrc.sx, pSrc.sy);
+          ctx.lineTo(pEnter.sx, pEnter.sy);
+          ctx.stroke();
+
+          // Attenuating amber segment inside crystal
+          ctx.setLineDash([]);
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(pEnter.sx, pEnter.sy);
+          ctx.lineTo(pExit.sx, pExit.sy);
+          ctx.stroke();
+
+          // Faint attenuated line past the glass
+          ctx.strokeStyle = 'rgba(0, 82, 255, 0.16)';
+          ctx.lineWidth = 0.9;
+          ctx.setLineDash([2, 6]);
+          ctx.beginPath();
+          ctx.moveTo(pExit.sx, pExit.sy);
+          ctx.lineTo(pOut.sx, pOut.sy);
+          ctx.stroke();
+
+          // Moving red photon particle hitting glass surface
+          const pProg = (t * 0.95 + ray.phase) % 1;
+          const ptX = pSrc.sx + (pEnter.sx - pSrc.sx) * pProg;
+          const ptY = pSrc.sy + (pEnter.sy - pSrc.sy) * pProg;
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#EF4444';
+          ctx.beginPath();
+          ctx.arc(ptX, ptY, 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Subtle impact absorption glow when near glass entry
+          if (pProg > 0.84) {
+            const glowAlpha = (1 - (pProg - 0.84) / 0.16) * 0.55;
+            ctx.strokeStyle = `rgba(239, 68, 68, ${glowAlpha.toFixed(2)})`;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(pEnter.sx, pEnter.sy, 6.5, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Technical indicator callouts
+        const topAnchor = project({ x: 0, y: 53 + floatY, z: -28 });
+        drawCalloutPill(
+          ctx,
+          W,
+          H,
+          topAnchor.sx,
+          topAnchor.sy,
+          topAnchor.sx + 28,
+          Math.max(28, topAnchor.sy - 30),
+          'ESPESOR: 8 · 10 · 12 MM',
+          '#0052FF'
+        );
+
+        const bottomAnchor = project({ x: 10, y: -36 + floatY, z: 46 });
+        drawCalloutPill(
+          ctx,
+          W,
+          H,
+          bottomAnchor.sx,
+          bottomAnchor.sy,
+          bottomAnchor.sx + 22,
+          Math.min(H - 28, bottomAnchor.sy + 32),
+          '1.7 – 2.9 MM PB · ATENUACIÓN RX',
+          '#EF4444'
+        );
+      } else if (curScene === 1) {
+        // ─── SCENE 1: CLARIDAD Y TRANSPARENCIA ────────────────────────────
+        const faces: PolyFace[] = [];
+
+        // 1. Rear X-Ray Room (x < 0, depthBias -28)
+        // Patient X-Ray Table (Camilla)
+        faces.push(
+          ...makeBox(-72, -52, -68, -36, -14, 14, {
+            top: '#CBD5E1',
+            left: '#94A3B8',
+            right: '#64748B',
+            stroke: '#475569',
+            depthBias: -30
+          }),
+          ...makeBox(-82, -40, -36, -30, -48, 48, {
+            top: '#FFFFFF',
+            left: '#E2E8F0',
+            right: '#CBD5E1',
+            stroke: '#475569',
+            depthBias: -28
+          }),
+          ...makeBox(-80, -42, -30, -25, -44, 44, {
+            top: '#93C5FD',
+            left: '#3B82F6',
+            right: '#2563EB',
+            stroke: '#1D4ED8',
+            depthBias: -26
+          })
+        );
+
+        // X-Ray Vertical Mast, Overhead Arm & Tube Head
+        faces.push(
+          ...makeBox(-96, -86, -68, 54, -8, 8, {
+            top: '#475569',
+            left: '#334155',
+            right: '#1E293B',
+            stroke: '#0D1117',
+            depthBias: -30
+          }),
+          ...makeBox(-96, -58, 46, 54, -6, 6, {
+            top: '#F8FAFC',
+            left: '#E2E8F0',
+            right: '#CBD5E1',
+            stroke: '#334155',
+            depthBias: -26
+          }),
+          ...makeBox(-69, -51, 24, 46, -12, 12, {
+            top: '#FFFFFF',
+            left: '#DBEAFE',
+            right: '#93C5FD',
+            stroke: '#0052FF',
+            depthBias: -24
+          })
+        );
+
+        // 2. Center Vertical Partition & High-Clarity Lead Glass (x = 0)
+        faces.push(
+          ...makeBox(-6, 6, -68, -20, -92, 92, {
+            top: '#E2E8F0',
+            left: '#F1F5F9',
+            right: '#CBD5E1',
+            stroke: '#64748B',
+            depthBias: 0
+          }),
+          ...makeHollowFrame(-6, 6, -20, 52, -62, 62, 5, {
+            top: '#FFFFFF',
+            left: '#CBD5E1',
+            right: '#94A3B8',
+            stroke: '#0D1117',
+            depthBias: 2
+          }),
+          ...makeBox(-3.5, 3.5, -15, 47, -57, 57, {
+            top: 'rgba(147, 197, 253, 0.42)',
+            left: 'rgba(96, 165, 250, 0.25)',
+            right: 'rgba(59, 130, 246, 0.34)',
+            stroke: '#0052FF',
+            strokeWidth: 1.3,
+            alpha: 0.48,
+            depthBias: 4
+          })
+        );
+
+        // 3. Front Operator Control Station (x > 0, depthBias +24)
+        faces.push(
+          ...makeBox(48, 76, -68, -28, -42, 42, {
+            top: '#334155',
+            left: '#1E293B',
+            right: '#0F172A',
+            stroke: '#0D1117',
+            depthBias: 22
+          }),
+          ...makeBox(45, 79, -28, -23, -45, 45, {
+            top: '#FFFFFF',
+            left: '#E2E8F0',
+            right: '#CBD5E1',
+            stroke: '#0D1117',
+            depthBias: 24
+          }),
+          // Left & Right Dual Control Monitors
+          ...makeBox(54, 59, -23, -4, -29, -5, {
+            top: '#0D1117',
+            left: '#1E293B',
+            right: '#0052FF',
+            stroke: '#0D1117',
+            depthBias: 28
+          }),
+          ...makeBox(54, 59, -23, -4, 5, 29, {
+            top: '#0D1117',
+            left: '#1E293B',
+            right: '#0052FF',
+            stroke: '#0D1117',
+            depthBias: 28
+          })
+        );
+
+        drawProjectedFaces(ctx, faces, project);
+
+        // Operator blue field-of-vision lines passing transparently through the vertical glass
+        const origin3D = { x: 54, y: 8, z: 0 };
+        const pEye = project(origin3D);
+        const targets = [
+          { x: -60, y: -23, z: -38 },
+          { x: -60, y: 12, z: -24 },
+          { x: -60, y: 12, z: 24 },
+          { x: -60, y: -23, z: 38 }
+        ];
+
+        ctx.save();
+        // Translucent field-of-vision frustum polygon
+        const pTopLeft = project(targets[1]);
+        const pTopRight = project(targets[2]);
+        const pBotRight = project(targets[3]);
+        const pBotLeft = project(targets[0]);
+        ctx.fillStyle = 'rgba(0, 82, 255, 0.08)';
+        ctx.beginPath();
+        ctx.moveTo(pEye.sx, pEye.sy);
+        ctx.lineTo(pTopLeft.sx, pTopLeft.sy);
+        ctx.lineTo(pTopRight.sx, pTopRight.sy);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(pEye.sx, pEye.sy);
+        ctx.lineTo(pBotLeft.sx, pBotLeft.sy);
+        ctx.lineTo(pBotRight.sx, pBotRight.sy);
+        ctx.closePath();
+        ctx.fill();
+
+        // Animated blue sightlines
+        targets.forEach((tgt, idx) => {
+          const pTgt = project(tgt);
+          ctx.strokeStyle = 'rgba(0, 82, 255, 0.72)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pEye.sx, pEye.sy);
+          ctx.lineTo(pTgt.sx, pTgt.sy);
+          ctx.stroke();
+
+          const pulse = (t * 0.8 + idx * 0.22) % 1;
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#0052FF';
+          ctx.beginPath();
+          ctx.arc(
+            pEye.sx + (pTgt.sx - pEye.sx) * pulse,
+            pEye.sy + (pTgt.sy - pEye.sy) * pulse,
+            2.6,
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+        });
+        ctx.restore();
+
+        const visionAnchor = project({ x: 0, y: 52, z: -24 });
+        drawCalloutPill(
+          ctx,
+          W,
+          H,
+          visionAnchor.sx,
+          visionAnchor.sy,
+          visionAnchor.sx - 18,
+          Math.max(28, visionAnchor.sy - 26),
+          'CAMPO DE VISIÓN ÓPTICO · >85% LUZ',
+          '#0052FF'
+        );
+      } else {
+        // ─── SCENE 2: INTEGRACIÓN ARQUITECTÓNICA ──────────────────────────
+        const winZ = 36 + Math.sin(t * 0.9 + prog * 2.2) * 13; // Adaptive width 23..49
+        const faces: PolyFace[] = [];
+
+        // Left shielded wall flanking window
+        faces.push(
+          ...makeBox(-9, 9, -68, 60, -104, -winZ - 6, {
+            top: '#E2E8F0',
+            left: '#F8FAFC',
+            right: '#CBD5E1',
+            stroke: '#475569',
+            depthBias: -6
+          }),
+          // Lower sill under window
+          ...makeBox(-9, 9, -68, -18, -winZ - 6, winZ + 6, {
+            top: '#E2E8F0',
+            left: '#F8FAFC',
+            right: '#CBD5E1',
+            stroke: '#475569',
+            depthBias: -2
+          }),
+          // Upper lintel header above window
+          ...makeBox(-9, 9, 44, 60, -winZ - 6, winZ + 6, {
+            top: '#E2E8F0',
+            left: '#F8FAFC',
+            right: '#CBD5E1',
+            stroke: '#475569',
+            depthBias: 4
+          }),
+          // Wall pillar between window and door
+          ...makeBox(-9, 9, -68, 60, winZ + 6, 62, {
+            top: '#E2E8F0',
+            left: '#F8FAFC',
+            right: '#CBD5E1',
+            stroke: '#475569',
+            depthBias: 6
+          }),
+          // Visible internal Lead Sheet Core (Lámina Pb) along top header cut
+          ...makeBox(-1.5, 1.5, 59.5, 61, -103, 102, {
+            top: '#0052FF',
+            left: '#0052FF',
+            right: '#0052FF',
+            stroke: '#0052FF',
+            alpha: 0.75,
+            depthBias: 8
+          })
+        );
+
+        // Right-side wall header & adjacent Shielded Hospital Door
+        faces.push(
+          ...makeBox(-9, 9, 48, 60, 62, 104, {
+            top: '#E2E8F0',
+            left: '#F8FAFC',
+            right: '#CBD5E1',
+            stroke: '#475569',
+            depthBias: 10
+          }),
+          ...makeBox(-5.5, 5.5, -68, 48, 64, 98, {
+            top: '#334155',
+            left: '#1E293B',
+            right: '#0F172A',
+            stroke: '#0D1117',
+            depthBias: 12
+          }),
+          // Door small vision lite
+          ...makeBox(-6, 6, 8, 28, 75, 87, {
+            top: 'rgba(147, 197, 253, 0.7)',
+            left: 'rgba(96, 165, 250, 0.5)',
+            right: 'rgba(59, 130, 246, 0.65)',
+            stroke: '#0052FF',
+            alpha: 0.9,
+            depthBias: 14
+          })
+        );
+
+        // Telescopic Inox 304 Frame + Custom Lead-Glass Pane
+        faces.push(
+          ...makeHollowFrame(-7, 7, -18, 44, -winZ - 5, winZ + 5, 5, {
+            top: '#FFFFFF',
+            left: '#E2E8F0',
+            right: '#CBD5E1',
+            stroke: '#0D1117',
+            depthBias: 10
+          }),
+          ...makeBox(-3.5, 3.5, -13, 39, -winZ, winZ, {
+            top: 'rgba(96, 165, 250, 0.66)',
+            left: 'rgba(37, 99, 235, 0.42)',
+            right: 'rgba(0, 82, 255, 0.56)',
+            stroke: '#0052FF',
+            strokeWidth: 1.4,
+            alpha: 0.78,
+            depthBias: 12
+          })
+        );
+
+        drawProjectedFaces(ctx, faces, project);
+
+        // Architectural dimension ticks along width & height
+        const dLeft = project({ x: 16, y: -26, z: -winZ });
+        const dRight = project({ x: 16, y: -26, z: winZ });
+        const dBot = project({ x: 16, y: -18, z: -winZ - 8 });
+        const dTop = project({ x: 16, y: 44, z: -winZ - 8 });
+
+        ctx.save();
+        ctx.strokeStyle = '#0052FF';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(dLeft.sx, dLeft.sy);
+        ctx.lineTo(dRight.sx, dRight.sy);
+        ctx.moveTo(dBot.sx, dBot.sy);
+        ctx.lineTo(dTop.sx, dTop.sy);
+        ctx.stroke();
+
+        for (const pt of [dLeft, dRight, dBot, dTop]) {
+          ctx.fillStyle = '#0052FF';
+          ctx.beginPath();
+          ctx.arc(pt.sx, pt.sy, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        const winAnchor = project({ x: 6, y: 46, z: -winZ * 0.4 });
+        drawCalloutPill(
+          ctx,
+          W,
+          H,
+          winAnchor.sx,
+          winAnchor.sy,
+          winAnchor.sx - 24,
+          Math.max(28, winAnchor.sy - 26),
+          'FORMATOS ESTÁNDAR Y A MEDIDA',
+          '#0052FF'
+        );
+
+        const wallAnchor = project({ x: 8, y: 58, z: 44 });
+        drawCalloutPill(
+          ctx,
+          W,
+          H,
+          wallAnchor.sx,
+          wallAnchor.sy,
+          wallAnchor.sx + 26,
+          Math.max(30, wallAnchor.sy - 22),
+          'HOSPITALES · CLÍNICAS · TODO MÉXICO',
+          '#0D1117'
+        );
+      }
+
+      ctx.restore();
+      rafId = requestAnimationFrame(render);
+    };
+
+    rafId = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(rafId);
+  }, []);
+
+  return (
+    <div
+      onPointerMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        mouseRef.current.tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        mouseRef.current.ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      }}
+      onPointerLeave={() => {
+        mouseRef.current.tx = 0;
+        mouseRef.current.ty = 0;
+      }}
+      className="relative w-full h-full select-none"
+    >
+      <canvas ref={canvasRef} className="w-full h-full block" />
+    </div>
+  );
+};
+
+interface StoryAttributeChapter {
+  index: '01' | '02' | '03';
+  sceneIndex: 0 | 1 | 2;
   eyebrow: string;
   titleLight: string;
   titleBold: string;
-  pbMetric: string;
-  densityMetric: string;
-  thicknessLabel: string;
   summary: string;
-  preset: HeroPreset;
+  bullets: string[];
+  metric1Label: string;
+  metric1Value: string;
+  metric2Label: string;
+  metric2Value: string;
+  ctaLabel: string;
+  ctaType: 'scroll-catalog' | 'custom-configurator';
+  stageTag: string;
+  stageHeadline: string;
+  stageFooterLeft: string;
+  stageFooterRight: string;
 }
 
-const ORIGIN_CHAPTERS: ThicknessChapter[] = [
+const STORY_CHAPTERS: StoryAttributeChapter[] = [
   {
     index: '01',
-    thicknessKey: '8',
-    eyebrow: 'ODONTOLOGÍA, MASTOGRAFÍA & RAYOS X · 8 MM',
-    titleLight: 'Espesor Ligero',
-    titleBold: 'Serie 8 mm.',
-    pbMetric: '1.7 – 1.92 mm Pb',
-    densityMetric: '4.2 g/cm³',
-    thicknessLabel: 'Desde 8"×10" hasta 36"×36"',
+    sceneIndex: 0,
+    eyebrow: 'BLINDAJE RADIOLÓGICO · RAYOS X',
+    titleLight: 'PROTECCIÓN QUE',
+    titleBold: 'VA MÁS ALLÁ DEL VIDRIO.',
     summary:
-      'Ideal para gabinetes dentales, mastografía y veterinarias: alta transmisión lumínica con blindaje certificado NOM-229.',
-    preset: HERO_PRESETS[0]
+      'Diseñado para contribuir a la atenuación de los rayos X, proporcionando una barrera de protección radiológica sin sacrificar la visibilidad del entorno clínico.',
+    bullets: [
+      'Atenuación de radiación ionizante.',
+      'Diferentes equivalencias de plomo.',
+      'Aplicaciones médicas e industriales.',
+      'Protección para áreas de diagnóstico por imagen.'
+    ],
+    metric1Label: 'PROTECCIÓN',
+    metric1Value: 'Rayos X',
+    metric2Label: 'TECNOLOGÍA',
+    metric2Value: 'Vidrio Pb',
+    ctaLabel: 'CONOCE NUESTROS VIDRIOS EMPLOMADOS',
+    ctaType: 'scroll-catalog',
+    stageTag: '01 / 03 · PROTECCIÓN RADIOLÓGICA',
+    stageHeadline: 'Atenuación de Rayos X',
+    stageFooterLeft: 'Espesores 8 · 10 · 12 mm',
+    stageFooterRight: 'Equivalencia 1.7 – 2.9 mm Pb'
   },
   {
     index: '02',
-    thicknessKey: '10',
-    eyebrow: 'RAYOS X CONVENCIONAL & TELEMANDO · 10 MM',
-    titleLight: 'Equilibrio Clínico',
-    titleBold: 'Serie 10 mm.',
-    pbMetric: '2.0 – 2.40 mm Pb',
-    densityMetric: '4.35 g/cm³',
-    thicknessLabel: 'Desde 12"×12" hasta 42"×60"',
+    sceneIndex: 1,
+    eyebrow: 'INGENIERÍA ÓPTICA · VISIBILIDAD CLÍNICA',
+    titleLight: 'MÁXIMA VISIBILIDAD.',
+    titleBold: 'PROTECCIÓN SIN COMPROMISOS.',
     summary:
-      'El estándar hospitalario versátil para consolas de Rayos X convencional, fluoroscopía y salas de diagnóstico general.',
-    preset: HERO_PRESETS[1]
+      'Vidrios emplomados que combinan transparencia óptica y protección radiológica, facilitando la observación de pacientes y procedimientos desde áreas protegidas.',
+    bullets: [
+      'Transparencia para observación clínica.',
+      'Comunicación visual con el paciente.',
+      'Integración en cabinas de control.',
+      'Equilibrio entre visibilidad y blindaje.'
+    ],
+    metric1Label: 'VISIBILIDAD',
+    metric1Value: 'Óptica clínica',
+    metric2Label: 'COMPOSICIÓN',
+    metric2Value: 'Vidrio con Pb',
+    ctaLabel: 'EXPLORA NUESTROS FORMATOS',
+    ctaType: 'scroll-catalog',
+    stageTag: '02 / 03 · CLARIDAD Y TRANSPARENCIA',
+    stageHeadline: 'Visibilidad Óptica Clínica',
+    stageFooterLeft: 'Campo de Visión Directo',
+    stageFooterRight: 'Cabinas de Control y Diagnóstico'
   },
   {
     index: '03',
-    thicknessKey: '12',
-    eyebrow: 'TOMOGRAFÍA MULTICORTE & HEMODINAMIA · 12 MM',
-    titleLight: 'Máxima Atenuación',
-    titleBold: 'Serie 12 mm.',
-    pbMetric: '2.5 – 2.90 mm Pb',
-    densityMetric: '4.4 g/cm³',
-    thicknessLabel: 'Formatos 36"×36", 36"×48" y 36"×72"',
+    sceneIndex: 2,
+    eyebrow: 'SOLUCIONES A MEDIDA · INTEGRACIÓN ESTRUCTURAL',
+    titleLight: 'DISEÑADO PARA',
+    titleBold: 'CADA PROYECTO.',
     summary:
-      'Máxima protección radiológica de hasta 2.90 mm Pb para salas de alto flujo, tomografía axial (CT) e intervencionismo.',
-    preset: HERO_PRESETS[2]
+      'Soluciones en vidrio emplomado para proyectos hospitalarios, clínicas, consultorios y centros de diagnóstico, con diferentes formatos y opciones de medidas personalizadas.',
+    bullets: [
+      'Formatos estándar y medidas personalizadas.',
+      'Integración en muros blindados y cabinas de control.',
+      'Para hospitales, clínicas, consultorios y centros de diagnóstico.',
+      'Envíos protegidos en caja de madera a todo México.'
+    ],
+    metric1Label: 'FORMATOS',
+    metric1Value: 'A medida',
+    metric2Label: 'COBERTURA',
+    metric2Value: 'Todo México',
+    ctaLabel: 'COTIZA TU VIDRIO EMPLOMADO',
+    ctaType: 'custom-configurator',
+    stageTag: '03 / 03 · INTEGRACIÓN ARQUITECTÓNICA',
+    stageHeadline: 'Soluciones Estándar y a Medida',
+    stageFooterLeft: 'Hospitales · Clínicas · Consultorios',
+    stageFooterRight: 'Cobertura en Todo México'
   }
 ];
 
@@ -578,6 +1312,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
   const { products, currency, formatPrice } = useCatalog();
   const [heroPreset, setHeroPreset] = useState<HeroPreset>(HERO_PRESETS[1]);
   const [activeChapterIdx, setActiveChapterIdx] = useState<number>(0);
+  const [chapterProgress, setChapterProgress] = useState<number>(0.35);
   const chapterRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const [thicknessFilter, setThicknessFilter] = useState<'all' | '8' | '10' | '12'>('all');
@@ -616,12 +1351,13 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
     }
   }, [filteredGlassProducts, selectedGlass]);
 
-  // Sticky scroll observer for Section 02 chapters
+  // Sticky scroll observer for Section 02 chapters + continuous scroll progress
   useEffect(() => {
     const handleScroll = () => {
       const viewportCenter = window.innerHeight * 0.48;
       let closestIdx = 0;
       let minDistance = Infinity;
+      let closestProg = 0.5;
 
       chapterRefs.current.forEach((el, idx) => {
         if (!el) return;
@@ -631,10 +1367,13 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
         if (dist < minDistance) {
           minDistance = dist;
           closestIdx = idx;
+          const rawProg = (viewportCenter - rect.top) / Math.max(rect.height, 1);
+          closestProg = Math.max(0, Math.min(1, rawProg));
         }
       });
 
       setActiveChapterIdx(closestIdx);
+      setChapterProgress(closestProg);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -676,7 +1415,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
   };
 
   const selectedDims = useMemo(() => parseDimensionsCm(selectedGlass.name), [selectedGlass.name]);
-  const activeChapter = ORIGIN_CHAPTERS[activeChapterIdx] || ORIGIN_CHAPTERS[0];
+  const activeChapter = STORY_CHAPTERS[activeChapterIdx] || STORY_CHAPTERS[0];
 
   return (
     <div className="min-h-screen bg-[#F7F7F4] text-[#0D1117]">
@@ -828,7 +1567,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
       </section>
 
       {/* =====================================================================
-          SECTION 02: STICKY-SCROLL STORYTELLING — «3 ORÍGENES. 3 GRADOS ÓPTICOS.»
+          SECTION 02: STICKY-SCROLL STORYTELLING — 3 ATRIBUTOS & ESCENAS ISOMÉTRICAS
       ===================================================================== */}
       <section className="py-24 lg:py-32 border-b border-[#0D1117]/[0.08]">
         <div className="max-w-[1380px] mx-auto px-6 sm:px-10">
@@ -836,23 +1575,23 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
           <div className="pb-16 border-b border-[#0D1117]/[0.08] flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div>
               <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#0D1117]/40 block mb-3">
-                02 — ARQUITECTURA DE MATERIALES
+                02 — ATRIBUTOS TÉCNICOS Y COMERCIALES
               </span>
               <h2
                 style={{ fontFamily: "'Outfit', sans-serif" }}
                 className="text-4xl sm:text-6xl leading-[0.94] tracking-[-0.03em] uppercase text-[#0D1117]"
               >
                 <span className="font-extralight block text-[#0D1117]/55">
-                  Tres Grosores.
+                  Protección, Óptica
                 </span>
                 <span className="font-extrabold block mt-1">
-                  Grado Quirúrgico.
+                  e Integración.
                 </span>
               </h2>
             </div>
 
             <p className="text-sm text-[#0D1117]/55 max-w-sm font-light">
-              Desliza para comparar la densidad atómica y equivalencia en plomo entre nuestros tres espesores certificados (8 mm, 10 mm y 12 mm).
+              Recorre los tres pilares de ingeniería de nuestros vidrios emplomados mientras avanzas por la página.
             </p>
           </div>
 
@@ -860,7 +1599,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start pt-12">
             {/* Left Scrolling Chapters */}
             <div className="lg:col-span-5 space-y-28 lg:py-16">
-              {ORIGIN_CHAPTERS.map((chap, idx) => {
+              {STORY_CHAPTERS.map((chap, idx) => {
                 const isActive = idx === activeChapterIdx;
                 return (
                   <div
@@ -868,8 +1607,9 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                     ref={(el) => {
                       chapterRefs.current[idx] = el;
                     }}
-                    className={`transition-opacity duration-500 space-y-6 ${isActive ? 'opacity-100' : 'opacity-30'
-                      }`}
+                    className={`transition-all duration-700 space-y-6 ${
+                      isActive ? 'opacity-100 translate-y-0' : 'opacity-25'
+                    }`}
                   >
                     <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-[#0052FF]">
                       <span>{chap.index} / 03</span>
@@ -893,48 +1633,72 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                       {chap.summary}
                     </p>
 
+                    {/* Technical Attribute Bullets */}
+                    <ul className="space-y-2.5 pt-1 max-w-md">
+                      {chap.bullets.map((bullet) => (
+                        <li
+                          key={bullet}
+                          className="flex items-start gap-2.5 text-xs sm:text-sm text-[#0D1117]/75 font-light"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF] mt-1.5 shrink-0" />
+                          <span>{bullet}</span>
+                        </li>
+                      ))}
+                    </ul>
+
                     {/* Minimalist 2-Metric Hairline Row */}
                     <div className="grid grid-cols-2 gap-6 pt-4 border-t border-[#0D1117]/[0.08]">
                       <div>
                         <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 block">
-                          Equivalencia Pb
+                          {chap.metric1Label}
                         </span>
                         <span
                           style={{ fontFamily: "'Outfit', sans-serif" }}
                           className="text-2xl font-extrabold text-[#0D1117] mt-0.5 block"
                         >
-                          {chap.pbMetric}
+                          {chap.metric1Value}
                         </span>
                       </div>
                       <div>
                         <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 block">
-                          Densidad Óptica
+                          {chap.metric2Label}
                         </span>
                         <span
                           style={{ fontFamily: "'Outfit', sans-serif" }}
                           className="text-2xl font-extrabold text-[#0052FF] mt-0.5 block"
                         >
-                          {chap.densityMetric}
+                          {chap.metric2Value}
                         </span>
                       </div>
                     </div>
 
                     <div className="pt-2">
-                      <a
-                        href="#comparador-escala"
-                        onClick={() => setThicknessFilter(chap.thicknessKey)}
-                        className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] text-[#0D1117] hover:text-[#0052FF] transition-colors"
-                      >
-                        <span>Ver medidas de {chap.thicknessKey} mm</span>
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </a>
+                      {chap.ctaType === 'scroll-catalog' ? (
+                        <a
+                          href="#comparador-escala"
+                          onClick={() => setThicknessFilter('all')}
+                          className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] text-[#0D1117] hover:text-[#0052FF] transition-colors"
+                        >
+                          <span>{chap.ctaLabel}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onNavigate('vidrio-personalizado')}
+                          className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] text-[#0D1117] hover:text-[#0052FF] transition-colors"
+                        >
+                          <span>{chap.ctaLabel}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
               })}
             </div>
 
-            {/* Right Sticky Visual Stage */}
+            {/* Right Sticky Visual Stage with Crossfade Dissolve */}
             <div className="lg:col-span-7 lg:sticky lg:top-24">
               <div className="relative aspect-[4/3.4] rounded-[32px] bg-white overflow-hidden p-8 flex flex-col justify-between">
                 {/* Single-line Sculptural Background SVG that morphs per chapter */}
@@ -964,42 +1728,81 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
 
                 {/* Top Bar inside Sticky Canvas */}
                 <div className="relative z-20 flex items-center justify-between">
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40 block">
-                      CAPÍTULO {activeChapter.index} · ESPESOR {activeChapter.thicknessKey} MM
-                    </span>
-                    <span
-                      style={{ fontFamily: "'Outfit', sans-serif" }}
-                      className="text-xl font-extrabold text-[#0D1117]"
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={`head-${activeChapter.index}`}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                     >
-                      {activeChapter.pbMetric}
-                    </span>
-                  </div>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40 block">
+                        {activeChapter.stageTag}
+                      </span>
+                      <span
+                        style={{ fontFamily: "'Outfit', sans-serif" }}
+                        className="text-xl font-extrabold text-[#0D1117]"
+                      >
+                        {activeChapter.stageHeadline}
+                      </span>
+                    </motion.div>
+                  </AnimatePresence>
 
                   <div className="flex items-center gap-1.5">
-                    {ORIGIN_CHAPTERS.map((c, i) => (
-                      <span
+                    {STORY_CHAPTERS.map((c, i) => (
+                      <button
                         key={c.index}
-                        className={`h-1.5 rounded-full transition-all duration-500 ${i === activeChapterIdx ? 'w-8 bg-[#0052FF]' : 'w-2 bg-[#0D1117]/15'
-                          }`}
+                        type="button"
+                        aria-label={`Ir al capítulo ${c.index}`}
+                        onClick={() =>
+                          chapterRefs.current[i]?.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'center'
+                          })
+                        }
+                        className={`h-1.5 rounded-full transition-all duration-500 ${
+                          i === activeChapterIdx
+                            ? 'w-8 bg-[#0052FF]'
+                            : 'w-2 bg-[#0D1117]/15 hover:bg-[#0D1117]/35'
+                        }`}
                       />
                     ))}
                   </div>
                 </div>
 
-                {/* Center 3D Isometric Canvas Morphing by Chapter */}
-                <div className="relative z-10 flex-1 my-2">
-                  <IsometricOpticalMonolith
-                    preset={activeChapter.preset}
-                    chapterIndex={activeChapterIdx}
-                  />
+                {/* Center 3D Isometric Canvas with Smooth Desvanecido Crossfade */}
+                <div className="relative z-10 flex-1 my-2 min-h-[260px]">
+                  <AnimatePresence initial={false}>
+                    <motion.div
+                      key={activeChapter.index}
+                      initial={{ opacity: 0, scale: 0.97, filter: 'blur(6px)' }}
+                      animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                      exit={{ opacity: 0, scale: 1.02, filter: 'blur(6px)' }}
+                      transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+                      className="absolute inset-0"
+                    >
+                      <StoryChapterIsometricStage
+                        sceneIndex={activeChapter.sceneIndex}
+                        chapterProgress={chapterProgress}
+                      />
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
 
                 {/* Bottom Bar inside Sticky Canvas */}
-                <div className="relative z-20 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/45 pt-3 border-t border-[#0D1117]/[0.06]">
-                  <span>{activeChapter.thicknessLabel}</span>
-                  <span>Densidad {activeChapter.densityMetric}</span>
-                </div>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={`foot-${activeChapter.index}`}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.3 }}
+                    className="relative z-20 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/45 pt-3 border-t border-[#0D1117]/[0.06]"
+                  >
+                    <span>{activeChapter.stageFooterLeft}</span>
+                    <span>{activeChapter.stageFooterRight}</span>
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </div>
           </div>
