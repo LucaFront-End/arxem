@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
+  ArrowRight,
   ArrowUpRight,
   Check,
   ShieldCheck,
+  SlidersHorizontal,
   Truck,
   FileCheck
 } from 'lucide-react';
@@ -18,7 +20,7 @@ interface CustomShieldingLandingProps {
 
 interface LeadSheetOption {
   id: string;
-  thicknessMm: 1 | 1.5 | 2;
+  thicknessMm: number;
   dimensionsLabel: string;
   widthM: number;
   heightM: number;
@@ -29,8 +31,36 @@ interface LeadSheetOption {
   recommendedUse: string;
 }
 
-// Exact prices & SKUs from ARXEM catalog
+type SelectionMode = '0.5' | '1' | '1.5' | '2' | 'custom';
+
+const CALC_LEAD_STORAGE_KEY = 'arxem_calc_lead_v1';
+
+// Exact prices & SKUs from ARXEM catalog (+ 0.5 mm Pb roll/sheet options)
 const LEAD_SHEET_OPTIONS: LeadSheetOption[] = [
+  {
+    id: 'LPE05-12',
+    thicknessMm: 0.5,
+    dimensionsLabel: '1.00 × 2.00 m · 0.5 mm Pb',
+    widthM: 1.0,
+    heightM: 2.0,
+    areaM2: 2.0,
+    weightKg: 12.0,
+    priceMXN: 1580.0,
+    sku: 'LPE05-12',
+    recommendedUse: 'Consultorio Dental Periapical y Mamografía Ligera'
+  },
+  {
+    id: 'LPE05-1210',
+    thicknessMm: 0.5,
+    dimensionsLabel: '1.00 × 2.10 m · 0.5 mm Pb (Altura COFEPRIS)',
+    widthM: 1.0,
+    heightM: 2.1,
+    areaM2: 2.1,
+    weightKg: 12.6,
+    priceMXN: 1659.0,
+    sku: 'LPE05-1210',
+    recommendedUse: 'Gabinetes Odontológicos y Muros Secundarios'
+  },
   {
     id: 'LPE12',
     thicknessMm: 1,
@@ -150,7 +180,7 @@ const IsometricShieldingVisualizer: React.FC<{
   wallPerimeterM: number;
   shieldHeightM: number;
   doorsCount: number;
-  thicknessMm: 1 | 1.5 | 2;
+  thicknessMm: number;
   sheetsRequired: number;
   includeOverlap: boolean;
   viewMode: StageMode;
@@ -368,7 +398,7 @@ const IsometricShieldingVisualizer: React.FC<{
         // Smoothly interpolate room span & barrier height
         const targetPerim = Math.max(0.68, Math.min(1.22, 0.72 + (perim / 45) * 0.48));
         const targetHeight = Math.max(0.68, Math.min(1.32, sHeight / 2.2));
-        const targetThick = thick * 0.75;
+        const targetThick = Math.max(0.45, Math.min(2.4, thick * 0.75));
 
         let targetExplode = 0;
         if (vMode === 'exploded') targetExplode = 1;
@@ -735,22 +765,60 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
   onSelectProduct,
   onAddToCart
 }) => {
-  const { products, currency, formatPrice } = useCatalog();
+  const { products, currency, formatPrice, getLeadPricePerM2Mxn } = useCatalog();
+
+  // 2-Step Lead-First State
+  const [calcStep, setCalcStep] = useState<1 | 2>(1);
+  const [leadSubmitted, setLeadSubmitted] = useState<boolean>(false);
+
+  // Room & Barrier Dimensions
   const [wallPerimeterM, setWallPerimeterM] = useState<number>(14);
   const [shieldHeightM, setShieldHeightM] = useState<number>(2.1); // Standard 2.10m NOM-229
   const [doorsCount, setDoorsCount] = useState<number>(1);
-  const [selectedThickness, setSelectedThickness] = useState<1 | 1.5 | 2>(2);
-  const [selectedSheetId, setSelectedSheetId] = useState<string>('LPE11210');
   const [includeOverlap, setIncludeOverlap] = useState<boolean>(true);
   const [viewMode, setViewMode] = useState<StageMode>('auto');
-  const [roomFacilityType] = useState<string>('Sala de Rayos X / Tomografía Hospitalaria');
 
-  // Client Lead Form
+  // Thickness / Mode Selection (0.5, 1, 1.5, 2, or Personalizado)
+  const [selectionMode, setSelectionMode] = useState<SelectionMode>('1.5');
+  const [selectedSheetId, setSelectedSheetId] = useState<string>('LPE125');
+
+  // Custom Plaque / Roll Dimensions (when selectionMode === 'custom')
+  // Strict limits requested: width <= 1.80 m, height <= 5.00 m
+  const [customThicknessMm, setCustomThicknessMm] = useState<number>(1.5);
+  const [customWidthM, setCustomWidthM] = useState<number>(1.2);
+  const [customHeightM, setCustomHeightM] = useState<number>(2.1);
+
+  // Client Lead Form (Step 01)
   const [clientName, setClientName] = useState('');
   const [clientCompany, setClientCompany] = useState('');
   const [clientPhone, setClientPhone] = useState('');
   const [clientCity, setClientCity] = useState('');
+  const [roomFacilityType, setRoomFacilityType] = useState<string>(
+    'Sala de Rayos X Convencional'
+  );
   const [savedRecordId, setSavedRecordId] = useState<string | null>(null);
+
+  // Hydrate saved lead inputs if user already filled Step 01 in another calculator
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(CALC_LEAD_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        clientName?: string;
+        clientCompany?: string;
+        clientPhone?: string;
+        clientCity?: string;
+        roomType?: string;
+      };
+      if (parsed.clientName) setClientName(parsed.clientName);
+      if (parsed.clientCompany) setClientCompany(parsed.clientCompany);
+      if (parsed.clientPhone) setClientPhone(parsed.clientPhone);
+      if (parsed.clientCity) setClientCity(parsed.clientCity);
+      if (parsed.roomType) setRoomFacilityType(parsed.roomType);
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
 
   const liveLeadSheetOptions = useMemo(() => {
     return LEAD_SHEET_OPTIONS.map((opt) => {
@@ -764,15 +832,85 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
           weightKg: matched.weight > 0 ? matched.weight : opt.weightKg
         };
       }
+      // Dynamic m² pricing from Wix CMS (`preciosplomo`) for 0.5 mm Pb or custom rates
+      const rateM2 = getLeadPricePerM2Mxn(opt.thicknessMm);
+      if (rateM2 > 0) {
+        return {
+          ...opt,
+          priceMXN: Number((opt.areaM2 * rateM2).toFixed(2))
+        };
+      }
       return opt;
     });
-  }, [products]);
+  }, [products, getLeadPricePerM2Mxn]);
 
-  const matchingSheets = liveLeadSheetOptions.filter((s) => s.thicknessMm === selectedThickness);
-  const activeSheet =
+  const numericStandardThickness =
+    selectionMode === 'custom' ? customThicknessMm : Number(selectionMode);
+
+  const matchingSheets = liveLeadSheetOptions.filter(
+    (s) => s.thicknessMm === numericStandardThickness
+  );
+  const activeStandardSheet =
     liveLeadSheetOptions.find((s) => s.id === selectedSheetId) ||
     matchingSheets[0] ||
     liveLeadSheetOptions[0];
+
+  // Safe clamped values for custom plaque / roll (Width max 1.80 m, Height max 5.00 m)
+  const clampedCustomThickMm = Math.max(
+    0.5,
+    Math.min(6, Number(customThicknessMm) || 1)
+  );
+  const clampedCustomWidthM = Math.max(
+    0.3,
+    Math.min(1.8, Number(customWidthM) || 1.0)
+  );
+  const clampedCustomHeightM = Math.max(
+    0.5,
+    Math.min(5.0, Number(customHeightM) || 2.1)
+  );
+  const customRatePerM2Mxn = getLeadPricePerM2Mxn(clampedCustomThickMm);
+
+  const effectivePlaque = useMemo(() => {
+    if (selectionMode === 'custom') {
+      const areaM2 = Number(
+        (clampedCustomWidthM * clampedCustomHeightM).toFixed(3)
+      );
+      const weightKg = Number(
+        (areaM2 * clampedCustomThickMm * 12).toFixed(1)
+      );
+      const priceMXN = Number((areaM2 * customRatePerM2Mxn).toFixed(2));
+      return {
+        isCustom: true,
+        thicknessMm: clampedCustomThickMm,
+        widthM: clampedCustomWidthM,
+        heightM: clampedCustomHeightM,
+        areaM2: Math.max(0.15, areaM2),
+        weightKg,
+        priceMXN,
+        sku: 'PB-MEDIDA',
+        dimensionsLabel: `Placa a Medida ${clampedCustomWidthM.toFixed(2)} × ${clampedCustomHeightM.toFixed(2)} m · ${clampedCustomThickMm} mm Pb`
+      };
+    }
+
+    return {
+      isCustom: false,
+      thicknessMm: activeStandardSheet.thicknessMm,
+      widthM: activeStandardSheet.widthM,
+      heightM: activeStandardSheet.heightM,
+      areaM2: activeStandardSheet.areaM2,
+      weightKg: activeStandardSheet.weightKg,
+      priceMXN: activeStandardSheet.priceMXN,
+      sku: activeStandardSheet.sku,
+      dimensionsLabel: activeStandardSheet.dimensionsLabel
+    };
+  }, [
+    selectionMode,
+    clampedCustomWidthM,
+    clampedCustomHeightM,
+    clampedCustomThickMm,
+    customRatePerM2Mxn,
+    activeStandardSheet
+  ]);
 
   // Engineering calculations
   const wallsAreaM2 = wallPerimeterM * shieldHeightM;
@@ -781,20 +919,72 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
   const overlapFactor = includeOverlap ? 1.08 : 1.0; // +8% overlap for 1.5cm joints per NOM-229
   const grossAreaM2 = netAreaM2 * overlapFactor;
 
-  const sheetsRequired = Math.max(1, Math.ceil(grossAreaM2 / activeSheet.areaM2));
-  const totalWeightKg = Number((sheetsRequired * activeSheet.weightKg).toFixed(1));
-  const totalInvestmentMXN = Number((sheetsRequired * activeSheet.priceMXN).toFixed(2));
+  const sheetsRequired = Math.max(
+    1,
+    Math.ceil(grossAreaM2 / effectivePlaque.areaM2)
+  );
+  const totalWeightKg = Number(
+    (sheetsRequired * effectivePlaque.weightKg).toFixed(1)
+  );
+  const totalApproximateMXN = Number(
+    (sheetsRequired * effectivePlaque.priceMXN).toFixed(2)
+  );
 
   const catalogLeadSheets = products.filter((p) => p.storePillar === 'blindaje');
 
-  const handleThicknessSelect = (t: 1 | 1.5 | 2) => {
-    setSelectedThickness(t);
-    const firstForThickness = liveLeadSheetOptions.find((s) => s.thicknessMm === t);
-    if (firstForThickness) setSelectedSheetId(firstForThickness.id);
+  const handleModeSelect = (mode: SelectionMode) => {
+    setSelectionMode(mode);
+    if (mode !== 'custom') {
+      const numT = Number(mode);
+      const firstForThickness = liveLeadSheetOptions.find(
+        (s) => s.thicknessMm === numT
+      );
+      if (firstForThickness) setSelectedSheetId(firstForThickness.id);
+    }
   };
 
-  const handleSaveAndSendWhatsApp = (e: React.FormEvent) => {
+  const handleLeadStepSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanName = clientName.trim();
+    const cleanPhone = clientPhone.trim();
+    const cleanCity = clientCity.trim();
+    if (!cleanName || !cleanPhone || !cleanCity) return;
+
+    try {
+      window.sessionStorage.setItem(
+        CALC_LEAD_STORAGE_KEY,
+        JSON.stringify({
+          clientName: cleanName,
+          clientCompany: clientCompany.trim(),
+          clientPhone: cleanPhone,
+          clientCity: cleanCity,
+          roomType: roomFacilityType
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+
+    saveQuoteToCMS({
+      type: 'BLINDAJE_PERSONALIZADO',
+      clientName: cleanName,
+      clientCompany: clientCompany.trim() || 'Constructora / Hospital',
+      clientPhone: cleanPhone,
+      clientCity: cleanCity,
+      summary: `Paso 1 registrado — Interés en Blindaje / Rollo de Plomo (${roomFacilityType})`,
+      specs: {
+        pasoInicial: 'Completado',
+        tipoSala: roomFacilityType
+      },
+      estimatedTotalMXN: totalApproximateMXN,
+      status: 'GUARDADO_EN_CMS'
+    });
+
+    setLeadSubmitted(true);
+    setCalcStep(2);
+  };
+
+  const handleSaveAndSendWhatsApp = () => {
     const nameToUse = clientName.trim() || 'Ingeniero / Arquitecto de Obra';
     const companyToUse = clientCompany.trim() || 'Constructora / Hospital';
     const cityToUse = clientCity.trim() || 'México';
@@ -805,37 +995,41 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
       clientCompany: companyToUse,
       clientPhone: clientPhone.trim() || 'WhatsApp Directo',
       clientCity: cityToUse,
-      summary: `${sheetsRequired} Láminas de Plomo (${activeSheet.dimensionsLabel}) para ${grossAreaM2.toFixed(1)} m²`,
+      summary: `${sheetsRequired} Placas de Plomo (${effectivePlaque.dimensionsLabel}) para ${grossAreaM2.toFixed(1)} m²`,
       specs: {
+        modalidad: selectionMode === 'custom' ? 'Personalizado a Medida' : 'Formato Estándar',
         perimetroLinealM: wallPerimeterM,
         alturaBlindajeM: shieldHeightM,
         puertasBlindadas: doorsCount,
         areaNetaM2: Number(netAreaM2.toFixed(2)),
         areaConTraslapeM2: Number(grossAreaM2.toFixed(2)),
-        espesorPlomoMm: activeSheet.thicknessMm,
-        formatoLamina: activeSheet.dimensionsLabel,
-        skuLamina: activeSheet.sku,
+        espesorPlomoMm: effectivePlaque.thicknessMm,
+        anchoPlacaM: effectivePlaque.widthM,
+        altoPlacaM: effectivePlaque.heightM,
+        formatoLamina: effectivePlaque.dimensionsLabel,
+        skuLamina: effectivePlaque.sku,
         cantidadLaminas: sheetsRequired,
         pesoTotalKg: totalWeightKg,
         tipoSala: roomFacilityType
       },
-      estimatedTotalMXN: totalInvestmentMXN,
+      estimatedTotalMXN: totalApproximateMXN,
       status: 'ENVIADO_WHATSAPP'
     });
 
     setSavedRecordId(record.id);
 
     const whatsappMsg = [
-      `Hola *ARXEM®*, realicé el cálculo de *Blindaje Radiológico Estructural* en su sitio web:`,
+      `Hola *ARXEM®*, realicé el cálculo de *Rollo / Placa de Plomo* en su sitio web:`,
       ``,
-      `🛡️ *EXPLOSIÓN DE INSUMOS DE BLINDAJE (FOLIO: ${record.id})*`,
+      `🛡️ *CUANTIFICACIÓN DE BLINDAJE (FOLIO: ${record.id})*`,
+      `• *Tipo de Sala:* ${roomFacilityType}`,
       `• *Perímetro de Muros:* ${wallPerimeterM} m lineales × ${shieldHeightM} m de altura`,
       `• *Puertas a Blindar:* ${doorsCount}`,
       `• *Área Total (con traslape NOM-229):* ${grossAreaM2.toFixed(2)} m²`,
-      `• *Lámina Seleccionada:* ${activeSheet.dimensionsLabel} (SKU: ${activeSheet.sku})`,
-      `• *Cantidad Exacta Requerida:* ${sheetsRequired} láminas de plomo (Pureza 99.9%)`,
+      `• *Formato Seleccionado:* ${effectivePlaque.dimensionsLabel} (SKU: ${effectivePlaque.sku})`,
+      `• *Cantidad Requerida:* ${sheetsRequired} placas (${effectivePlaque.weightKg} kg c/u)`,
       `• *Peso Total del Plomo:* ${totalWeightKg.toLocaleString('es-MX')} kg`,
-      `• *Inversión Total en Lámina:* $${totalInvestmentMXN.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`,
+      `• *Precio Aproximado:* $${totalApproximateMXN.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`,
       ``,
       `👤 *DATOS DE CONTACTO:*`,
       `• *Nombre:* ${nameToUse}`,
@@ -843,7 +1037,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
       `• *Ciudad de Obra:* ${cityToUse}`,
       `• *Teléfono:* ${clientPhone || 'Este número'}`,
       ``,
-      `¿Me confirman existencias y costo de flete para envío a obra?`
+      `¿Me confirman existencias, corte y costo de flete para envío a obra?`
     ].join('\n');
 
     openWhatsAppWithQuote(whatsappMsg);
@@ -869,7 +1063,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
               className="text-4xl sm:text-6xl lg:text-[64px] leading-[0.94] tracking-[-0.035em] uppercase text-[#0D1117]"
             >
               <span className="font-extralight block text-[#0D1117]/55">
-                Blindaje en Plomo
+                Rollo y Placa Pb
               </span>
               <span className="font-extrabold block mt-1">
                 Calculadora 3D.
@@ -878,12 +1072,12 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
           </div>
 
           <p className="text-sm sm:text-base text-[#0D1117]/60 max-w-md font-light leading-relaxed">
-            Cuantifica la cantidad exacta de láminas de plomo electrolítico (1.0 mm, 1.5 mm y 2.0 mm) para muros, puertas y búnkeres radiológicos bajo la norma NOM-229-SSA1.
+            Cuantifica rollos y láminas de plomo electrolítico desde 0.5 mm Pb hasta corte personalizado (hasta 1.80 m de ancho × 5.00 m de alto) bajo norma NOM-229-SSA1.
           </p>
         </header>
 
         {/* ===================================================================
-            2. SPLIT-SCREEN WORKSPACE (LEFT 3D STAGE + RIGHT FRAMELESS CONTROLS)
+            2. SPLIT-SCREEN WORKSPACE (LEFT 3D STAGE + RIGHT 2-STEP FLOW)
         =================================================================== */}
         <div className="pt-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* ─── LEFT STICKY 3D ISOMETRIC BUNKER STAGE (Cols 1-6) ─── */}
@@ -892,13 +1086,13 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
               {/* Top-Left Live Spec Tag */}
               <div className="absolute top-6 left-6 z-20 pointer-events-none">
                 <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40">
-                  MODULACIÓN ISOMÉTRICA 3D · SKU {activeSheet.sku}
+                  MODULACIÓN ISOMÉTRICA 3D · SKU {effectivePlaque.sku}
                 </div>
                 <div
                   style={{ fontFamily: "'Outfit', sans-serif" }}
                   className="text-lg font-extrabold text-[#0D1117] mt-0.5"
                 >
-                  {sheetsRequired} Láminas de {activeSheet.thicknessMm} mm Pb{' '}
+                  {sheetsRequired} Placas de {effectivePlaque.thicknessMm} mm Pb{' '}
                   <span className="font-light text-[#0D1117]/45 text-sm">
                     ({grossAreaM2.toFixed(1)} m²)
                   </span>
@@ -918,10 +1112,11 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                     key={m.id}
                     type="button"
                     onClick={() => setViewMode(m.id)}
-                    className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.14em] transition-all ${viewMode === m.id
+                    className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.14em] transition-all ${
+                      viewMode === m.id
                         ? 'bg-[#0D1117] text-white font-semibold'
                         : 'text-[#0D1117]/50 hover:text-[#0D1117]'
-                      }`}
+                    }`}
                   >
                     {m.label}
                   </button>
@@ -933,7 +1128,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                 wallPerimeterM={wallPerimeterM}
                 shieldHeightM={shieldHeightM}
                 doorsCount={doorsCount}
-                thicknessMm={selectedThickness}
+                thicknessMm={effectivePlaque.thicknessMm}
                 sheetsRequired={sheetsRequired}
                 includeOverlap={includeOverlap}
                 viewMode={viewMode}
@@ -994,333 +1189,824 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
 
               <div>
                 <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 block">
-                  Inversión Plomo
+                  Precio Aprox.
                 </span>
-                <span
-                  style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className="text-lg font-extrabold text-[#0D1117] mt-1 block tabular-nums"
-                >
-                  {formatPrice(totalInvestmentMXN, { decimals: 0 })}
-                </span>
+                {calcStep === 2 ? (
+                  <span
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                    className="text-lg font-extrabold text-[#0D1117] mt-1 block tabular-nums"
+                  >
+                    {formatPrice(totalApproximateMXN, { decimals: 0 })}
+                  </span>
+                ) : (
+                  <span className="font-mono text-xs font-semibold text-[#0052FF] mt-2 block">
+                    Ver en Paso 02 →
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
-          {/* ─── RIGHT FRAMELESS CONFIGURATION STEPS (Cols 7-12) ─── */}
-          <div className="lg:col-span-6 space-y-12">
-            {/* STEP 01: WALL PERIMETER, HEIGHT & DOORS */}
-            <section className="space-y-6">
-              <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
-                  01 / Dimensiones de Muros y Puertas
-                </span>
-                <span className="font-mono text-[11px] text-[#0052FF]">
-                  Altura mínima COFEPRIS: 2.10 m
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 pt-2">
-                {/* Perimeter */}
-                <div className="space-y-3">
-                  <div className="flex items-baseline justify-between">
-                    <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/55">
-                      Perímetro
-                    </label>
-                    <div className="flex items-baseline gap-1">
-                      <input
-                        type="number"
-                        min={1}
-                        max={200}
-                        step={0.5}
-                        value={wallPerimeterM}
-                        onChange={(e) => setWallPerimeterM(parseFloat(e.target.value) || 4)}
-                        style={{ fontFamily: "'Outfit', sans-serif" }}
-                        className="w-16 text-right bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-2xl font-extrabold text-[#0D1117]"
-                      />
-                      <span className="font-mono text-xs text-[#0D1117]/40">m</span>
-                    </div>
-                  </div>
-                  <input
-                    type="range"
-                    min={2}
-                    max={60}
-                    step={0.5}
-                    value={wallPerimeterM}
-                    onChange={(e) => setWallPerimeterM(parseFloat(e.target.value) || 4)}
-                    className="w-full accent-[#0D1117] cursor-pointer h-1 bg-[#0D1117]/15 rounded-lg"
-                  />
-                </div>
-
-                {/* Height */}
-                <div className="space-y-3">
-                  <div className="flex items-baseline justify-between">
-                    <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/55">
-                      Altura
-                    </label>
-                    <div className="flex items-baseline gap-1">
-                      <input
-                        type="number"
-                        min={1}
-                        max={6}
-                        step={0.1}
-                        value={shieldHeightM}
-                        onChange={(e) => setShieldHeightM(parseFloat(e.target.value) || 2.1)}
-                        style={{ fontFamily: "'Outfit', sans-serif" }}
-                        className="w-16 text-right bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-2xl font-extrabold text-[#0D1117]"
-                      />
-                      <span className="font-mono text-xs text-[#0D1117]/40">m</span>
-                    </div>
-                  </div>
-                  <input
-                    type="range"
-                    min={1.5}
-                    max={3.5}
-                    step={0.1}
-                    value={shieldHeightM}
-                    onChange={(e) => setShieldHeightM(parseFloat(e.target.value) || 2.1)}
-                    className="w-full accent-[#0D1117] cursor-pointer h-1 bg-[#0D1117]/15 rounded-lg"
-                  />
-                </div>
-
-                {/* Doors */}
-                <div className="space-y-3">
-                  <div className="flex items-baseline justify-between">
-                    <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/55">
-                      Puertas
-                    </label>
-                    <div className="flex items-baseline gap-1">
-                      <input
-                        type="number"
-                        min={0}
-                        max={20}
-                        step={1}
-                        value={doorsCount}
-                        onChange={(e) => setDoorsCount(parseInt(e.target.value) || 0)}
-                        style={{ fontFamily: "'Outfit', sans-serif" }}
-                        className="w-14 text-right bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-2xl font-extrabold text-[#0D1117]"
-                      />
-                      <span className="font-mono text-xs text-[#0D1117]/40">pza</span>
-                    </div>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={6}
-                    step={1}
-                    value={doorsCount}
-                    onChange={(e) => setDoorsCount(parseInt(e.target.value) || 0)}
-                    className="w-full accent-[#0D1117] cursor-pointer h-1 bg-[#0D1117]/15 rounded-lg"
-                  />
-                </div>
-              </div>
-
-              {/* Minimalist Overlap Toggle */}
+          {/* ─── RIGHT COLUMN: 2-STEP FLOW (Cols 7-12) ─── */}
+          <div className="lg:col-span-6 space-y-10">
+            {/* 2-Step Minimalist Progress Header */}
+            <div className="grid grid-cols-2 gap-3 p-1.5 rounded-2xl bg-white border border-[#0D1117]/[0.08]">
               <button
                 type="button"
-                onClick={() => setIncludeOverlap((v) => !v)}
-                className="w-full pt-2 flex items-center justify-between text-left group"
+                onClick={() => setCalcStep(1)}
+                className={`py-3 px-4 rounded-xl text-left transition-all flex items-center justify-between ${
+                  calcStep === 1
+                    ? 'bg-[#0D1117] text-white'
+                    : 'text-[#0D1117]/65 hover:text-[#0D1117]'
+                }`}
               >
-                <span className="text-xs text-[#0D1117]/65 group-hover:text-[#0D1117] transition-colors">
-                  Incluir <strong className="font-semibold text-[#0D1117]">+8% de traslape anti-fuga (1.5 cm entre láminas)</strong> exigido por NOM-229-SSA1
-                </span>
-                <span
-                  className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors shrink-0 ml-3 ${includeOverlap ? 'bg-[#0D1117] text-white' : 'border border-[#0D1117]/25'
+                <div>
+                  <span
+                    className={`font-mono text-[10px] uppercase tracking-[0.18em] block ${
+                      calcStep === 1 ? 'text-white/60' : 'text-[#0D1117]/40'
                     }`}
-                >
-                  {includeOverlap && <Check className="w-3 h-3" />}
-                </span>
-              </button>
-            </section>
-
-            {/* STEP 02: THICKNESS & SHEET FORMAT */}
-            <section className="space-y-5">
-              <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
-                  02 / Espesor Certificado y Formato de Placa
-                </span>
-                <span className="font-mono text-[11px] text-[#0D1117]/40">
-                  Plomo Electrolítico 99.9%
-                </span>
-              </div>
-
-              {/* 3 Minimalist Thickness Selector Pills */}
-              <div className="grid grid-cols-3 gap-3">
-                {([1, 1.5, 2] as const).map((t) => {
-                  const active = selectedThickness === t;
-                  return (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => handleThicknessSelect(t)}
-                      className={`py-4 px-4 rounded-2xl text-left transition-all ${active
-                          ? 'bg-[#0D1117] text-white'
-                          : 'bg-white text-[#0D1117] hover:bg-white/80'
-                        }`}
-                    >
-                      <span
-                        className={`font-mono text-[10px] uppercase tracking-[0.14em] block ${active ? 'text-white/55' : 'text-[#0D1117]/40'
-                          }`}
-                      >
-                        {t === 1 ? 'Dental / Mamo' : t === 1.5 ? 'Rayos X' : 'Tomografía CT'}
-                      </span>
-                      <span
-                        style={{ fontFamily: "'Outfit', sans-serif" }}
-                        className="text-2xl font-extrabold block mt-0.5"
-                      >
-                        {t} mm Pb
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Hairline List of Sheet Formats for Selected Thickness */}
-              <div className="divide-y divide-[#0D1117]/[0.08] border-t border-b border-[#0D1117]/[0.08]">
-                {matchingSheets.map((sheet) => {
-                  const isSelected = sheet.id === activeSheet.id;
-                  return (
-                    <button
-                      key={sheet.id}
-                      type="button"
-                      onClick={() => setSelectedSheetId(sheet.id)}
-                      className={`w-full py-4 px-4 text-left transition-all flex items-center justify-between gap-4 rounded-2xl ${isSelected
-                          ? 'bg-[#0052FF] text-white my-1'
-                          : 'hover:bg-white/70 text-[#0D1117]'
-                        }`}
-                    >
-                      <div className="space-y-0.5">
-                        <div
-                          style={{ fontFamily: "'Outfit', sans-serif" }}
-                          className="font-bold text-base"
-                        >
-                          {sheet.dimensionsLabel}
-                        </div>
-                        <div
-                          className={`font-mono text-[11px] ${isSelected ? 'text-white/80' : 'text-[#0D1117]/45'
-                            }`}
-                        >
-                          SKU: {sheet.sku} · {sheet.weightKg} kg/placa · {sheet.recommendedUse}
-                        </div>
-                      </div>
-
-                      <div className="text-right shrink-0">
-                        <span
-                          style={{ fontFamily: "'Outfit', sans-serif" }}
-                          className="font-extrabold text-base block tabular-nums"
-                        >
-                          {formatPrice(sheet.priceMXN, { decimals: 2 })}
-                        </span>
-                        <span
-                          className={`font-mono text-[10px] ${isSelected ? 'text-white/75' : 'text-[#0D1117]/40'
-                            }`}
-                        >
-                          {currency} / placa
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* STEP 03: MINIMALIST QUOTE FORM */}
-            <form onSubmit={handleSaveAndSendWhatsApp} className="space-y-6 pt-2">
-              <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
-                  03 / Recibir Explosión de Insumos y Cotización
-                </span>
-                <span className="font-mono text-[11px] text-emerald-700">
-                  Envío nacional a obra
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <input
-                  type="text"
-                  required
-                  value={clientName}
-                  onChange={(e) => setClientName(e.target.value)}
-                  placeholder="Nombre / Ingeniero / Arquitecto *"
-                  className="py-3 bg-transparent border-b border-[#0D1117]/15 focus:border-[#0D1117] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/35"
-                />
-                <input
-                  type="text"
-                  value={clientCompany}
-                  onChange={(e) => setClientCompany(e.target.value)}
-                  placeholder="Constructora, Hospital o Clínica"
-                  className="py-3 bg-transparent border-b border-[#0D1117]/15 focus:border-[#0D1117] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/35"
-                />
-                <input
-                  type="tel"
-                  required
-                  value={clientPhone}
-                  onChange={(e) => setClientPhone(e.target.value)}
-                  placeholder="WhatsApp / Teléfono (10 dígitos) *"
-                  className="py-3 bg-transparent border-b border-[#0D1117]/15 focus:border-[#0D1117] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/35"
-                />
-                <input
-                  type="text"
-                  required
-                  value={clientCity}
-                  onChange={(e) => setClientCity(e.target.value)}
-                  placeholder="Ciudad de entrega de obra *"
-                  className="py-3 bg-transparent border-b border-[#0D1117]/15 focus:border-[#0D1117] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/35"
-                />
-              </div>
-
-              <div className="pt-4 space-y-4">
-                <div className="flex items-baseline justify-between">
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 block">
-                      Total por {sheetsRequired} láminas ({totalWeightKg.toLocaleString('es-MX')} kg de plomo)
-                    </span>
-                    <div
-                      style={{ fontFamily: "'Outfit', sans-serif" }}
-                      className="text-4xl font-extrabold tracking-tight text-[#0D1117] mt-0.5 tabular-nums"
-                    >
-                      {formatPrice(totalInvestmentMXN, { decimals: 2 })}{' '}
-                      {currency === 'MXN' && (
-                        <span className="text-xs font-mono uppercase tracking-[0.16em] text-[#0D1117]/40 font-normal">
-                          MXN
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <span className="font-mono text-[11px] text-[#0D1117]/45">
-                    SKU: {activeSheet.sku}
+                  >
+                    Paso 01 / 02
                   </span>
+                  <span
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                    className="text-sm font-bold block mt-0.5"
+                  >
+                    Datos del Proyecto
+                  </span>
+                </div>
+                {leadSubmitted && calcStep !== 1 && (
+                  <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-700 flex items-center justify-center">
+                    <Check className="w-3 h-3" />
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={!leadSubmitted}
+                onClick={() => {
+                  if (leadSubmitted) setCalcStep(2);
+                }}
+                className={`py-3 px-4 rounded-xl text-left transition-all flex items-center justify-between ${
+                  calcStep === 2
+                    ? 'bg-[#0D1117] text-white'
+                    : leadSubmitted
+                    ? 'text-[#0D1117]/65 hover:text-[#0D1117]'
+                    : 'text-[#0D1117]/30 cursor-not-allowed'
+                }`}
+              >
+                <div>
+                  <span
+                    className={`font-mono text-[10px] uppercase tracking-[0.18em] block ${
+                      calcStep === 2 ? 'text-white/60' : 'text-current opacity-70'
+                    }`}
+                  >
+                    Paso 02 / 02
+                  </span>
+                  <span
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                    className="text-sm font-bold block mt-0.5"
+                  >
+                    Medidas y Precio Aprox.
+                  </span>
+                </div>
+              </button>
+            </div>
+
+            {calcStep === 1 ? (
+              /* ===============================================================
+                 PASO 01: SOLICITAR DATOS DE CONTACTO PRIMERO
+              =============================================================== */
+              <form
+                onSubmit={handleLeadStepSubmit}
+                className="p-7 sm:p-9 rounded-[28px] bg-white border border-[#0D1117]/[0.07] space-y-7"
+              >
+                <div className="space-y-2 border-b border-[#0D1117]/[0.08] pb-5">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0052FF] block">
+                    PASO 01 · REGISTRO RÁPIDO DE OBRA O CLÍNICA
+                  </span>
+                  <h2
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                    className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0D1117]"
+                  >
+                    Ingresa tus datos para desbloquear la calculadora.
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#0D1117]/55 font-light leading-relaxed">
+                    En el siguiente paso podrás elegir espesor desde 0.5 mm Pb o configurar placas personalizadas a medida con precio aproximado al instante.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="space-y-1.5">
+                    <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/50 block">
+                      Nombre / Ingeniero / Arquitecto *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      placeholder="Ej. Arq. Carlos Méndez"
+                      className="w-full py-3 bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/30"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/50 block">
+                      Constructora, Hospital o Clínica
+                    </label>
+                    <input
+                      type="text"
+                      value={clientCompany}
+                      onChange={(e) => setClientCompany(e.target.value)}
+                      placeholder="Opcional"
+                      className="w-full py-3 bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/30"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/50 block">
+                      WhatsApp / Teléfono (10 dígitos) *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={clientPhone}
+                      onChange={(e) => setClientPhone(e.target.value)}
+                      placeholder="Ej. 55 1234 5678"
+                      className="w-full py-3 bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/30"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/50 block">
+                      Ciudad y Estado de entrega *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={clientCity}
+                      onChange={(e) => setClientCity(e.target.value)}
+                      placeholder="Ej. Monterrey, N.L."
+                      className="w-full py-3 bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/30"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/50 block">
+                    Tipo de Sala o Aplicación Radiológica
+                  </label>
+                  <select
+                    value={roomFacilityType}
+                    onChange={(e) => setRoomFacilityType(e.target.value)}
+                    className="w-full py-3.5 px-4 rounded-2xl bg-[#F7F7F4] border border-[#0D1117]/10 text-sm text-[#0D1117] focus:outline-none focus:border-[#0D1117]"
+                  >
+                    <option value="Sala de Rayos X Convencional">
+                      Sala de Rayos X Convencional
+                    </option>
+                    <option value="Consultorio Dental / Periapical / CBCT">
+                      Consultorio Dental / Periapical / CBCT
+                    </option>
+                    <option value="Sala de Tomografía Axial (CT / TAC)">
+                      Sala de Tomografía Axial (CT / TAC)
+                    </option>
+                    <option value="Sala de Mastografía">
+                      Sala de Mastografía
+                    </option>
+                    <option value="Hemodinamia / Quirófano Blindado">
+                      Hemodinamia / Quirófano Blindado
+                    </option>
+                    <option value="Clínica Veterinaria">
+                      Clínica Veterinaria
+                    </option>
+                  </select>
                 </div>
 
                 <button
                   type="submit"
                   className="w-full py-4 px-6 rounded-full bg-[#0D1117] hover:bg-[#0052FF] text-white text-xs font-mono uppercase tracking-[0.18em] transition-all flex items-center justify-center gap-2.5"
                 >
-                  <span>Enviar Cuantificación por WhatsApp</span>
-                  <ArrowUpRight className="w-4 h-4" />
+                  <span>Continuar a la Calculadora (Paso 02)</span>
+                  <ArrowRight className="w-4 h-4" />
                 </button>
 
-                {savedRecordId && (
-                  <p className="font-mono text-xs text-emerald-700">
-                    ✓ Explosión de insumos registrada con folio {savedRecordId}. Abriendo WhatsApp...
-                  </p>
-                )}
-              </div>
+                <div className="pt-1 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#0D1117]/55">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
+                    <span>Plomo 99.9% certificado</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Truck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
+                    <span>Envío a los 32 estados</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <FileCheck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
+                    <span>Factura CFDI 4.0</span>
+                  </div>
+                </div>
+              </form>
+            ) : (
+              /* ===============================================================
+                 PASO 02: CONFIGURACIÓN DE ROLLO / PLACA Y PRECIO APROXIMADO
+              =============================================================== */
+              <div className="space-y-11">
+                {/* Compact Lead Confirmation Bar */}
+                <div className="py-3 px-4 rounded-2xl bg-white border border-[#0D1117]/[0.08] flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-700 flex items-center justify-center shrink-0">
+                      <Check className="w-3 h-3" />
+                    </span>
+                    <span className="text-xs text-[#0D1117]/75 truncate">
+                      <strong className="font-semibold text-[#0D1117]">
+                        {clientName}
+                      </strong>{' '}
+                      · {clientCity} · {roomFacilityType}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCalcStep(1)}
+                    className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0052FF] hover:underline shrink-0"
+                  >
+                    Editar datos
+                  </button>
+                </div>
 
-              <div className="pt-2 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#0D1117]/55">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
-                  <span>Plomo 99.9% certificado</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Truck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
-                  <span>Envío a los 32 estados</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <FileCheck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
-                  <span>Factura CFDI 4.0</span>
-                </div>
+                {/* SECTION 01: WALL PERIMETER, HEIGHT & DOORS */}
+                <section className="space-y-6">
+                  <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
+                      01 / Dimensiones de Muros y Puertas
+                    </span>
+                    <span className="font-mono text-[11px] text-[#0052FF]">
+                      Altura mínima COFEPRIS: 2.10 m
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 pt-2">
+                    {/* Perimeter */}
+                    <div className="space-y-3">
+                      <div className="flex items-baseline justify-between">
+                        <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/55">
+                          Perímetro
+                        </label>
+                        <div className="flex items-baseline gap-1">
+                          <input
+                            type="number"
+                            min={1}
+                            max={200}
+                            step={0.5}
+                            value={wallPerimeterM}
+                            onChange={(e) =>
+                              setWallPerimeterM(parseFloat(e.target.value) || 4)
+                            }
+                            style={{ fontFamily: "'Outfit', sans-serif" }}
+                            className="w-16 text-right bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-2xl font-extrabold text-[#0D1117]"
+                          />
+                          <span className="font-mono text-xs text-[#0D1117]/40">
+                            m
+                          </span>
+                        </div>
+                      </div>
+                      <input
+                        type="range"
+                        min={2}
+                        max={60}
+                        step={0.5}
+                        value={wallPerimeterM}
+                        onChange={(e) =>
+                          setWallPerimeterM(parseFloat(e.target.value) || 4)
+                        }
+                        className="w-full accent-[#0D1117] cursor-pointer h-1 bg-[#0D1117]/15 rounded-lg"
+                      />
+                    </div>
+
+                    {/* Height */}
+                    <div className="space-y-3">
+                      <div className="flex items-baseline justify-between">
+                        <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/55">
+                          Altura
+                        </label>
+                        <div className="flex items-baseline gap-1">
+                          <input
+                            type="number"
+                            min={1}
+                            max={6}
+                            step={0.1}
+                            value={shieldHeightM}
+                            onChange={(e) =>
+                              setShieldHeightM(parseFloat(e.target.value) || 2.1)
+                            }
+                            style={{ fontFamily: "'Outfit', sans-serif" }}
+                            className="w-16 text-right bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-2xl font-extrabold text-[#0D1117]"
+                          />
+                          <span className="font-mono text-xs text-[#0D1117]/40">
+                            m
+                          </span>
+                        </div>
+                      </div>
+                      <input
+                        type="range"
+                        min={1.5}
+                        max={3.5}
+                        step={0.1}
+                        value={shieldHeightM}
+                        onChange={(e) =>
+                          setShieldHeightM(parseFloat(e.target.value) || 2.1)
+                        }
+                        className="w-full accent-[#0D1117] cursor-pointer h-1 bg-[#0D1117]/15 rounded-lg"
+                      />
+                    </div>
+
+                    {/* Doors */}
+                    <div className="space-y-3">
+                      <div className="flex items-baseline justify-between">
+                        <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/55">
+                          Puertas
+                        </label>
+                        <div className="flex items-baseline gap-1">
+                          <input
+                            type="number"
+                            min={0}
+                            max={20}
+                            step={1}
+                            value={doorsCount}
+                            onChange={(e) =>
+                              setDoorsCount(parseInt(e.target.value) || 0)
+                            }
+                            style={{ fontFamily: "'Outfit', sans-serif" }}
+                            className="w-14 text-right bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-2xl font-extrabold text-[#0D1117]"
+                          />
+                          <span className="font-mono text-xs text-[#0D1117]/40">
+                            pza
+                          </span>
+                        </div>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={6}
+                        step={1}
+                        value={doorsCount}
+                        onChange={(e) =>
+                          setDoorsCount(parseInt(e.target.value) || 0)
+                        }
+                        className="w-full accent-[#0D1117] cursor-pointer h-1 bg-[#0D1117]/15 rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Minimalist Overlap Toggle */}
+                  <button
+                    type="button"
+                    onClick={() => setIncludeOverlap((v) => !v)}
+                    className="w-full pt-2 flex items-center justify-between text-left group"
+                  >
+                    <span className="text-xs text-[#0D1117]/65 group-hover:text-[#0D1117] transition-colors">
+                      Incluir{' '}
+                      <strong className="font-semibold text-[#0D1117]">
+                        +8% de traslape anti-fuga (1.5 cm entre láminas)
+                      </strong>{' '}
+                      exigido por NOM-229-SSA1
+                    </span>
+                    <span
+                      className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors shrink-0 ml-3 ${
+                        includeOverlap
+                          ? 'bg-[#0D1117] text-white'
+                          : 'border border-[#0D1117]/25'
+                      }`}
+                    >
+                      {includeOverlap && <Check className="w-3 h-3" />}
+                    </span>
+                  </button>
+                </section>
+
+                {/* SECTION 02: THICKNESS SELECTOR (0.5mm, 1mm, 1.5mm, 2mm, Personalizado) */}
+                <section className="space-y-5">
+                  <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
+                      02 / Espesor Certificado y Formato de Placa
+                    </span>
+                    <span className="font-mono text-[11px] text-[#0D1117]/40">
+                      Plomo Electrolítico 99.9%
+                    </span>
+                  </div>
+
+                  {/* 5 Selector Pills (0.5 mm Pb, 1 mm Pb, 1.5 mm Pb, 2 mm Pb, Personalizado) */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5">
+                    {(
+                      [
+                        {
+                          mode: '0.5' as SelectionMode,
+                          sub: 'Dental / Ligero',
+                          label: '0.5 mm Pb'
+                        },
+                        {
+                          mode: '1' as SelectionMode,
+                          sub: 'Dental / Mamo',
+                          label: '1 mm Pb'
+                        },
+                        {
+                          mode: '1.5' as SelectionMode,
+                          sub: 'Rayos X',
+                          label: '1.5 mm Pb'
+                        },
+                        {
+                          mode: '2' as SelectionMode,
+                          sub: 'Tomografía CT',
+                          label: '2 mm Pb'
+                        },
+                        {
+                          mode: 'custom' as SelectionMode,
+                          sub: 'A Medida',
+                          label: 'Personalizado'
+                        }
+                      ] as const
+                    ).map((item) => {
+                      const active = selectionMode === item.mode;
+                      const isCustomBtn = item.mode === 'custom';
+                      return (
+                        <button
+                          key={item.mode}
+                          type="button"
+                          onClick={() => handleModeSelect(item.mode)}
+                          className={`py-3.5 px-3.5 rounded-2xl text-left transition-all border ${
+                            active
+                              ? isCustomBtn
+                                ? 'bg-[#0052FF] border-[#0052FF] text-white'
+                                : 'bg-[#0D1117] border-[#0D1117] text-white'
+                              : 'bg-white border-[#0D1117]/[0.06] text-[#0D1117] hover:border-[#0D1117]/25'
+                          } ${isCustomBtn ? 'col-span-2 sm:col-span-1' : ''}`}
+                        >
+                          <span
+                            className={`font-mono text-[9px] uppercase tracking-[0.14em] block truncate ${
+                              active ? 'text-white/65' : 'text-[#0D1117]/45'
+                            }`}
+                          >
+                            {item.sub}
+                          </span>
+                          <span
+                            style={{ fontFamily: "'Outfit', sans-serif" }}
+                            className="text-base sm:text-lg font-extrabold block mt-0.5 leading-tight"
+                          >
+                            {item.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* CONDITIONAL: Either Standard Product List OR Custom Plaque Configurator */}
+                  {selectionMode !== 'custom' ? (
+                    <div className="divide-y divide-[#0D1117]/[0.08] border-t border-b border-[#0D1117]/[0.08]">
+                      {matchingSheets.map((sheet) => {
+                        const isSelected = sheet.id === activeStandardSheet.id;
+                        return (
+                          <button
+                            key={sheet.id}
+                            type="button"
+                            onClick={() => setSelectedSheetId(sheet.id)}
+                            className={`w-full py-4 px-4 text-left transition-all flex items-center justify-between gap-4 rounded-2xl ${
+                              isSelected
+                                ? 'bg-[#0052FF] text-white my-1'
+                                : 'hover:bg-white/70 text-[#0D1117]'
+                            }`}
+                          >
+                            <div className="space-y-0.5">
+                              <div
+                                style={{ fontFamily: "'Outfit', sans-serif" }}
+                                className="font-bold text-base"
+                              >
+                                {sheet.dimensionsLabel}
+                              </div>
+                              <div
+                                className={`font-mono text-[11px] ${
+                                  isSelected
+                                    ? 'text-white/80'
+                                    : 'text-[#0D1117]/45'
+                                }`}
+                              >
+                                SKU: {sheet.sku} · {sheet.weightKg} kg/placa ·{' '}
+                                {sheet.recommendedUse}
+                              </div>
+                            </div>
+
+                            <div className="text-right shrink-0">
+                              <span
+                                style={{ fontFamily: "'Outfit', sans-serif" }}
+                                className="font-extrabold text-base block tabular-nums"
+                              >
+                                {formatPrice(sheet.priceMXN, { decimals: 2 })}
+                              </span>
+                              <span
+                                className={`font-mono text-[10px] ${
+                                  isSelected
+                                    ? 'text-white/75'
+                                    : 'text-[#0D1117]/40'
+                                }`}
+                              >
+                                Precio aprox. ({currency}/placa)
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    /* =========================================================
+                       CUSTOM PLAQUE / ROLL CONFIGURATOR (Width <= 1.80m, Height <= 5.00m)
+                    ========================================================= */
+                    <div className="p-6 sm:p-7 rounded-[24px] bg-white border border-[#0D1117]/[0.08] space-y-6">
+                      <div className="flex items-center justify-between gap-4 border-b border-[#0D1117]/[0.08] pb-4">
+                        <div className="flex items-center gap-2.5">
+                          <SlidersHorizontal className="w-4 h-4 text-[#0052FF]" />
+                          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#0D1117] font-semibold">
+                            Placa / Rollo Personalizado a Medida
+                          </span>
+                        </div>
+                        <span className="font-mono text-[10px] text-[#0052FF]">
+                          Máx. 1.80 × 5.00 m
+                        </span>
+                      </div>
+
+                      {/* 1. Custom Thickness (Grosor mm Pb) */}
+                      <div className="space-y-3">
+                        <div className="flex items-baseline justify-between">
+                          <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/55">
+                            Grosor de Plomo (mm Pb)
+                          </label>
+                          <div className="flex items-baseline gap-1.5">
+                            <input
+                              type="number"
+                              min={0.5}
+                              max={6}
+                              step={0.1}
+                              value={customThicknessMm}
+                              onChange={(e) => {
+                                const v = parseFloat(e.target.value);
+                                if (Number.isNaN(v)) {
+                                  setCustomThicknessMm(0.5);
+                                } else {
+                                  setCustomThicknessMm(Math.min(6, v));
+                                }
+                              }}
+                              onBlur={() =>
+                                setCustomThicknessMm(
+                                  Math.max(0.5, Math.min(6, Number(customThicknessMm) || 0.5))
+                                )
+                              }
+                              style={{ fontFamily: "'Outfit', sans-serif" }}
+                              className="w-16 text-right bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-xl font-extrabold text-[#0D1117]"
+                            />
+                            <span className="font-mono text-xs text-[#0D1117]/45">
+                              mm Pb
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          {[0.5, 1, 1.5, 2, 2.5, 3].map((g) => {
+                            const active = Math.abs(customThicknessMm - g) < 0.05;
+                            return (
+                              <button
+                                key={g}
+                                type="button"
+                                onClick={() => setCustomThicknessMm(g)}
+                                className={`px-3 py-1.5 rounded-full font-mono text-xs transition-all ${
+                                  active
+                                    ? 'bg-[#0D1117] text-white font-semibold'
+                                    : 'bg-[#F7F7F4] text-[#0D1117]/70 hover:text-[#0D1117]'
+                                }`}
+                              >
+                                {g} mm Pb
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* 2. Custom Plaque Width (Max 1.80 m) & Height (Max 5.00 m) */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-7 pt-1">
+                        {/* Width up to 1.80 m */}
+                        <div className="space-y-3">
+                          <div className="flex items-baseline justify-between">
+                            <div>
+                              <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/55 block">
+                                Ancho de la Placa
+                              </label>
+                              <span className="font-mono text-[10px] text-[#0D1117]/40">
+                                Límite máx: 1.80 m
+                              </span>
+                            </div>
+                            <div className="flex items-baseline gap-1">
+                              <input
+                                type="number"
+                                min={0.3}
+                                max={1.8}
+                                step={0.05}
+                                value={customWidthM}
+                                onChange={(e) => {
+                                  const v = parseFloat(e.target.value);
+                                  if (Number.isNaN(v)) {
+                                    setCustomWidthM(0.3);
+                                  } else {
+                                    setCustomWidthM(Math.min(1.8, v));
+                                  }
+                                }}
+                                onBlur={() =>
+                                  setCustomWidthM(
+                                    Number(
+                                      Math.max(
+                                        0.3,
+                                        Math.min(1.8, Number(customWidthM) || 1.0)
+                                      ).toFixed(2)
+                                    )
+                                  )
+                                }
+                                style={{ fontFamily: "'Outfit', sans-serif" }}
+                                className="w-20 text-right bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-2xl font-extrabold text-[#0D1117]"
+                              />
+                              <span className="font-mono text-xs text-[#0D1117]/40">
+                                m
+                              </span>
+                            </div>
+                          </div>
+
+                          <input
+                            type="range"
+                            min={0.3}
+                            max={1.8}
+                            step={0.05}
+                            value={clampedCustomWidthM}
+                            onChange={(e) =>
+                              setCustomWidthM(
+                                Math.min(1.8, Math.max(0.3, parseFloat(e.target.value) || 1.0))
+                              )
+                            }
+                            className="w-full accent-[#0052FF] cursor-pointer h-1 bg-[#0D1117]/15 rounded-lg"
+                          />
+                        </div>
+
+                        {/* Height up to 5.00 m */}
+                        <div className="space-y-3">
+                          <div className="flex items-baseline justify-between">
+                            <div>
+                              <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/55 block">
+                                Altura de la Placa
+                              </label>
+                              <span className="font-mono text-[10px] text-[#0D1117]/40">
+                                Límite máx: 5.00 m
+                              </span>
+                            </div>
+                            <div className="flex items-baseline gap-1">
+                              <input
+                                type="number"
+                                min={0.5}
+                                max={5.0}
+                                step={0.05}
+                                value={customHeightM}
+                                onChange={(e) => {
+                                  const v = parseFloat(e.target.value);
+                                  if (Number.isNaN(v)) {
+                                    setCustomHeightM(0.5);
+                                  } else {
+                                    setCustomHeightM(Math.min(5.0, v));
+                                  }
+                                }}
+                                onBlur={() =>
+                                  setCustomHeightM(
+                                    Number(
+                                      Math.max(
+                                        0.5,
+                                        Math.min(5.0, Number(customHeightM) || 2.1)
+                                      ).toFixed(2)
+                                    )
+                                  )
+                                }
+                                style={{ fontFamily: "'Outfit', sans-serif" }}
+                                className="w-20 text-right bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-2xl font-extrabold text-[#0D1117]"
+                              />
+                              <span className="font-mono text-xs text-[#0D1117]/40">
+                                m
+                              </span>
+                            </div>
+                          </div>
+
+                          <input
+                            type="range"
+                            min={0.5}
+                            max={5.0}
+                            step={0.05}
+                            value={clampedCustomHeightM}
+                            onChange={(e) =>
+                              setCustomHeightM(
+                                Math.min(5.0, Math.max(0.5, parseFloat(e.target.value) || 2.1))
+                              )
+                            }
+                            className="w-full accent-[#0052FF] cursor-pointer h-1 bg-[#0D1117]/15 rounded-lg"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Live Custom Plaque Breakdown */}
+                      <div className="pt-4 border-t border-[#0D1117]/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="space-y-1">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/45 block">
+                            Especificación de Placa a Medida
+                          </span>
+                          <div className="text-xs text-[#0D1117]/75">
+                            <strong>
+                              {clampedCustomWidthM.toFixed(2)} ×{' '}
+                              {clampedCustomHeightM.toFixed(2)} m
+                            </strong>{' '}
+                            ({effectivePlaque.areaM2.toFixed(2)} m²) ·{' '}
+                            {effectivePlaque.weightKg} kg/placa ·{' '}
+                            {formatPrice(customRatePerM2Mxn, { decimals: 2 })}/m²
+                          </div>
+                        </div>
+
+                        <div className="sm:text-right">
+                          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0052FF] block">
+                            Precio Aproximado / Placa
+                          </span>
+                          <span
+                            style={{ fontFamily: "'Outfit', sans-serif" }}
+                            className="text-xl font-extrabold text-[#0D1117] tabular-nums"
+                          >
+                            {formatPrice(effectivePlaque.priceMXN, {
+                              decimals: 2,
+                              showCode: true
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </section>
+
+                {/* SECTION 03: PRECIO APROXIMADO & WHATSAPP QUOTE CTA */}
+                <section className="pt-4 border-t border-[#0D1117]/[0.08] space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0052FF] font-semibold block">
+                        Precio Aproximado · {sheetsRequired}{' '}
+                        {sheetsRequired === 1 ? 'placa' : 'placas'} (
+                        {totalWeightKg.toLocaleString('es-MX')} kg de plomo)
+                      </span>
+                      <div
+                        style={{ fontFamily: "'Outfit', sans-serif" }}
+                        className="text-4xl font-extrabold tracking-tight text-[#0D1117] mt-1 tabular-nums"
+                      >
+                        {formatPrice(totalApproximateMXN, { decimals: 2 })}{' '}
+                        {currency === 'MXN' && (
+                          <span className="text-xs font-mono uppercase tracking-[0.16em] text-[#0D1117]/40 font-normal">
+                            MXN
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-[#0D1117]/45 mt-1">
+                        * Precio aproximado sujeto a confirmación de corte y costo de flete a {clientCity || 'obra'}.
+                      </p>
+                    </div>
+                    <span className="font-mono text-[11px] text-[#0D1117]/45">
+                      SKU: {effectivePlaque.sku}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSaveAndSendWhatsApp}
+                    className="w-full py-4 px-6 rounded-full bg-[#0D1117] hover:bg-[#0052FF] text-white text-xs font-mono uppercase tracking-[0.18em] transition-all flex items-center justify-center gap-2.5"
+                  >
+                    <span>Enviar Cotización por WhatsApp</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </button>
+
+                  {savedRecordId && (
+                    <p className="font-mono text-xs text-emerald-700">
+                      ✓ Cotización registrada con folio {savedRecordId}. Abriendo WhatsApp...
+                    </p>
+                  )}
+
+                  <div className="pt-1 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#0D1117]/55">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
+                      <span>Plomo 99.9% certificado</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Truck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
+                      <span>Envío a los 32 estados</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <FileCheck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
+                      <span>Factura CFDI 4.0</span>
+                    </div>
+                  </div>
+                </section>
               </div>
-            </form>
+            )}
           </div>
         </div>
 

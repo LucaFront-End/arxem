@@ -11,7 +11,52 @@ export const DEFAULT_WIX_SITE_ID = 'ebc20975-b554-4b9d-ab8e-b4161268a4be';
 export const WIX_STORES_APP_ID = '1380b703-ce81-ff05-f115-39571d94dfcd';
 export const WIX_CHECKOUT_BASE_URL = 'https://dilodigitalmx.wixsite.com/arxem';
 export const WIX_CMS_GLASS_COLLECTION = 'vidriosemplomados';
+export const WIX_CMS_LEAD_M2_COLLECTION = 'preciosplomo';
 export const DEFAULT_FX_MARGIN_MXN = 0.80;
+
+export const DEFAULT_LEAD_M2_RATES_MXN: Record<string, number> = {
+  '0.5': 790.0,
+  '1': 1471.08,
+  '1.5': 2149.16,
+  '2': 2827.76,
+  '2.5': 3534.7,
+  '3': 4241.64
+};
+
+export function resolveLeadPricePerM2Mxn(
+  thicknessMm: number,
+  ratesMap: Record<string, number> = DEFAULT_LEAD_M2_RATES_MXN
+): number {
+  const cleanT = Math.max(0.2, Number(thicknessMm) || 1);
+  const exactKey = String(Number(cleanT.toFixed(2)));
+  if (ratesMap[exactKey] && ratesMap[exactKey] > 0) {
+    return ratesMap[exactKey];
+  }
+
+  const pts = Object.entries(ratesMap)
+    .map(([k, v]) => ({ t: Number(k), price: Number(v) }))
+    .filter((p) => Number.isFinite(p.t) && p.t > 0 && p.price > 0)
+    .sort((a, b) => a.t - b.t);
+
+  if (pts.length === 0) return Number((cleanT * 1471.08).toFixed(2));
+  if (cleanT <= pts[0].t) {
+    return Number(((cleanT / pts[0].t) * pts[0].price).toFixed(2));
+  }
+  const last = pts[pts.length - 1];
+  if (cleanT >= last.t) {
+    return Number(((cleanT / last.t) * last.price).toFixed(2));
+  }
+
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    if (cleanT >= a.t && cleanT <= b.t) {
+      const ratio = (cleanT - a.t) / (b.t - a.t);
+      return Number((a.price + ratio * (b.price - a.price)).toFixed(2));
+    }
+  }
+  return Number((cleanT * 1471.08).toFixed(2));
+}
 
 export interface ExchangeRateInfo {
   baseRate: number;
@@ -30,6 +75,7 @@ export interface ExchangeRateInfo {
 export interface LiveCatalogResult {
   products: CatalogProduct[];
   exchangeRate: ExchangeRateInfo;
+  leadM2RatesMxn?: Record<string, number>;
   cmsUsdItemsCount: number;
   syncedAt: string;
   source: 'wix-headless' | 'static-fallback';
@@ -1060,9 +1106,99 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
       }
     }
 
+    // Build live Lead m² rates (derived from live catalog + optional Wix CMS collection `preciosplomo` / `costoplomom2`)
+    const leadM2RatesMxn: Record<string, number> = { ...DEFAULT_LEAD_M2_RATES_MXN };
+    const lpe12 = finalProducts.find((p) => p.sku.toUpperCase() === 'LPE12');
+    const lpe125 = finalProducts.find((p) => p.sku.toUpperCase() === 'LPE125');
+    const lpe122 = finalProducts.find((p) => p.sku.toUpperCase() === 'LPE122');
+    if (lpe12 && lpe12.basePrice > 0) {
+      leadM2RatesMxn['1'] = Number((lpe12.basePrice / 2).toFixed(2));
+      leadM2RatesMxn['0.5'] = Number((leadM2RatesMxn['1'] * 0.54).toFixed(2));
+    }
+    if (lpe125 && lpe125.basePrice > 0) {
+      leadM2RatesMxn['1.5'] = Number((lpe125.basePrice / 2).toFixed(2));
+    }
+    if (lpe122 && lpe122.basePrice > 0) {
+      leadM2RatesMxn['2'] = Number((lpe122.basePrice / 2).toFixed(2));
+      leadM2RatesMxn['2.5'] = Number(((leadM2RatesMxn['2'] / 2) * 2.5).toFixed(2));
+      leadM2RatesMxn['3'] = Number(((leadM2RatesMxn['2'] / 2) * 3).toFixed(2));
+    }
+
+    const m2CollectionCandidates = [
+      WIX_CMS_LEAD_M2_COLLECTION,
+      'costoplomom2',
+      'costoplomo'
+    ];
+    const m2Responses = await Promise.all(
+      m2CollectionCandidates.map((colName) =>
+        fetchJsonWithTimeout<{
+          dataItems?: Array<{
+            data?: Record<string, unknown>;
+          }>;
+        }>(
+          'https://www.wixapis.com/wix-data/v2/items/query',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: accessToken
+            },
+            body: JSON.stringify({
+              dataCollectionId: colName,
+              query: { paging: { limit: 100, offset: 0 } },
+              consistentRead: true
+            })
+          },
+          2500
+        )
+      )
+    );
+
+    for (const m2Res of m2Responses) {
+      const m2Items = m2Res?.dataItems ?? [];
+      if (m2Items.length > 0) {
+        for (const row of m2Items) {
+          const d = row.data;
+          if (!d || d._publishStatus === 'DRAFT') continue;
+          const rawThick = String(
+            d.grosor ?? d.espesor ?? d.espesorMm ?? d.title ?? ''
+          )
+            .replace(',', '.')
+            .replace(/[^0-9.]/g, '');
+          const thickNum = Number(rawThick);
+          if (!(thickNum > 0)) continue;
+
+          const usdVal = Number(
+            d.precioEnUsd ?? d.costoUsd ?? d.costoM2Usd ?? d.priceUsd ?? 0
+          );
+          const mxnVal = Number(
+            d.precioM2 ??
+              d.costoPorM2 ??
+              d.precioPorM2 ??
+              d.costoM2 ??
+              d.costo ??
+              d.precio ??
+              0
+          );
+          const finalRate =
+            usdVal > 0
+              ? Number((usdVal * exchangeRate.effectiveRate).toFixed(2))
+              : mxnVal > 0
+              ? Number(mxnVal.toFixed(2))
+              : 0;
+
+          if (finalRate > 0) {
+            leadM2RatesMxn[String(Number(thickNum.toFixed(2)))] = finalRate;
+          }
+        }
+        break;
+      }
+    }
+
     return {
       products: finalProducts,
       exchangeRate,
+      leadM2RatesMxn,
       cmsUsdItemsCount,
       syncedAt,
       source: 'wix-headless'
@@ -1071,6 +1207,7 @@ export async function fetchLiveCatalogWithWixAndBanxico(options?: {
     return {
       products,
       exchangeRate,
+      leadM2RatesMxn: { ...DEFAULT_LEAD_M2_RATES_MXN },
       cmsUsdItemsCount: 0,
       syncedAt,
       source: 'static-fallback'

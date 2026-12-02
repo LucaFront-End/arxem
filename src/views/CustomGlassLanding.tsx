@@ -1,13 +1,13 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
+  ArrowRight,
   ArrowUpRight,
   Check,
   Plus,
   Minus,
   ShieldCheck,
   Truck,
-  FileCheck,
-  Sparkles
+  FileCheck
 } from 'lucide-react';
 import { CatalogProduct } from '../data/catalogData';
 import { useCatalog } from '../context/CatalogContext';
@@ -636,11 +636,18 @@ const IsometricGlassVisualizer: React.FC<{
   );
 };
 
+const CALC_LEAD_STORAGE_KEY = 'arxem_calc_lead_v1';
+
 export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
   onSelectProduct,
   onAddToCart
 }) => {
   const { products, currency, formatPrice } = useCatalog();
+
+  // 2-Step Lead-First State
+  const [calcStep, setCalcStep] = useState<1 | 2>(1);
+  const [leadSubmitted, setLeadSubmitted] = useState<boolean>(false);
+
   const [widthCm, setWidthCm] = useState<number>(60.96); // 24"
   const [heightCm, setHeightCm] = useState<number>(91.44); // 36"
   const [selectedSpecId, setSelectedSpecId] = useState<string>('china-8mm');
@@ -649,12 +656,31 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
   const [includeWoodCrate, setIncludeWoodCrate] = useState<boolean>(true);
   const [viewMode, setViewMode] = useState<StageMode>('auto');
 
-  // Client Lead Form
+  // Client Lead Form (Step 01)
   const [clientName, setClientName] = useState('');
   const [clientCompany, setClientCompany] = useState('');
   const [clientPhone, setClientPhone] = useState('');
   const [clientCity, setClientCity] = useState('');
   const [savedRecordId, setSavedRecordId] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(CALC_LEAD_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        clientName?: string;
+        clientCompany?: string;
+        clientPhone?: string;
+        clientCity?: string;
+      };
+      if (parsed.clientName) setClientName(parsed.clientName);
+      if (parsed.clientCompany) setClientCompany(parsed.clientCompany);
+      if (parsed.clientPhone) setClientPhone(parsed.clientPhone);
+      if (parsed.clientCity) setClientCity(parsed.clientCity);
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
 
   const liveSpecsMeta = useMemo(() => {
     const refSpecs: Record<string, { sku: string; areaM2: number }> = {
@@ -712,8 +738,48 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
     return originMatch.length > 0 ? originMatch.slice(0, 3) : glasses.slice(0, 3);
   }, [products, activeSpec]);
 
-  const handleSaveAndSendWhatsApp = (e: React.FormEvent) => {
+  const handleLeadStepSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanName = clientName.trim();
+    const cleanPhone = clientPhone.trim();
+    const cleanCity = clientCity.trim();
+    if (!cleanName || !cleanPhone || !cleanCity) return;
+
+    try {
+      window.sessionStorage.setItem(
+        CALC_LEAD_STORAGE_KEY,
+        JSON.stringify({
+          clientName: cleanName,
+          clientCompany: clientCompany.trim(),
+          clientPhone: cleanPhone,
+          clientCity: cleanCity,
+          roomType
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+
+    saveQuoteToCMS({
+      type: 'VIDRIO_PERSONALIZADO',
+      clientName: cleanName,
+      clientCompany: clientCompany.trim() || 'Proyecto Hospitalario / Clínica',
+      clientPhone: cleanPhone,
+      clientCity: cleanCity,
+      summary: `Paso 1 registrado — Interés en Vidrio Emplomado a Medida (${roomType})`,
+      specs: {
+        pasoInicial: 'Completado',
+        tipoSala: roomType
+      },
+      estimatedTotalMXN: totalEstimatedMXN,
+      status: 'GUARDADO_EN_CMS'
+    });
+
+    setLeadSubmitted(true);
+    setCalcStep(2);
+  };
+
+  const handleSaveAndSendWhatsApp = () => {
     const nameToUse = clientName.trim() || 'Ingeniero / Especialista Clínico';
     const companyToUse = clientCompany.trim() || 'Proyecto Hospitalario / Clínica';
     const cityToUse = clientCity.trim() || 'México';
@@ -756,7 +822,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
       `• *Tipo de Sala:* ${roomType}`,
       `• *Cantidad:* ${quantity} pieza(s)`,
       `• *Embalaje Huacal de Madera:* ${includeWoodCrate ? 'Sí, blindado para envío' : 'Recolección local'}`,
-      `• *Inversión Estimada:* $${totalEstimatedMXN.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`,
+      `• *Precio Aproximado:* $${totalEstimatedMXN.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`,
       ``,
       `👤 *DATOS DE CONTACTO:*`,
       `• *Nombre:* ${nameToUse}`,
@@ -799,12 +865,12 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
           </div>
 
           <p className="text-sm sm:text-base text-[#0D1117]/60 max-w-md font-light leading-relaxed">
-            Dimensiona el cristal de observación radiológica al milímetro. El modelo isométrico 3D calcula en vivo la masa estructural, atenuación equivalente en plomo (mm Pb) e inversión estimada.
+            Dimensiona el cristal de observación radiológica al milímetro. El modelo isométrico 3D calcula en vivo la masa estructural, atenuación equivalente en plomo (mm Pb) y precio aproximado.
           </p>
         </header>
 
         {/* ===================================================================
-            2. SPLIT-SCREEN WORKSPACE (LEFT 3D STAGE + RIGHT FRAMELESS CONTROLS)
+            2. SPLIT-SCREEN WORKSPACE (LEFT 3D STAGE + RIGHT 2-STEP FLOW)
         =================================================================== */}
         <div className="pt-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* ─── LEFT STICKY 3D ISOMETRIC STUDIO STAGE (Cols 1-6) ─── */}
@@ -916,214 +982,179 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
 
               <div>
                 <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 block">
-                  Inversión Est.
+                  Precio Aprox.
                 </span>
-                <span
-                  style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className="text-lg font-extrabold text-[#0D1117] mt-1 block tabular-nums"
-                >
-                  {formatPrice(totalEstimatedMXN, { decimals: 0 })}
-                </span>
+                {calcStep === 2 ? (
+                  <span
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                    className="text-lg font-extrabold text-[#0D1117] mt-1 block tabular-nums"
+                  >
+                    {formatPrice(totalEstimatedMXN, { decimals: 0 })}
+                  </span>
+                ) : (
+                  <span className="font-mono text-xs font-semibold text-[#0052FF] mt-2 block">
+                    Ver en Paso 02 →
+                  </span>
+                )}
               </div>
             </div>
           </div>
 
-          {/* ─── RIGHT FRAMELESS CONFIGURATION STEPS (Cols 7-12) ─── */}
-          <div className="lg:col-span-6 space-y-12">
-            {/* STEP 01: DIMENSIONS */}
-            <section className="space-y-6">
-              <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
-                  01 / Dimensiones del Cristal
-                </span>
-                <span className="font-mono text-[11px] text-[#0052FF]">
-                  Corte con tolerancia ±1 mm
-                </span>
-              </div>
-
-              {/* Minimalist Preset Pills */}
-              <div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/40 block mb-2.5">
-                  Medidas estándar rápidas
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {STANDARD_PRESETS.map((preset) => {
-                    const active =
-                      Math.abs(widthCm - preset.wCm) < 0.5 &&
-                      Math.abs(heightCm - preset.hCm) < 0.5;
-                    return (
-                      <button
-                        key={preset.label}
-                        type="button"
-                        onClick={() => {
-                          setWidthCm(preset.wCm);
-                          setHeightCm(preset.hCm);
-                        }}
-                        className={`px-3.5 py-2 rounded-full font-mono text-xs transition-all ${
-                          active
-                            ? 'bg-[#0D1117] text-white font-semibold'
-                            : 'bg-white text-[#0D1117]/70 hover:text-[#0D1117]'
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Frameless Sliders for Width & Height */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-2">
-                <div className="space-y-3">
-                  <div className="flex items-baseline justify-between">
-                    <label className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#0D1117]/55">
-                      Ancho (cm)
-                    </label>
-                    <div className="flex items-baseline gap-1.5">
-                      <input
-                        type="number"
-                        min={10}
-                        max={250}
-                        step={0.1}
-                        value={widthCm}
-                        onChange={(e) => setWidthCm(parseFloat(e.target.value) || 20)}
-                        style={{ fontFamily: "'Outfit', sans-serif" }}
-                        className="w-20 text-right bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-2xl font-extrabold text-[#0D1117]"
-                      />
-                      <span className="font-mono text-xs text-[#0D1117]/40">
-                        cm ({widthInches}")
-                      </span>
-                    </div>
-                  </div>
-                  <input
-                    type="range"
-                    min={15}
-                    max={200}
-                    step={0.5}
-                    value={widthCm}
-                    onChange={(e) => setWidthCm(parseFloat(e.target.value) || 20)}
-                    className="w-full accent-[#0D1117] cursor-pointer h-1 bg-[#0D1117]/15 rounded-lg"
-                  />
-                </div>
-
-                <div className="space-y-3">
-                  <div className="flex items-baseline justify-between">
-                    <label className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#0D1117]/55">
-                      Alto (cm)
-                    </label>
-                    <div className="flex items-baseline gap-1.5">
-                      <input
-                        type="number"
-                        min={10}
-                        max={250}
-                        step={0.1}
-                        value={heightCm}
-                        onChange={(e) => setHeightCm(parseFloat(e.target.value) || 25)}
-                        style={{ fontFamily: "'Outfit', sans-serif" }}
-                        className="w-20 text-right bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-2xl font-extrabold text-[#0D1117]"
-                      />
-                      <span className="font-mono text-xs text-[#0D1117]/40">
-                        cm ({heightInches}")
-                      </span>
-                    </div>
-                  </div>
-                  <input
-                    type="range"
-                    min={15}
-                    max={220}
-                    step={0.5}
-                    value={heightCm}
-                    onChange={(e) => setHeightCm(parseFloat(e.target.value) || 25)}
-                    className="w-full accent-[#0D1117] cursor-pointer h-1 bg-[#0D1117]/15 rounded-lg"
-                  />
-                </div>
-              </div>
-            </section>
-
-            {/* STEP 02: THICKNESS & ORIGIN */}
-            <section className="space-y-4">
-              <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
-                  02 / Espesor, Origen y Equivalencia (mm Pb)
-                </span>
-                <span className="font-mono text-[11px] text-[#0D1117]/40">
-                  {liveSpecsMeta.specs.length} especificaciones
-                </span>
-              </div>
-
-              <div className="divide-y divide-[#0D1117]/[0.08] border-b border-[#0D1117]/[0.08]">
-                {liveSpecsMeta.specs.map((spec) => {
-                  const isSelected = spec.id === selectedSpecId;
-                  return (
-                    <button
-                      key={spec.id}
-                      type="button"
-                      onClick={() => setSelectedSpecId(spec.id)}
-                      className={`w-full py-4 px-4 text-left transition-all flex items-center justify-between gap-4 rounded-2xl ${
-                        isSelected
-                          ? 'bg-[#0D1117] text-white my-1'
-                          : 'hover:bg-white/70 text-[#0D1117]'
-                      }`}
-                    >
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <span
-                            style={{ fontFamily: "'Outfit', sans-serif" }}
-                            className="font-bold text-base"
-                          >
-                            {spec.label}
-                          </span>
-                          <span
-                            className={`font-mono text-[11px] px-2.5 py-0.5 rounded-full ${
-                              isSelected
-                                ? 'bg-[#0052FF] text-white'
-                                : 'bg-[#0052FF]/10 text-[#0052FF]'
-                            }`}
-                          >
-                            {spec.pbEquivalency}
-                          </span>
-                        </div>
-                        <p
-                          className={`text-xs font-light ${
-                            isSelected ? 'text-white/65' : 'text-[#0D1117]/50'
-                          }`}
-                        >
-                          {spec.recommendedRooms.join(' · ')}
-                        </p>
-                      </div>
-
-                      <div className="text-right shrink-0">
-                        <span
-                          className={`font-mono text-xs block ${
-                            isSelected ? 'text-white/80' : 'text-[#0D1117]/55'
-                          }`}
-                        >
-                          {spec.densityGcm3} g/cm³
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* STEP 03: ROOM APPLICATION & QUANTITY */}
-            <section className="space-y-6">
-              <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
-                  03 / Aplicación Clínica y Embalaje
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-end">
+          {/* ─── RIGHT COLUMN: 2-STEP FLOW (Cols 7-12) ─── */}
+          <div className="lg:col-span-6 space-y-10">
+            {/* 2-Step Minimalist Progress Header */}
+            <div className="grid grid-cols-2 gap-3 p-1.5 rounded-2xl bg-white border border-[#0D1117]/[0.08]">
+              <button
+                type="button"
+                onClick={() => setCalcStep(1)}
+                className={`py-3 px-4 rounded-xl text-left transition-all flex items-center justify-between ${
+                  calcStep === 1
+                    ? 'bg-[#0D1117] text-white'
+                    : 'text-[#0D1117]/65 hover:text-[#0D1117]'
+                }`}
+              >
                 <div>
-                  <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/45 block mb-2">
+                  <span
+                    className={`font-mono text-[10px] uppercase tracking-[0.18em] block ${
+                      calcStep === 1 ? 'text-white/60' : 'text-[#0D1117]/40'
+                    }`}
+                  >
+                    Paso 01 / 02
+                  </span>
+                  <span
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                    className="text-sm font-bold block mt-0.5"
+                  >
+                    Datos del Proyecto
+                  </span>
+                </div>
+                {leadSubmitted && calcStep !== 1 && (
+                  <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-700 flex items-center justify-center">
+                    <Check className="w-3 h-3" />
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={!leadSubmitted}
+                onClick={() => {
+                  if (leadSubmitted) setCalcStep(2);
+                }}
+                className={`py-3 px-4 rounded-xl text-left transition-all flex items-center justify-between ${
+                  calcStep === 2
+                    ? 'bg-[#0D1117] text-white'
+                    : leadSubmitted
+                    ? 'text-[#0D1117]/65 hover:text-[#0D1117]'
+                    : 'text-[#0D1117]/30 cursor-not-allowed'
+                }`}
+              >
+                <div>
+                  <span
+                    className={`font-mono text-[10px] uppercase tracking-[0.18em] block ${
+                      calcStep === 2 ? 'text-white/60' : 'text-current opacity-70'
+                    }`}
+                  >
+                    Paso 02 / 02
+                  </span>
+                  <span
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                    className="text-sm font-bold block mt-0.5"
+                  >
+                    Medidas y Precio Aprox.
+                  </span>
+                </div>
+              </button>
+            </div>
+
+            {calcStep === 1 ? (
+              /* ===============================================================
+                 PASO 01: SOLICITAR DATOS DE CONTACTO PRIMERO
+              =============================================================== */
+              <form
+                onSubmit={handleLeadStepSubmit}
+                className="p-7 sm:p-9 rounded-[28px] bg-white border border-[#0D1117]/[0.07] space-y-7"
+              >
+                <div className="space-y-2 border-b border-[#0D1117]/[0.08] pb-5">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0052FF] block">
+                    PASO 01 · REGISTRO DE PROYECTO CLÍNICO O ARQUITECTÓNICO
+                  </span>
+                  <h2
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                    className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0D1117]"
+                  >
+                    Ingresa tus datos para configurar el vidrio emplomado.
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#0D1117]/55 font-light leading-relaxed">
+                    En el Paso 02 podrás dimensionar ancho, alto, origen (China, Alemania o Francia) y obtener el precio aproximado inmediato.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="space-y-1.5">
+                    <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/50 block">
+                      Nombre / Arquitecto / Especialista *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      placeholder="Ej. Dra. Sofía Ramírez"
+                      className="w-full py-3 bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/30"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/50 block">
+                      Hospital, Clínica o Constructora
+                    </label>
+                    <input
+                      type="text"
+                      value={clientCompany}
+                      onChange={(e) => setClientCompany(e.target.value)}
+                      placeholder="Opcional"
+                      className="w-full py-3 bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/30"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/50 block">
+                      WhatsApp / Teléfono (10 dígitos) *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={clientPhone}
+                      onChange={(e) => setClientPhone(e.target.value)}
+                      placeholder="Ej. 55 1234 5678"
+                      className="w-full py-3 bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/30"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/50 block">
+                      Ciudad y Estado de entrega *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={clientCity}
+                      onChange={(e) => setClientCity(e.target.value)}
+                      placeholder="Ej. Guadalajara, Jal."
+                      className="w-full py-3 bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/30"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/50 block">
                     Tipo de Sala Radiológica
                   </label>
                   <select
                     value={roomType}
                     onChange={(e) => setRoomType(e.target.value)}
-                    className="w-full py-3 px-4 rounded-2xl bg-white border border-[#0D1117]/10 text-sm text-[#0D1117] focus:outline-none focus:border-[#0D1117]"
+                    className="w-full py-3.5 px-4 rounded-2xl bg-[#F7F7F4] border border-[#0D1117]/10 text-sm text-[#0D1117] focus:outline-none focus:border-[#0D1117]"
                   >
                     <option value="Rayos X Convencional">Sala de Rayos X Convencional</option>
                     <option value="Tomografía Axial (CT)">Sala de Tomografía (CT / TAC)</option>
@@ -1134,154 +1165,368 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                   </select>
                 </div>
 
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/45 block mb-2">
-                      Piezas
-                    </span>
-                    <div className="inline-flex items-center rounded-full bg-white border border-[#0D1117]/10 px-2 py-1">
-                      <button
-                        type="button"
-                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-[#0D1117]/60 hover:text-[#0D1117]"
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="w-9 text-center font-mono text-sm font-semibold">
-                        {quantity}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setQuantity((q) => q + 1)}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-[#0D1117]/60 hover:text-[#0D1117]"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setIncludeWoodCrate((v) => !v)}
-                    className={`flex-1 py-3.5 px-4 rounded-2xl border text-left transition-all flex items-center justify-between ${
-                      includeWoodCrate
-                        ? 'bg-white border-[#0D1117] text-[#0D1117]'
-                        : 'bg-transparent border-[#0D1117]/15 text-[#0D1117]/50'
-                    }`}
-                  >
-                    <span className="text-xs font-medium">Huacal de Madera</span>
-                    <span
-                      className={`w-4 h-4 rounded-full flex items-center justify-center ${
-                        includeWoodCrate ? 'bg-[#0D1117] text-white' : 'border border-[#0D1117]/30'
-                      }`}
-                    >
-                      {includeWoodCrate && <Check className="w-2.5 h-2.5" />}
-                    </span>
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            {/* STEP 04: MINIMALIST QUOTE FORM */}
-            <form onSubmit={handleSaveAndSendWhatsApp} className="space-y-6 pt-2">
-              <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
-                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
-                  04 / Solicitar Cotización Formal
-                </span>
-                <span className="font-mono text-[11px] text-emerald-700">
-                  Respuesta inmediata de ingeniería
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <input
-                  type="text"
-                  required
-                  value={clientName}
-                  onChange={(e) => setClientName(e.target.value)}
-                  placeholder="Nombre / Arquitecto / Especialista *"
-                  className="py-3 bg-transparent border-b border-[#0D1117]/15 focus:border-[#0D1117] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/35"
-                />
-                <input
-                  type="text"
-                  value={clientCompany}
-                  onChange={(e) => setClientCompany(e.target.value)}
-                  placeholder="Hospital, Clínica o Constructora"
-                  className="py-3 bg-transparent border-b border-[#0D1117]/15 focus:border-[#0D1117] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/35"
-                />
-                <input
-                  type="tel"
-                  required
-                  value={clientPhone}
-                  onChange={(e) => setClientPhone(e.target.value)}
-                  placeholder="WhatsApp / Teléfono (10 dígitos) *"
-                  className="py-3 bg-transparent border-b border-[#0D1117]/15 focus:border-[#0D1117] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/35"
-                />
-                <input
-                  type="text"
-                  required
-                  value={clientCity}
-                  onChange={(e) => setClientCity(e.target.value)}
-                  placeholder="Ciudad y Estado de entrega *"
-                  className="py-3 bg-transparent border-b border-[#0D1117]/15 focus:border-[#0D1117] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/35"
-                />
-              </div>
-
-              {/* Total Summary + Primary CTA */}
-              <div className="pt-4 space-y-4">
-                <div className="flex items-baseline justify-between">
-                  <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 block">
-                      Inversión Estimada ({quantity} {quantity === 1 ? 'pieza' : 'piezas'})
-                    </span>
-                    <div
-                      style={{ fontFamily: "'Outfit', sans-serif" }}
-                      className="text-4xl font-extrabold tracking-tight text-[#0D1117] mt-0.5 tabular-nums"
-                    >
-                      {formatPrice(totalEstimatedMXN, { decimals: 2 })}{' '}
-                      {currency === 'MXN' && (
-                        <span className="text-xs font-mono uppercase tracking-[0.16em] text-[#0D1117]/40 font-normal">
-                          MXN
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <span className="font-mono text-[11px] text-[#0D1117]/45">
-                    Flete en huacal asegurado
-                  </span>
-                </div>
-
                 <button
                   type="submit"
                   className="w-full py-4 px-6 rounded-full bg-[#0D1117] hover:bg-[#0052FF] text-white text-xs font-mono uppercase tracking-[0.18em] transition-all flex items-center justify-center gap-2.5"
                 >
-                  <span>Enviar Especificación por WhatsApp</span>
-                  <ArrowUpRight className="w-4 h-4" />
+                  <span>Continuar al Configurador (Paso 02)</span>
+                  <ArrowRight className="w-4 h-4" />
                 </button>
 
-                {savedRecordId && (
-                  <p className="font-mono text-xs text-emerald-700">
-                    ✓ Configuración registrada con folio {savedRecordId}. Abriendo WhatsApp...
-                  </p>
-                )}
-              </div>
+                <div className="pt-1 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#0D1117]/55">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
+                    <span>Certificado NOM-229</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Truck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
+                    <span>Huacal de madera</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <FileCheck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
+                    <span>Factura CFDI 4.0</span>
+                  </div>
+                </div>
+              </form>
+            ) : (
+              /* ===============================================================
+                 PASO 02: DIMENSIONES, ORIGEN Y PRECIO APROXIMADO
+              =============================================================== */
+              <div className="space-y-11">
+                {/* Compact Lead Confirmation Bar */}
+                <div className="py-3 px-4 rounded-2xl bg-white border border-[#0D1117]/[0.08] flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-700 flex items-center justify-center shrink-0">
+                      <Check className="w-3 h-3" />
+                    </span>
+                    <span className="text-xs text-[#0D1117]/75 truncate">
+                      <strong className="font-semibold text-[#0D1117]">
+                        {clientName}
+                      </strong>{' '}
+                      · {clientCity} · {roomType}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCalcStep(1)}
+                    className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0052FF] hover:underline shrink-0"
+                  >
+                    Editar datos
+                  </button>
+                </div>
 
-              {/* Subtle Trust Guarantees */}
-              <div className="pt-2 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#0D1117]/55">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
-                  <span>Certificado NOM-229</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Truck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
-                  <span>Huacal de madera</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <FileCheck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
-                  <span>Factura CFDI 4.0</span>
+                {/* SECTION 01: DIMENSIONS */}
+                <section className="space-y-6">
+                  <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
+                      01 / Dimensiones del Cristal
+                    </span>
+                    <span className="font-mono text-[11px] text-[#0052FF]">
+                      Corte con tolerancia ±1 mm
+                    </span>
+                  </div>
+
+                  {/* Minimalist Preset Pills */}
+                  <div>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/40 block mb-2.5">
+                      Medidas estándar rápidas
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {STANDARD_PRESETS.map((preset) => {
+                        const active =
+                          Math.abs(widthCm - preset.wCm) < 0.5 &&
+                          Math.abs(heightCm - preset.hCm) < 0.5;
+                        return (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => {
+                              setWidthCm(preset.wCm);
+                              setHeightCm(preset.hCm);
+                            }}
+                            className={`px-3.5 py-2 rounded-full font-mono text-xs transition-all ${
+                              active
+                                ? 'bg-[#0D1117] text-white font-semibold'
+                                : 'bg-white text-[#0D1117]/70 hover:text-[#0D1117]'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Frameless Sliders for Width & Height */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-2">
+                    <div className="space-y-3">
+                      <div className="flex items-baseline justify-between">
+                        <label className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#0D1117]/55">
+                          Ancho (cm)
+                        </label>
+                        <div className="flex items-baseline gap-1.5">
+                          <input
+                            type="number"
+                            min={10}
+                            max={250}
+                            step={0.1}
+                            value={widthCm}
+                            onChange={(e) => setWidthCm(parseFloat(e.target.value) || 20)}
+                            style={{ fontFamily: "'Outfit', sans-serif" }}
+                            className="w-20 text-right bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-2xl font-extrabold text-[#0D1117]"
+                          />
+                          <span className="font-mono text-xs text-[#0D1117]/40">
+                            cm ({widthInches}")
+                          </span>
+                        </div>
+                      </div>
+                      <input
+                        type="range"
+                        min={15}
+                        max={200}
+                        step={0.5}
+                        value={widthCm}
+                        onChange={(e) => setWidthCm(parseFloat(e.target.value) || 20)}
+                        className="w-full accent-[#0D1117] cursor-pointer h-1 bg-[#0D1117]/15 rounded-lg"
+                      />
+                    </div>
+
+                    <div className="space-y-3">
+                      <div className="flex items-baseline justify-between">
+                        <label className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#0D1117]/55">
+                          Alto (cm)
+                        </label>
+                        <div className="flex items-baseline gap-1.5">
+                          <input
+                            type="number"
+                            min={10}
+                            max={250}
+                            step={0.1}
+                            value={heightCm}
+                            onChange={(e) => setHeightCm(parseFloat(e.target.value) || 25)}
+                            style={{ fontFamily: "'Outfit', sans-serif" }}
+                            className="w-20 text-right bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-2xl font-extrabold text-[#0D1117]"
+                          />
+                          <span className="font-mono text-xs text-[#0D1117]/40">
+                            cm ({heightInches}")
+                          </span>
+                        </div>
+                      </div>
+                      <input
+                        type="range"
+                        min={15}
+                        max={220}
+                        step={0.5}
+                        value={heightCm}
+                        onChange={(e) => setHeightCm(parseFloat(e.target.value) || 25)}
+                        className="w-full accent-[#0D1117] cursor-pointer h-1 bg-[#0D1117]/15 rounded-lg"
+                      />
+                    </div>
+                  </div>
+                </section>
+
+                {/* SECTION 02: THICKNESS & ORIGIN */}
+                <section className="space-y-4">
+                  <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
+                      02 / Espesor, Origen y Equivalencia (mm Pb)
+                    </span>
+                    <span className="font-mono text-[11px] text-[#0D1117]/40">
+                      {liveSpecsMeta.specs.length} especificaciones
+                    </span>
+                  </div>
+
+                  <div className="divide-y divide-[#0D1117]/[0.08] border-b border-[#0D1117]/[0.08]">
+                    {liveSpecsMeta.specs.map((spec) => {
+                      const isSelected = spec.id === selectedSpecId;
+                      return (
+                        <button
+                          key={spec.id}
+                          type="button"
+                          onClick={() => setSelectedSpecId(spec.id)}
+                          className={`w-full py-4 px-4 text-left transition-all flex items-center justify-between gap-4 rounded-2xl ${
+                            isSelected
+                              ? 'bg-[#0D1117] text-white my-1'
+                              : 'hover:bg-white/70 text-[#0D1117]'
+                          }`}
+                        >
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <span
+                                style={{ fontFamily: "'Outfit', sans-serif" }}
+                                className="font-bold text-base"
+                              >
+                                {spec.label}
+                              </span>
+                              <span
+                                className={`font-mono text-[11px] px-2.5 py-0.5 rounded-full ${
+                                  isSelected
+                                    ? 'bg-[#0052FF] text-white'
+                                    : 'bg-[#0052FF]/10 text-[#0052FF]'
+                                }`}
+                              >
+                                {spec.pbEquivalency}
+                              </span>
+                            </div>
+                            <p
+                              className={`text-xs font-light ${
+                                isSelected ? 'text-white/65' : 'text-[#0D1117]/50'
+                              }`}
+                            >
+                              {spec.recommendedRooms.join(' · ')}
+                            </p>
+                          </div>
+
+                          <div className="text-right shrink-0">
+                            <span
+                              className={`font-mono text-xs block ${
+                                isSelected ? 'text-white/80' : 'text-[#0D1117]/55'
+                              }`}
+                            >
+                              {spec.densityGcm3} g/cm³
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* SECTION 03: QUANTITY, PACKAGING & PRECIO APROXIMADO */}
+                <section className="space-y-6">
+                  <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
+                      03 / Cantidad y Embalaje de Seguridad
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-end">
+                    <div>
+                      <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/45 block mb-2">
+                        Tipo de Sala Radiológica
+                      </label>
+                      <select
+                        value={roomType}
+                        onChange={(e) => setRoomType(e.target.value)}
+                        className="w-full py-3 px-4 rounded-2xl bg-white border border-[#0D1117]/10 text-sm text-[#0D1117] focus:outline-none focus:border-[#0D1117]"
+                      >
+                        <option value="Rayos X Convencional">Sala de Rayos X Convencional</option>
+                        <option value="Tomografía Axial (CT)">Sala de Tomografía (CT / TAC)</option>
+                        <option value="Mastografía">Sala de Mastografía</option>
+                        <option value="Consultorio Dental / CBCT">Gabinete Dental / CBCT</option>
+                        <option value="Hemodinamia / Quirófano">Hemodinamia / Quirófano</option>
+                        <option value="Clínica Veterinaria">Sala Radiológica Veterinaria</option>
+                      </select>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/45 block mb-2">
+                          Piezas
+                        </span>
+                        <div className="inline-flex items-center rounded-full bg-white border border-[#0D1117]/10 px-2 py-1">
+                          <button
+                            type="button"
+                            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-[#0D1117]/60 hover:text-[#0D1117]"
+                          >
+                            <Minus className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="w-9 text-center font-mono text-sm font-semibold">
+                            {quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setQuantity((q) => q + 1)}
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-[#0D1117]/60 hover:text-[#0D1117]"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setIncludeWoodCrate((v) => !v)}
+                        className={`flex-1 py-3.5 px-4 rounded-2xl border text-left transition-all flex items-center justify-between ${
+                          includeWoodCrate
+                            ? 'bg-white border-[#0D1117] text-[#0D1117]'
+                            : 'bg-transparent border-[#0D1117]/15 text-[#0D1117]/50'
+                        }`}
+                      >
+                        <span className="text-xs font-medium">Huacal de Madera</span>
+                        <span
+                          className={`w-4 h-4 rounded-full flex items-center justify-center ${
+                            includeWoodCrate ? 'bg-[#0D1117] text-white' : 'border border-[#0D1117]/30'
+                          }`}
+                        >
+                          {includeWoodCrate && <Check className="w-2.5 h-2.5" />}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
+                {/* SECTION 04: PRECIO APROXIMADO + WHATSAPP CTA */}
+                <div className="pt-4 border-t border-[#0D1117]/[0.08] space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0052FF] font-semibold block">
+                        Precio Aproximado ({quantity} {quantity === 1 ? 'pieza' : 'piezas'})
+                      </span>
+                      <div
+                        style={{ fontFamily: "'Outfit', sans-serif" }}
+                        className="text-4xl font-extrabold tracking-tight text-[#0D1117] mt-1 tabular-nums"
+                      >
+                        {formatPrice(totalEstimatedMXN, { decimals: 2 })}{' '}
+                        {currency === 'MXN' && (
+                          <span className="text-xs font-mono uppercase tracking-[0.16em] text-[#0D1117]/40 font-normal">
+                            MXN
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-[#0D1117]/45 mt-1">
+                        * Precio aproximado sujeto a validación de corte y flete asegurado a {clientCity || 'destino'}.
+                      </p>
+                    </div>
+                    <span className="font-mono text-[11px] text-[#0D1117]/45">
+                      Flete en huacal asegurado
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleSaveAndSendWhatsApp}
+                    className="w-full py-4 px-6 rounded-full bg-[#0D1117] hover:bg-[#0052FF] text-white text-xs font-mono uppercase tracking-[0.18em] transition-all flex items-center justify-center gap-2.5"
+                  >
+                    <span>Enviar Especificación por WhatsApp</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </button>
+
+                  {savedRecordId && (
+                    <p className="font-mono text-xs text-emerald-700">
+                      ✓ Configuración registrada con folio {savedRecordId}. Abriendo WhatsApp...
+                    </p>
+                  )}
+
+                  {/* Subtle Trust Guarantees */}
+                  <div className="pt-1 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#0D1117]/55">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
+                      <span>Certificado NOM-229</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Truck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
+                      <span>Huacal de madera</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <FileCheck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
+                      <span>Factura CFDI 4.0</span>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </form>
+            )}
           </div>
         </div>
 
