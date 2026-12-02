@@ -4,6 +4,7 @@ import { slugifyProduct } from './catalogFeed.js';
 import type { StoreCollectionId, StoreFilterState } from './storeUrl.js';
 
 export const BRAND_SUFFIX = 'ARXEM PROTECCIÓN CONTRA RAYOS X';
+export const PRODUCT_BRAND_SUFFIX = 'ARXEM Protección contra Rayos X';
 export const DEFAULT_SITE_ORIGIN = 'https://arxem.mx';
 
 export interface SeoMetadataEntry {
@@ -316,11 +317,11 @@ export function resolveSeoMetadata(params: {
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 95);
-    const description = `${selectedProduct.name} (${cleanText}). Cotiza o compra en México con ${BRAND_SUFFIX}.`;
+    const description = `${selectedProduct.name} (${cleanText}). Cotiza o compra en México con ${PRODUCT_BRAND_SUFFIX}.`;
     const inStock = selectedProduct.inventory !== 'OUT_OF_STOCK';
 
     return {
-      title: `${selectedProduct.name} | ${BRAND_SUFFIX}`,
+      title: `${selectedProduct.name} | ${PRODUCT_BRAND_SUFFIX}`,
       description,
       primaryKeyword: selectedProduct.name.toLowerCase(),
       secondaryKeywords: [
@@ -354,6 +355,18 @@ export function resolveSeoMetadata(params: {
           itemCondition: 'https://schema.org/NewCondition'
         }
       }
+    };
+  }
+
+  if (activeRoute === 'admin-meta') {
+    return {
+      title: `Administrador Meta Pixel y Código Global | ${PRODUCT_BRAND_SUFFIX}`,
+      description: 'Consola privada de seguimiento, scripts globales y feeds de catálogo.',
+      primaryKeyword: 'admin meta arxem',
+      secondaryKeywords: [],
+      canonicalPath: '/admin-meta',
+      robots: 'noindex, nofollow',
+      ogType: 'website'
     };
   }
 

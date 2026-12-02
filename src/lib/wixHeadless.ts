@@ -25,6 +25,8 @@ export const DEFAULT_LEAD_M2_RATES_MXN: Record<string, number> = {
 };
 
 export const DEFAULT_GLASS_M2_RATES_MXN: Record<string, number> = {
+  '0.5': 34500,
+  '0.8': 41500,
   '8': 51500,
   '10': 69500,
   '12': 73500
@@ -90,7 +92,8 @@ export function resolveGlassPricePerM2Mxn(
   origin?: string,
   ratesMap: Record<string, number> = DEFAULT_GLASS_M2_RATES_MXN
 ): number {
-  const cleanT = String(Math.round(Number(thicknessMm) || 8));
+  const numT = Number(thicknessMm) || 8;
+  const cleanT = String(Number(numT.toFixed(2)));
   const normOrigin = (origin || '')
     .toLowerCase()
     .normalize('NFD')

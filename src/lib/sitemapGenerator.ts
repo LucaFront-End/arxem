@@ -7,6 +7,7 @@ import {
 } from './wixHeadless.js';
 
 export const DEFAULT_SITEMAP_SITE_URL = 'https://arxem.mx';
+export const PRODUCT_SITEMAP_BRAND = 'ARXEM Protección contra Rayos X';
 
 export type SitemapGroupType =
   | 'index'
@@ -189,10 +190,45 @@ export async function generateProductosSitemapXml(options: {
     const fullLoc = `${cleanSite}/producto/${slug}`;
     if (seenUrls.has(fullLoc)) continue;
     seenUrls.add(fullLoc);
-    entries.push(buildUrlEntry(fullLoc, lastmod, 'daily', '0.8'));
+
+    const imageUrl = (product.media?.[0] || '').trim();
+    const productTitle = `${product.name} | ${PRODUCT_SITEMAP_BRAND}`;
+    const rawCaption = (
+      product.plainText ||
+      `${product.name} — ${product.subcategory || product.masterCategory}`
+    )
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 180);
+
+    const lines = [
+      '  <url>',
+      `    <loc>${xmlEscape(fullLoc)}</loc>`,
+      `    <lastmod>${lastmod}</lastmod>`,
+      '    <changefreq>daily</changefreq>',
+      '    <priority>0.85</priority>'
+    ];
+
+    if (imageUrl) {
+      lines.push(
+        '    <image:image>',
+        `      <image:loc>${xmlEscape(imageUrl)}</image:loc>`,
+        `      <image:title>${xmlEscape(productTitle)}</image:title>`,
+        `      <image:caption>${xmlEscape(`${rawCaption} — ${PRODUCT_SITEMAP_BRAND}`)}</image:caption>`,
+        '    </image:image>'
+      );
+    }
+
+    lines.push('  </url>');
+    entries.push(lines.join('\n'));
   }
 
-  return wrapUrlset(entries);
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+    ...entries,
+    '</urlset>'
+  ].join('\n');
 }
 
 export async function generateArxemSitemapXml(options: {

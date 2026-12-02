@@ -30,7 +30,7 @@ interface GlassSpecOption {
   id: string;
   label: string;
   shortLabel: string;
-  thicknessMm: 8 | 10 | 12;
+  thicknessMm: 0.5 | 0.8 | 8 | 10 | 12;
   pbEquivalency: string;
   densityGcm3: number;
   pricePerSqMeterMXN: number;
@@ -38,6 +38,26 @@ interface GlassSpecOption {
 }
 
 const GLASS_SPECS: GlassSpecOption[] = [
+  {
+    id: '0.5mm',
+    label: '0.5 mm de espesor',
+    shortLabel: '0.5 mm',
+    thicknessMm: 0.5,
+    pbEquivalency: '0.5 mm Pb',
+    densityGcm3: 4.1,
+    pricePerSqMeterMXN: 34500,
+    recommendedRooms: ['Blindaje Ligero', 'Ventanillas Compactas', 'Odontología']
+  },
+  {
+    id: '0.8mm',
+    label: '0.8 mm de espesor',
+    shortLabel: '0.8 mm',
+    thicknessMm: 0.8,
+    pbEquivalency: '0.8 mm Pb',
+    densityGcm3: 4.15,
+    pricePerSqMeterMXN: 41500,
+    recommendedRooms: ['Periapical / Panorámico', 'Veterinaria', 'Laboratorio']
+  },
   {
     id: '8mm',
     label: '8 mm de espesor',
@@ -622,7 +642,7 @@ const CALC_LEAD_STORAGE_KEY = 'arxem_calc_lead_v1';
 interface ParsedStandardGlassItem {
   id: string;
   sku: string;
-  thicknessMm: 8 | 10 | 12;
+  thicknessMm: 0.5 | 0.8 | 8 | 10 | 12;
   specId: string;
   wCm: number;
   hCm: number;
@@ -642,11 +662,19 @@ function parseStandardGlassCatalog(
   const byKey = new Map<string, ParsedStandardGlassItem>();
 
   for (const p of glassProducts) {
-    const combinedText = `${p.name} ${p.leadEquivalency}`;
-    const thickMatch = combinedText.match(/\b(8|10|12)\s*mm\b/i);
-    const rawThick = thickMatch ? Number(thickMatch[1]) : 8;
-    const thicknessMm: 8 | 10 | 12 =
-      rawThick === 12 ? 12 : rawThick === 10 ? 10 : 8;
+    const combinedText = `${p.name} ${p.sku || ''} ${p.plainText || ''}`;
+    let thicknessMm: 0.5 | 0.8 | 8 | 10 | 12 = 8;
+    if (/(?:^|[^\d])0[.,]5\s*mm\b/i.test(combinedText)) {
+      thicknessMm = 0.5;
+    } else if (/(?:^|[^\d])0[.,]8\s*mm\b/i.test(combinedText)) {
+      thicknessMm = 0.8;
+    } else if (/(?:^|[^\d.,])12\s*mm\b/i.test(combinedText)) {
+      thicknessMm = 12;
+    } else if (/(?:^|[^\d.,])10\s*mm\b/i.test(combinedText)) {
+      thicknessMm = 10;
+    } else if (/(?:^|[^\d.,])8\s*mm\b/i.test(combinedText)) {
+      thicknessMm = 8;
+    }
 
     const specId = `${thicknessMm}mm`;
 
@@ -728,9 +756,9 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
   const [calcStep, setCalcStep] = useState<1 | 2>(1);
   const [leadSubmitted, setLeadSubmitted] = useState<boolean>(false);
 
-  // Selected Thickness Group (8 mm, 10 mm, 12 mm) & Custom Dimensions
+  // Selected Thickness Group (0.5 mm, 0.8 mm, 8 mm, 10 mm, 12 mm) & Custom Dimensions
   const [selectedThicknessGroup, setSelectedThicknessGroup] = useState<
-    8 | 10 | 12
+    0.5 | 0.8 | 8 | 10 | 12
   >(8);
   const [widthCm, setWidthCm] = useState<number>(60.96); // 24"
   const [heightCm, setHeightCm] = useState<number>(91.44); // 36"
@@ -864,7 +892,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
     return thickMatch.length > 0 ? thickMatch.slice(0, 3) : glasses.slice(0, 3);
   }, [products, activeSpec.thicknessMm]);
 
-  const handleThicknessGroupSelect = (thick: 8 | 10 | 12) => {
+  const handleThicknessGroupSelect = (thick: 0.5 | 0.8 | 8 | 10 | 12) => {
     setSelectedThicknessGroup(thick);
     if (activeSpec.thicknessMm !== thick) {
       const firstSpecForThick = liveSpecsMeta.specs.find(
@@ -878,9 +906,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
 
   const handleSpecSelect = (spec: GlassSpecOption) => {
     setSelectedSpecId(spec.id);
-    const tGroup: 8 | 10 | 12 =
-      spec.thicknessMm === 12 ? 12 : spec.thicknessMm === 10 ? 10 : 8;
-    setSelectedThicknessGroup(tGroup);
+    setSelectedThicknessGroup(spec.thicknessMm);
   };
 
   const handleSelectStandardGlass = (item: ParsedStandardGlassItem) => {
@@ -1530,23 +1556,33 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                     </span>
                   </div>
 
-                  {/* 3 Thickness Selector Pills: 8 mm, 10 mm, 12 mm */}
-                  <div className="grid grid-cols-3 gap-3">
+                  {/* 5 Thickness Selector Pills: 0.5 mm, 0.8 mm, 8 mm, 10 mm, 12 mm */}
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                     {(
                       [
                         {
+                          t: 0.5 as const,
+                          sub: '0.5 mm Pb',
+                          use: 'Blindaje Ligero'
+                        },
+                        {
+                          t: 0.8 as const,
+                          sub: '0.8 mm Pb',
+                          use: 'Dental / Vet.'
+                        },
+                        {
                           t: 8 as const,
-                          sub: '1.7 – 2.1 mm Pb',
-                          use: 'Dental / Mamo / RX'
+                          sub: '1.7–2.1 mm Pb',
+                          use: 'Dental / Mamo'
                         },
                         {
                           t: 10 as const,
-                          sub: '2.0 – 2.6 mm Pb',
+                          sub: '2.0–2.6 mm Pb',
                           use: 'Rayos X / CT'
                         },
                         {
                           t: 12 as const,
-                          sub: '2.5 – 2.9 mm Pb',
+                          sub: '2.5–2.9 mm Pb',
                           use: 'Tomografía / Hemo'
                         }
                       ] as const
@@ -1557,14 +1593,14 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                           key={grp.t}
                           type="button"
                           onClick={() => handleThicknessGroupSelect(grp.t)}
-                          className={`py-4 px-4 rounded-2xl text-left transition-all border ${
+                          className={`py-3.5 px-3.5 rounded-2xl text-left transition-all border ${
                             active
                               ? 'bg-[#0D1117] border-[#0D1117] text-white'
                               : 'bg-white border-[#0D1117]/[0.06] text-[#0D1117] hover:border-[#0D1117]/25'
                           }`}
                         >
                           <span
-                            className={`font-mono text-[10px] uppercase tracking-[0.14em] block ${
+                            className={`font-mono text-[9.5px] uppercase tracking-[0.12em] block ${
                               active ? 'text-[#60A5FA]' : 'text-[#0052FF]'
                             }`}
                           >
@@ -1572,12 +1608,12 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                           </span>
                           <span
                             style={{ fontFamily: "'Outfit', sans-serif" }}
-                            className="text-2xl font-extrabold block mt-0.5"
+                            className="text-xl font-extrabold block mt-0.5"
                           >
                             {grp.t} mm
                           </span>
                           <span
-                            className={`text-[11px] block mt-0.5 truncate ${
+                            className={`text-[10.5px] block mt-0.5 truncate ${
                               active ? 'text-white/60' : 'text-[#0D1117]/45'
                             }`}
                           >
@@ -1590,7 +1626,17 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
 
                   {/* Scrollable List of Standard Sizes for Selected Thickness */}
                   <div className="max-h-[310px] overflow-y-auto pr-1 divide-y divide-[#0D1117]/[0.07] rounded-2xl bg-white border border-[#0D1117]/[0.08]">
-                    {standardByThickness.map((std) => {
+                    {standardByThickness.length === 0 ? (
+                      <div className="p-6 text-center space-y-2">
+                        <p className="font-display font-bold text-sm text-[#0D1117]">
+                          Espesor {selectedThicknessGroup} mm disponible bajo corte a medida
+                        </p>
+                        <p className="text-xs text-[#0D1117]/60 max-w-md mx-auto">
+                          Define ancho y alto en la sección inferior (02 / Medidas Personalizadas) para obtener tu cotización inmediata en {selectedThicknessGroup} mm.
+                        </p>
+                      </div>
+                    ) : (
+                      standardByThickness.map((std) => {
                       const isCurrentSize =
                         activeSpec.thicknessMm === std.thicknessMm &&
                         Math.abs(widthCm - std.wCm) <= 1.2 &&
@@ -1653,7 +1699,8 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                           </div>
                         </div>
                       );
-                    })}
+                    })
+                    )}
                   </div>
                 </section>
 
@@ -1673,12 +1720,12 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                     </span>
                   </div>
 
-                  {/* Custom Thickness Selector (8mm, 10mm, 12mm) */}
+                  {/* Custom Thickness Selector (0.5mm, 0.8mm, 8mm, 10mm, 12mm) */}
                   <div className="space-y-2.5">
                     <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/50 block">
-                      Grosor del Cristal (8 mm · 10 mm · 12 mm)
+                      Grosor del Cristal (0.5 mm · 0.8 mm · 8 mm · 10 mm · 12 mm)
                     </label>
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
                       {liveSpecsMeta.specs.map((spec) => {
                         const isSelected = spec.id === selectedSpecId;
                         return (

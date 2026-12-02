@@ -36,11 +36,27 @@ interface HeroPreset {
   label: string;
   pb: string;
   density: string;
-  thicknessMm: 8 | 10 | 12;
+  thicknessMm: 0.5 | 0.8 | 8 | 10 | 12;
   thickFactor: number;
 }
 
 const HERO_PRESETS: HeroPreset[] = [
+  {
+    id: '0.5mm',
+    label: '0.5 mm',
+    pb: '0.5 mm Pb',
+    density: '4.1 g/cm³',
+    thicknessMm: 0.5,
+    thickFactor: 0.45
+  },
+  {
+    id: '0.8mm',
+    label: '0.8 mm',
+    pb: '0.8 mm Pb',
+    density: '4.15 g/cm³',
+    thicknessMm: 0.8,
+    thickFactor: 0.56
+  },
   {
     id: '8mm',
     label: '8 mm',
@@ -1283,23 +1299,77 @@ const STORY_CHAPTERS: StoryAttributeChapter[] = [
   }
 ];
 
+type GlassThicknessValue = '0.5' | '0.8' | '8' | '10' | '12';
+type GlassThicknessTab = 'all' | GlassThicknessValue | 'personalizado';
+
+const THICKNESS_META: Record<
+  GlassThicknessValue,
+  { pbLabel: string; density: string; order: number }
+> = {
+  '0.5': { pbLabel: '0.5 mm Pb (Blindaje Ligero)', density: '4.1 g/cm³', order: 0.5 },
+  '0.8': { pbLabel: '0.8 mm Pb (Estándar Ligero)', density: '4.15 g/cm³', order: 0.8 },
+  '8': { pbLabel: '1.7 – 1.92 mm Pb (8 mm)', density: '4.2 g/cm³', order: 8 },
+  '10': { pbLabel: '2.0 – 2.40 mm Pb (10 mm)', density: '4.35 g/cm³', order: 10 },
+  '12': { pbLabel: '2.5 – 2.90 mm Pb (12 mm)', density: '4.4 g/cm³', order: 12 }
+};
+
+function extractGlassThicknessKey(p: CatalogProduct): GlassThicknessValue {
+  const primaryText = `${p.name || ''} ${p.sku || ''} ${p.plainText || ''}`;
+  const skuUpper = (p.sku || '').trim().toUpperCase();
+
+  if (/(?:^|[^\d])0[.,]5\s*mm\b/i.test(primaryText) || /^VE0?5/i.test(skuUpper)) {
+    return '0.5';
+  }
+  if (/(?:^|[^\d])0[.,]8\s*mm\b/i.test(primaryText) || /^VE0?8/i.test(skuUpper)) {
+    return '0.8';
+  }
+  if (/(?:^|[^\d.,])12\s*mm\b/i.test(primaryText) || /^VE12/i.test(skuUpper)) {
+    return '12';
+  }
+  if (/(?:^|[^\d.,])10\s*mm\b/i.test(primaryText) || /^VE10/i.test(skuUpper)) {
+    return '10';
+  }
+  if (/(?:^|[^\d.,])8\s*mm\b/i.test(primaryText) || /^VE8/i.test(skuUpper)) {
+    return '8';
+  }
+  return '8';
+}
+
 /** Extracts approximate width & height in cm from a product name for proportional visual scale */
 function parseDimensionsCm(name: string): { wCm: number; hCm: number; label: string } {
-  const cmMatch = name.match(/(\d+)\s*[x×]\s*(\d+)\s*cm/i);
+  const meterMatch = name.match(
+    /(\d*\.\d+|\d+(?:\.\d+)?)\s*[xX×]\s*(\d*\.\d+|\d+(?:\.\d+)?)\s*m\b/i
+  );
+  if (meterMatch) {
+    const w = Math.round(parseFloat(meterMatch[1]) * 100);
+    const h = Math.round(parseFloat(meterMatch[2]) * 100);
+    if (w > 0 && h > 0) {
+      return { wCm: w, hCm: h, label: `${w} × ${h} cm` };
+    }
+  }
+  const cmMatch = name.match(
+    /(\d+(?:\.\d+)?)\s*[xX×]\s*(\d+(?:\.\d+)?)\s*cm\b/i
+  );
   if (cmMatch) {
     const w = parseFloat(cmMatch[1]);
     const h = parseFloat(cmMatch[2]);
-    return { wCm: w, hCm: h, label: `${w} × ${h} cm` };
+    if (w > 0 && h > 0) {
+      return { wCm: w, hCm: h, label: `${w} × ${h} cm` };
+    }
   }
-  const inMatch = name.match(/(\d+)\s*[x×]\s*(\d+)/);
+  const inMatch = name.match(
+    /(\d+(?:\.\d+)?)\s*["”']?\s*[xX×]\s*(\d+(?:\.\d+)?)\s*["”']?/i
+  );
   if (inMatch) {
     const wIn = parseFloat(inMatch[1]);
     const hIn = parseFloat(inMatch[2]);
-    return {
-      wCm: Math.round(wIn * 2.54),
-      hCm: Math.round(hIn * 2.54),
-      label: `${wIn}" × ${hIn}"`
-    };
+    if (wIn > 0 && hIn > 0) {
+      return {
+        wCm: Math.round(wIn * 2.54),
+        hCm: Math.round(hIn * 2.54),
+        label: `${wIn}" × ${hIn}"`
+      };
+    }
   }
   return { wCm: 61, hCm: 91, label: '24" × 36"' };
 }
@@ -1309,28 +1379,38 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
   onAddToCart,
   onNavigate
 }) => {
-  const { products, currency, formatPrice } = useCatalog();
-  const [heroPreset, setHeroPreset] = useState<HeroPreset>(HERO_PRESETS[1]);
+  const { products, currency, formatPrice, getGlassPricePerM2Mxn } = useCatalog();
+  const [heroPreset, setHeroPreset] = useState<HeroPreset>(HERO_PRESETS[3]);
   const [activeChapterIdx, setActiveChapterIdx] = useState<number>(0);
   const [chapterProgress, setChapterProgress] = useState<number>(0.35);
   const chapterRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const [thicknessFilter, setThicknessFilter] = useState<'all' | '8' | '10' | '12'>('all');
+  const [thicknessFilter, setThicknessFilter] = useState<GlassThicknessTab>('all');
+  const [customThickMm, setCustomThickMm] = useState<GlassThicknessValue>('8');
+  const [customWidthCm, setCustomWidthCm] = useState<number>(60);
+  const [customHeightCm, setCustomHeightCm] = useState<number>(90);
   const [justAddedId, setJustAddedId] = useState<string | null>(null);
 
   const allLeadGlassProducts = useMemo(() => {
-    return products.filter(
+    const list = products.filter(
       (p) => p.storePillar === 'vidrios-emplomados' && p.variants.length <= 1
     );
+    return [...list].sort((a, b) => {
+      const tA = THICKNESS_META[extractGlassThicknessKey(a)].order;
+      const tB = THICKNESS_META[extractGlassThicknessKey(b)].order;
+      if (tA !== tB) return tA - tB;
+      const dA = parseDimensionsCm(a.name);
+      const dB = parseDimensionsCm(b.name);
+      return dA.wCm * dA.hCm - dB.wCm * dB.hCm;
+    });
   }, [products]);
 
   const filteredGlassProducts = useMemo(() => {
-    return allLeadGlassProducts.filter((p) => {
-      if (thicknessFilter === 'all') return true;
-      return new RegExp(`\\b${thicknessFilter}\\s*mm\\b`, 'i').test(
-        `${p.name} ${p.leadEquivalency}`
-      );
-    });
+    if (thicknessFilter === 'all') return allLeadGlassProducts;
+    if (thicknessFilter === 'personalizado') return [];
+    return allLeadGlassProducts.filter(
+      (p) => extractGlassThicknessKey(p) === thicknessFilter
+    );
   }, [allLeadGlassProducts, thicknessFilter]);
 
   const [selectedGlass, setSelectedGlass] = useState<CatalogProduct>(
@@ -1350,6 +1430,13 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
       setSelectedGlass(filteredGlassProducts[0]);
     }
   }, [filteredGlassProducts, selectedGlass]);
+
+  const handleThicknessTabSelect = (tab: GlassThicknessTab) => {
+    setThicknessFilter(tab);
+    if (tab !== 'all' && tab !== 'personalizado') {
+      setCustomThickMm(tab);
+    }
+  };
 
   // Sticky scroll observer for Section 02 chapters + continuous scroll progress
   useEffect(() => {
@@ -1416,6 +1503,69 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
 
   const selectedDims = useMemo(() => parseDimensionsCm(selectedGlass.name), [selectedGlass.name]);
   const activeChapter = STORY_CHAPTERS[activeChapterIdx] || STORY_CHAPTERS[0];
+
+  const isCustomMode =
+    thicknessFilter === 'personalizado' || filteredGlassProducts.length === 0;
+  const effectiveCustomThick: GlassThicknessValue =
+    thicknessFilter !== 'all' && thicknessFilter !== 'personalizado'
+      ? thicknessFilter
+      : customThickMm;
+  const clampedCustomW = Math.max(15, Math.min(240, Number(customWidthCm) || 60));
+  const clampedCustomH = Math.max(15, Math.min(120, Number(customHeightCm) || 90));
+  const customAreaM2 = Math.max(0.05, (clampedCustomW / 100) * (clampedCustomH / 100));
+  const customThickMeta = THICKNESS_META[effectiveCustomThick];
+  const customUnitWeightKg = Math.max(
+    1.2,
+    Number(
+      (
+        (clampedCustomW *
+          clampedCustomH *
+          (customThickMeta.order / 10) *
+          4.25) /
+        1000
+      ).toFixed(1)
+    )
+  );
+  const customRatePerM2 = getGlassPricePerM2Mxn(customThickMeta.order);
+  const customEstPriceMxn = Math.max(2500, Math.round(customAreaM2 * customRatePerM2));
+
+  const handleCustomWhatsAppQuote = () => {
+    const wIn = (clampedCustomW / 2.54).toFixed(1);
+    const hIn = (clampedCustomH / 2.54).toFixed(1);
+    saveQuoteToCMS({
+      type: 'VIDRIO_PERSONALIZADO',
+      clientName: 'Especialista / Arquitecto',
+      clientCompany: 'Proyecto Radiológico',
+      clientPhone: 'WhatsApp Directo',
+      clientCity: 'México',
+      summary: `Vidrio Emplomado Personalizado ${clampedCustomW}×${clampedCustomH} cm · ${effectiveCustomThick} mm`,
+      specs: {
+        espesorMm: customThickMeta.order,
+        equivalenciaPb: customThickMeta.pbLabel,
+        anchoCm: clampedCustomW,
+        altoCm: clampedCustomH,
+        areaM2: Number(customAreaM2.toFixed(3)),
+        pesoKg: customUnitWeightKg,
+        precioAproxMXN: customEstPriceMxn
+      },
+      estimatedTotalMXN: customEstPriceMxn,
+      status: 'ENVIADO_WHATSAPP'
+    });
+
+    const msg = [
+      `Hola *ARXEM®*, solicito cotización de *Vidrio Emplomado a Medida (${effectiveCustomThick} mm)*:`,
+      ``,
+      `• *Grosor Seleccionado:* ${effectiveCustomThick} mm (${customThickMeta.pbLabel})`,
+      `• *Medidas:* ${clampedCustomW} × ${clampedCustomH} cm (${wIn}" × ${hIn}")`,
+      `• *Área Óptica:* ${customAreaM2.toFixed(2)} m²`,
+      `• *Peso Estimado:* ${customUnitWeightKg} kg`,
+      `• *Inversión Aproximada:* $${customEstPriceMxn.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`,
+      ``,
+      `¿Me confirman tiempo de corte y envío en caja de madera?`
+    ].join('\n');
+
+    openWhatsAppWithQuote(msg);
+  };
 
   return (
     <div className="min-h-screen bg-[#F7F7F4] text-[#0D1117]">
@@ -1836,24 +1986,30 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
               </h2>
             </div>
 
-            {/* Thickness Pills */}
-            <div className="inline-flex p-1.5 rounded-full bg-white border border-[#0D1117]/[0.08] self-start lg:self-auto">
+            {/* Thickness & Custom Filter Pills */}
+            <div className="inline-flex flex-wrap p-1.5 rounded-3xl lg:rounded-full bg-white border border-[#0D1117]/[0.08] self-start lg:self-auto gap-1">
               {(
                 [
                   { id: 'all', label: 'Todos' },
+                  { id: '0.5', label: '0.5 mm' },
+                  { id: '0.8', label: '0.8 mm' },
                   { id: '8', label: '8 mm' },
                   { id: '10', label: '10 mm' },
-                  { id: '12', label: '12 mm' }
+                  { id: '12', label: '12 mm' },
+                  { id: 'personalizado', label: 'Personalizado' }
                 ] as const
               ).map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setThicknessFilter(tab.id)}
-                  className={`px-4 py-2 rounded-full font-mono text-[11px] uppercase tracking-[0.14em] transition-all ${thicknessFilter === tab.id
-                      ? 'bg-[#0D1117] text-white font-semibold'
+                  onClick={() => handleThicknessTabSelect(tab.id)}
+                  className={`px-3.5 py-2 rounded-full font-mono text-[11px] uppercase tracking-[0.12em] transition-all ${
+                    thicknessFilter === tab.id
+                      ? tab.id === 'personalizado'
+                        ? 'bg-[#0052FF] text-white font-semibold'
+                        : 'bg-[#0D1117] text-white font-semibold'
                       : 'text-[#0D1117]/55 hover:text-[#0D1117]'
-                    }`}
+                  }`}
                 >
                   {tab.label}
                 </button>
@@ -1861,36 +2017,50 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
             </div>
           </div>
 
-          {/* Horizontal Size Scrubber Pills */}
-          <div className="py-6 border-b border-[#0D1117]/[0.08] overflow-x-auto">
-            <div className="flex items-center gap-2 min-w-max">
-              {filteredGlassProducts.map((glass) => {
-                const dims = parseDimensionsCm(glass.name);
-                const active = glass.id === selectedGlass.id;
-                return (
-                  <button
-                    key={glass.id}
-                    type="button"
-                    onClick={() => setSelectedGlass(glass)}
-                    className={`px-4 py-2.5 rounded-full font-mono text-xs transition-all flex items-center gap-2 ${active
-                        ? 'bg-[#0052FF] text-white font-semibold shadow-sm'
-                        : 'bg-white text-[#0D1117]/70 hover:text-[#0D1117]'
+          {/* Horizontal Size Scrubber Pills (Standard Matching Sizes) */}
+          {!isCustomMode ? (
+            <div className="py-6 border-b border-[#0D1117]/[0.08] overflow-x-auto">
+              <div className="flex items-center gap-2 min-w-max">
+                {filteredGlassProducts.map((glass) => {
+                  const dims = parseDimensionsCm(glass.name);
+                  const thickKey = extractGlassThicknessKey(glass);
+                  const active = glass.id === selectedGlass.id;
+                  return (
+                    <button
+                      key={glass.id}
+                      type="button"
+                      onClick={() => setSelectedGlass(glass)}
+                      className={`px-4 py-2.5 rounded-full font-mono text-xs transition-all flex items-center gap-2 ${
+                        active
+                          ? 'bg-[#0052FF] text-white font-semibold shadow-sm'
+                          : 'bg-white text-[#0D1117]/70 hover:text-[#0D1117]'
                       }`}
-                  >
-                    <span>{dims.label}</span>
-                    <span
-                      className={`text-[10px] ${active ? 'text-white/80' : 'text-[#0D1117]/35'
-                        }`}
                     >
-                      · {glass.sku || 'PB'}
-                    </span>
-                  </button>
-                );
-              })}
+                      <span>{dims.label}</span>
+                      <span
+                        className={`text-[10px] ${
+                          active ? 'text-white/80' : 'text-[#0D1117]/35'
+                        }`}
+                      >
+                        · {thickKey}mm{glass.sku ? ` · ${glass.sku}` : ''}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="py-5 border-b border-[#0D1117]/[0.08] flex flex-wrap items-center justify-between gap-3">
+              <span className="font-mono text-xs uppercase tracking-[0.16em] text-[#0052FF] font-semibold">
+                CORTE ESPECIAL Y ESPESORES A MEDIDA · {effectiveCustomThick} MM
+              </span>
+              <span className="font-mono text-[11px] text-[#0D1117]/55">
+                Ajusta ancho, alto y grosor para cotizar tu pieza al milímetro
+              </span>
+            </div>
+          )}
 
-          {/* Split Interactive Stage: Left Proportional Scale Visualizer + Right Purchase Monolith */}
+          {/* Split Interactive Stage: Left Proportional Scale Visualizer + Right Purchase/Custom Monolith */}
           <div className="pt-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             {/* Left Proportional Control-Room Window Scale Stage (Cols 1-7) */}
             <div className="lg:col-span-7">
@@ -1898,7 +2068,9 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                 <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40">
                   <span>ESCALA REAL FRENTE A MURO DE CONTROL (ALTURA 2.10 M)</span>
                   <span className="text-[#0052FF] font-semibold">
-                    {selectedDims.wCm} × {selectedDims.hCm} CM
+                    {isCustomMode
+                      ? `${clampedCustomW} × ${clampedCustomH} CM`
+                      : `${selectedDims.wCm} × ${selectedDims.hCm} CM`}
                   </span>
                 </div>
 
@@ -1912,13 +2084,33 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
 
                     {/* Dynamically Scaled Glass Window Pane */}
                     <motion.div
-                      key={selectedGlass.id}
+                      key={
+                        isCustomMode
+                          ? `custom-${effectiveCustomThick}`
+                          : selectedGlass.id
+                      }
                       initial={{ opacity: 0.6, scale: 0.94 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                       style={{
-                        width: `${Math.min(88, Math.max(24, (selectedDims.wCm / 135) * 100))}%`,
-                        height: `${Math.min(86, Math.max(24, (selectedDims.hCm / 190) * 100))}%`
+                        width: `${Math.min(
+                          88,
+                          Math.max(
+                            22,
+                            ((isCustomMode ? clampedCustomW : selectedDims.wCm) /
+                              135) *
+                              100
+                          )
+                        )}%`,
+                        height: `${Math.min(
+                          86,
+                          Math.max(
+                            22,
+                            ((isCustomMode ? clampedCustomH : selectedDims.hCm) /
+                              190) *
+                              100
+                          )
+                        )}%`
                       }}
                       className="relative rounded-xl border-2 border-[#0052FF] bg-gradient-to-br from-[#0052FF]/[0.10] via-amber-400/[0.08] to-[#0052FF]/[0.18] shadow-[0_20px_50px_-15px_rgba(0,82,255,0.22)] flex flex-col items-center justify-center p-3 text-center"
                     >
@@ -1926,10 +2118,14 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                         style={{ fontFamily: "'Outfit', sans-serif" }}
                         className="font-extrabold text-sm sm:text-base text-[#0D1117]"
                       >
-                        {selectedDims.label}
+                        {isCustomMode
+                          ? `${clampedCustomW} × ${clampedCustomH} cm`
+                          : selectedDims.label}
                       </span>
                       <span className="font-mono text-[10px] text-[#0D1117]/55">
-                        {selectedDims.wCm} × {selectedDims.hCm} cm
+                        {isCustomMode
+                          ? `${effectiveCustomThick} mm · Corte a medida`
+                          : `${selectedDims.wCm} × ${selectedDims.hCm} cm · ${extractGlassThicknessKey(selectedGlass)} mm`}
                       </span>
                     </motion.div>
                   </div>
@@ -1937,140 +2133,280 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                   {/* Studio Cutout Floating Preview in Bottom-Right Corner */}
                   <img
                     src="/products/orbit-01-vidrio.png"
-                    alt={selectedGlass.name}
+                    alt={isCustomMode ? 'Vidrio Emplomado a Medida' : selectedGlass.name}
                     className="hidden sm:block absolute -bottom-2 right-2 w-28 h-28 object-contain drop-shadow-[0_18px_28px_rgba(13,17,23,0.18)] pointer-events-none"
                   />
                 </div>
 
                 <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 pt-3 border-t border-[#0D1117]/[0.06]">
-                  <span>SKU: {selectedGlass.sku || 'STD'}</span>
-                  <span>Masa: {selectedGlass.weight} kg</span>
+                  <span>
+                    {isCustomMode
+                      ? `ESPESOR: ${effectiveCustomThick} MM`
+                      : `SKU: ${selectedGlass.sku || 'STD'}`}
+                  </span>
+                  <span>
+                    Masa:{' '}
+                    {isCustomMode ? customUnitWeightKg : selectedGlass.weight} kg
+                  </span>
                 </div>
               </div>
             </div>
 
-            {/* Right Minimalist Spec & Purchase Monolith (Cols 8-12) */}
-            <div className="lg:col-span-5 space-y-8">
-              <div>
-                <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#0052FF] mb-3">
-                  <span>{selectedGlass.leadEquivalency}</span>
-                  <span>·</span>
-                  <span>SKU {selectedGlass.sku || 'STD'}</span>
+            {/* Right Minimalist Spec & Purchase / Custom Monolith (Cols 8-12) */}
+            {!isCustomMode ? (
+              <div className="lg:col-span-5 space-y-8">
+                <div>
+                  <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#0052FF] mb-3">
+                    <span>{selectedGlass.leadEquivalency}</span>
+                    <span>·</span>
+                    <span>
+                      GROSOR {extractGlassThicknessKey(selectedGlass)} MM
+                    </span>
+                    {selectedGlass.sku && (
+                      <>
+                        <span>·</span>
+                        <span>SKU {selectedGlass.sku}</span>
+                      </>
+                    )}
+                  </div>
+
+                  <h3
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                    className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0D1117] leading-[1.08]"
+                  >
+                    {selectedGlass.name}
+                  </h3>
                 </div>
 
-                <h3
-                  style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0D1117] leading-[1.08]"
-                >
-                  {selectedGlass.name}
-                </h3>
+                {/* Hairline Spec Rows */}
+                <div className="divide-y divide-[#0D1117]/[0.08] border-t border-b border-[#0D1117]/[0.08] text-xs">
+                  <div className="py-3.5 flex items-center justify-between">
+                    <span className="font-mono uppercase tracking-[0.16em] text-[#0D1117]/45">
+                      Dimensiones Nominales
+                    </span>
+                    <span className="font-mono font-semibold text-[#0D1117]">
+                      {selectedDims.label} ({selectedDims.wCm} ×{' '}
+                      {selectedDims.hCm} cm)
+                    </span>
+                  </div>
+                  <div className="py-3.5 flex items-center justify-between">
+                    <span className="font-mono uppercase tracking-[0.16em] text-[#0D1117]/45">
+                      Espesor y Equivalencia
+                    </span>
+                    <span className="font-mono font-semibold text-[#0052FF]">
+                      {extractGlassThicknessKey(selectedGlass)} mm ·{' '}
+                      {selectedGlass.leadEquivalency}
+                    </span>
+                  </div>
+                  <div className="py-3.5 flex items-center justify-between">
+                    <span className="font-mono uppercase tracking-[0.16em] text-[#0D1117]/45">
+                      Peso Físico
+                    </span>
+                    <span className="font-mono font-semibold text-[#0D1117]">
+                      {selectedGlass.weight} kg
+                    </span>
+                  </div>
+                  <div className="py-3.5 flex items-center justify-between">
+                    <span className="font-mono uppercase tracking-[0.16em] text-[#0D1117]/45">
+                      Normativa
+                    </span>
+                    <span className="font-mono font-semibold text-emerald-700">
+                      Cumple NOM-229-SSA1 COFEPRIS
+                    </span>
+                  </div>
+                </div>
+
+                {/* Price + Direct Actions */}
+                <div className="space-y-5">
+                  <div className="flex items-baseline justify-between">
+                    <div>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 block">
+                        Precio Neto Publicado
+                      </span>
+                      <span
+                        style={{ fontFamily: "'Outfit', sans-serif" }}
+                        className="text-4xl font-extrabold text-[#0D1117] mt-0.5 block tabular-nums"
+                      >
+                        {formatPrice(selectedGlass.basePrice, {
+                          priceUsd: selectedGlass.priceUsd,
+                          decimals: 2
+                        })}{' '}
+                        {currency === 'MXN' && (
+                          <span className="text-xs font-mono uppercase tracking-[0.14em] text-[#0D1117]/40 font-normal">
+                            MXN
+                          </span>
+                        )}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onSelectProduct(selectedGlass)}
+                      className="font-mono text-xs uppercase tracking-[0.16em] text-[#0052FF] hover:underline"
+                    >
+                      Ver ficha →
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => onAddToCart(selectedGlass)}
+                      className="py-4 px-5 rounded-full bg-[#0D1117] hover:bg-[#0052FF] text-white font-mono text-xs uppercase tracking-[0.16em] transition-all flex items-center justify-center gap-2"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                      <span>Agregar al Carrito</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleExpressWhatsAppQuote(selectedGlass)}
+                      className="py-4 px-5 rounded-full bg-white hover:bg-[#0D1117] text-[#0D1117] hover:text-white border border-[#0D1117]/15 font-mono text-xs uppercase tracking-[0.16em] transition-all flex items-center justify-center gap-2"
+                    >
+                      <span>Cotizar WhatsApp</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  {/* Minimalist Trust Micro-Row */}
+                  <div className="pt-2 flex flex-wrap items-center gap-4 text-[11px] text-[#0D1117]/50">
+                    <span className="inline-flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#0052FF]" />
+                      Certificado COFEPRIS
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Truck className="w-3.5 h-3.5 text-[#0052FF]" />
+                      Caja de Madera Asegurada
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <FileCheck className="w-3.5 h-3.5 text-[#0052FF]" />
+                      CFDI 4.0
+                    </span>
+                  </div>
+                </div>
               </div>
+            ) : (
+              /* Inline Custom & 0.5mm / 0.8mm Quick Configurator */
+              <div className="lg:col-span-5 space-y-6 p-7 sm:p-8 rounded-[28px] bg-white border border-[#0D1117]/10 shadow-sm">
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0052FF] block mb-1.5">
+                    CONFIGURADOR RÁPIDO A MEDIDA
+                  </span>
+                  <h3
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                    className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0D1117]"
+                  >
+                    Vidrio Emplomado {effectiveCustomThick} mm
+                  </h3>
+                  <p className="text-xs text-[#0D1117]/60 mt-1">
+                    {customThickMeta.pbLabel} · Densidad {customThickMeta.density}
+                  </p>
+                </div>
 
-              {/* Hairline Spec Rows */}
-              <div className="divide-y divide-[#0D1117]/[0.08] border-t border-b border-[#0D1117]/[0.08] text-xs">
-                <div className="py-3.5 flex items-center justify-between">
-                  <span className="font-mono uppercase tracking-[0.16em] text-[#0D1117]/45">
-                    Dimensiones Nominales
-                  </span>
-                  <span className="font-mono font-semibold text-[#0D1117]">
-                    {selectedDims.label} ({selectedDims.wCm} × {selectedDims.hCm} cm)
-                  </span>
+                {/* Thickness Selector inside Custom Card */}
+                <div>
+                  <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/50 block mb-2">
+                    Selecciona el Grosor
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(['0.5', '0.8', '8', '10', '12'] as const).map((tVal) => (
+                      <button
+                        key={tVal}
+                        type="button"
+                        onClick={() => {
+                          setCustomThickMm(tVal);
+                          if (thicknessFilter !== 'personalizado') {
+                            setThicknessFilter(tVal);
+                          }
+                        }}
+                        className={`px-3 py-1.5 rounded-full font-mono text-[11px] font-semibold transition-all ${
+                          effectiveCustomThick === tVal
+                            ? 'bg-[#0D1117] text-white'
+                            : 'bg-[#F7F7F4] text-[#0D1117]/65 hover:text-[#0D1117]'
+                        }`}
+                      >
+                        {tVal} mm
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="py-3.5 flex items-center justify-between">
-                  <span className="font-mono uppercase tracking-[0.16em] text-[#0D1117]/45">
-                    Equivalencia en Plomo
-                  </span>
-                  <span className="font-mono font-semibold text-[#0052FF]">
-                    {selectedGlass.leadEquivalency}
-                  </span>
-                </div>
-                <div className="py-3.5 flex items-center justify-between">
-                  <span className="font-mono uppercase tracking-[0.16em] text-[#0D1117]/45">
-                    Peso Físico
-                  </span>
-                  <span className="font-mono font-semibold text-[#0D1117]">
-                    {selectedGlass.weight} kg
-                  </span>
-                </div>
-                <div className="py-3.5 flex items-center justify-between">
-                  <span className="font-mono uppercase tracking-[0.16em] text-[#0D1117]/45">
-                    Normativa
-                  </span>
-                  <span className="font-mono font-semibold text-emerald-700">
-                    Cumple NOM-229-SSA1 COFEPRIS
-                  </span>
-                </div>
-              </div>
 
-              {/* Price + Direct Actions */}
-              <div className="space-y-5">
-                <div className="flex items-baseline justify-between">
+                {/* Width & Height Inputs */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#0D1117]/50 block">
+                      Ancho (cm)
+                    </label>
+                    <input
+                      type="number"
+                      min={15}
+                      max={240}
+                      value={customWidthCm}
+                      onChange={(e) =>
+                        setCustomWidthCm(parseFloat(e.target.value) || 60)
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F7F4] border border-[#0D1117]/15 font-mono text-sm font-bold text-[#0D1117] focus:border-[#0052FF] focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#0D1117]/50 block">
+                      Alto (cm)
+                    </label>
+                    <input
+                      type="number"
+                      min={15}
+                      max={120}
+                      value={customHeightCm}
+                      onChange={(e) =>
+                        setCustomHeightCm(parseFloat(e.target.value) || 90)
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F7F4] border border-[#0D1117]/15 font-mono text-sm font-bold text-[#0D1117] focus:border-[#0052FF] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Summary Readout */}
+                <div className="p-4 rounded-2xl bg-[#F7F7F4] border border-[#0D1117]/[0.08] flex items-baseline justify-between gap-4">
                   <div>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 block">
-                      Precio Neto Publicado
+                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#0D1117]/45 block">
+                      Inversión Aproximada ({customAreaM2.toFixed(2)} m²)
                     </span>
                     <span
                       style={{ fontFamily: "'Outfit', sans-serif" }}
-                      className="text-4xl font-extrabold text-[#0D1117] mt-0.5 block tabular-nums"
+                      className="text-3xl font-extrabold text-[#0D1117] mt-0.5 block tabular-nums"
                     >
-                      {formatPrice(selectedGlass.basePrice, {
-                        priceUsd: selectedGlass.priceUsd,
-                        decimals: 2
-                      })}{' '}
-                      {currency === 'MXN' && (
-                        <span className="text-xs font-mono uppercase tracking-[0.14em] text-[#0D1117]/40 font-normal">
-                          MXN
-                        </span>
-                      )}
+                      {formatPrice(customEstPriceMxn, {
+                        decimals: 2,
+                        showCode: true
+                      })}
                     </span>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onSelectProduct(selectedGlass)}
-                    className="font-mono text-xs uppercase tracking-[0.16em] text-[#0052FF] hover:underline"
-                  >
-                    Ver ficha →
-                  </button>
+                  <span className="font-mono text-[11px] text-[#0D1117]/50">
+                    {customUnitWeightKg} kg
+                  </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-2.5">
                   <button
                     type="button"
-                    onClick={() => onAddToCart(selectedGlass)}
-                    className="py-4 px-5 rounded-full bg-[#0D1117] hover:bg-[#0052FF] text-white font-mono text-xs uppercase tracking-[0.16em] transition-all flex items-center justify-center gap-2"
+                    onClick={handleCustomWhatsAppQuote}
+                    className="w-full py-4 px-5 rounded-full bg-[#0D1117] hover:bg-[#0052FF] text-white font-mono text-xs uppercase tracking-[0.16em] transition-all flex items-center justify-center gap-2"
                   >
-                    <ShoppingBag className="w-3.5 h-3.5" />
-                    <span>Agregar al Carrito</span>
+                    <span>Cotizar esta Medida por WhatsApp</span>
+                    <ArrowUpRight className="w-4 h-4" />
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => handleExpressWhatsAppQuote(selectedGlass)}
-                    className="py-4 px-5 rounded-full bg-white hover:bg-[#0D1117] text-[#0D1117] hover:text-white border border-[#0D1117]/15 font-mono text-xs uppercase tracking-[0.16em] transition-all flex items-center justify-center gap-2"
+                    onClick={() => onNavigate('vidrio-personalizado')}
+                    className="w-full py-3 px-4 rounded-full bg-[#F7F7F4] hover:bg-[#0D1117]/10 text-[#0D1117] font-mono text-[11px] uppercase tracking-[0.14em] transition-all flex items-center justify-center gap-2"
                   >
-                    <span>Cotizar WhatsApp</span>
+                    <span>Abrir Configurador 3D Completo</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
-
-                {/* Minimalist Trust Micro-Row */}
-                <div className="pt-2 flex flex-wrap items-center gap-4 text-[11px] text-[#0D1117]/50">
-                  <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#0052FF]" />
-                    Certificado COFEPRIS
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Truck className="w-3.5 h-3.5 text-[#0052FF]" />
-                    Caja de Madera Asegurada
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <FileCheck className="w-3.5 h-3.5 text-[#0052FF]" />
-                    CFDI 4.0
-                  </span>
-                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </section>
@@ -2106,7 +2442,10 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
 
           {/* Hairline Architectural Index Table */}
           <div className="divide-y divide-[#0D1117]/[0.08] border-b border-[#0D1117]/[0.08]">
-            {filteredGlassProducts.map((glass, idx) => {
+            {(filteredGlassProducts.length > 0
+              ? filteredGlassProducts
+              : allLeadGlassProducts
+            ).map((glass, idx) => {
               const dims = parseDimensionsCm(glass.name);
               const isAdded = justAddedId === glass.id;
               return (

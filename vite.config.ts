@@ -48,15 +48,67 @@ function arxemCatalogFeedPlugin(): Plugin {
       const isCatalogEndpoint = pathname === '/api/catalog'
       const isFeedEndpoint =
         pathname === '/api/feed' || pathname.startsWith('/catalog-feed/')
+      const isTrackingConfigEndpoint = pathname === '/api/tracking-config'
 
       if (
         !isSitemapEndpoint &&
         !isCheckoutEndpoint &&
         !isOrderEndpoint &&
         !isCatalogEndpoint &&
-        !isFeedEndpoint
+        !isFeedEndpoint &&
+        !isTrackingConfigEndpoint
       ) {
         next()
+        return
+      }
+
+      if (isTrackingConfigEndpoint) {
+        try {
+          let body: Record<string, unknown> | undefined
+          if (req.method === 'POST') {
+            const chunks: Uint8Array[] = []
+            for await (const chunk of req as unknown as AsyncIterable<Uint8Array>) {
+              chunks.push(chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk))
+            }
+            const bodyStr = Buffer.concat(chunks).toString('utf-8')
+            body = bodyStr ? JSON.parse(bodyStr) : {}
+          }
+          const { default: trackingHandler } = await import('./api/tracking-config')
+          const apiReq = {
+            method: req.method,
+            headers: req.headers as Record<string, string | string[] | undefined>,
+            query: Object.fromEntries(parsed.searchParams.entries()),
+            body
+          }
+          const apiRes = {
+            status(code: number) {
+              res.statusCode = code
+              return apiRes
+            },
+            json(payload: unknown) {
+              if (!res.headersSent) {
+                res.setHeader('Content-Type', 'application/json; charset=utf-8')
+              }
+              res.end(JSON.stringify(payload))
+            },
+            end(chunk?: string) {
+              res.end(chunk ?? '')
+            },
+            setHeader(name: string, value: string) {
+              res.setHeader(name, value)
+            }
+          }
+          await trackingHandler(apiReq, apiRes)
+        } catch (err) {
+          res.statusCode = 500
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(
+            JSON.stringify({
+              error: 'Tracking config handler failed',
+              message: err instanceof Error ? err.message : 'Unknown error'
+            })
+          )
+        }
         return
       }
 

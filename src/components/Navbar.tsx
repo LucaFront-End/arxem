@@ -27,7 +27,8 @@ export type ActiveRoute =
   | 'campana-vidrio'
   | 'contacto'
   | 'producto'
-  | 'thank-you';
+  | 'thank-you'
+  | 'admin-meta';
 
 interface NavbarProps {
   activeRoute: ActiveRoute;

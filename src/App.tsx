@@ -35,7 +35,9 @@ import {
   resolveStoreFilterFromNavOptions,
   type StoreFilterState
 } from './lib/storeUrl';
-import { trackAddToCart, trackPageView } from './lib/metaPixel';
+import { trackAddToCart } from './lib/metaPixel';
+import { TrackingScriptsManager } from './components/TrackingScriptsManager';
+import { MetaAdminView } from './views/MetaAdminView';
 
 const DEFAULT_PRODUCT =
   CATALOG_PRODUCTS.find((p) => p.id.includes('b2c5150a')) || CATALOG_PRODUCTS[0];
@@ -118,6 +120,9 @@ function parsePathname(
   if (clean === '/thank-you' || clean === '/gracias') {
     return { route: 'thank-you', product: defaultProd };
   }
+  if (clean === '/admin-meta') {
+    return { route: 'admin-meta', product: defaultProd };
+  }
   if (clean.startsWith('/producto')) {
     const slugPart = decodeURIComponent(clean.replace(/^\/producto\/?/, '')).toLowerCase();
     if (slugPart) {
@@ -167,6 +172,8 @@ function buildUrlForRoute(
       return '/contacto';
     case 'thank-you':
       return '/thank-you';
+    case 'admin-meta':
+      return '/admin-meta';
     case 'producto':
       return `/producto/${slugifyProduct(product || DEFAULT_PRODUCT)}`;
     default:
@@ -262,10 +269,7 @@ export function App() {
     });
   }, [products, activeRoute, selectedProduct.id]);
 
-  // Track route PageViews for Meta Pixel
-  useEffect(() => {
-    trackPageView();
-  }, [activeRoute, selectedIndustry]);
+  const trackingRouteKey = `${activeRoute}:${selectedIndustry}:${selectedProduct.id}:${storeFilter.collection}:${storeFilter.subcategory || ''}:${storeFilter.sector || ''}`;
 
   // Sync browser Back / Forward navigation (popstate)
   useEffect(() => {
@@ -427,6 +431,21 @@ export function App() {
 
   const totalCartCount = cartItems.reduce((sum, it) => sum + it.quantity, 0);
 
+  if (activeRoute === 'admin-meta') {
+    return (
+      <>
+        <SeoManager
+          activeRoute={activeRoute}
+          storeFilter={storeFilter}
+          selectedIndustry={selectedIndustry}
+          selectedProduct={selectedProduct}
+        />
+        <TrackingScriptsManager routeKey={trackingRouteKey} />
+        <MetaAdminView onNavigate={handleNavigate} />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F7F4] text-[#0D1117]">
       <SeoManager
@@ -435,6 +454,7 @@ export function App() {
         selectedIndustry={selectedIndustry}
         selectedProduct={selectedProduct}
       />
+      <TrackingScriptsManager routeKey={trackingRouteKey} />
       <Navbar
         activeRoute={activeRoute}
         activeIndustry={selectedIndustry}

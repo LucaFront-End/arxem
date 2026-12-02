@@ -1,7 +1,7 @@
 import type { CatalogProduct, ProductVariant } from '../data/catalogData';
 import { getCatalogContentId } from './catalogFeed';
 
-type FbqFn = ((...args: unknown[]) => void) & {
+export type FbqFn = ((...args: unknown[]) => void) & {
   callMethod?: (...args: unknown[]) => void;
   queue?: unknown[];
   push?: (...args: unknown[]) => void;
@@ -9,11 +9,19 @@ type FbqFn = ((...args: unknown[]) => void) & {
   version?: string;
 };
 
+interface PendingMetaEvent {
+  eventName: string;
+  payload?: Record<string, unknown>;
+}
+
 declare global {
   interface Window {
     fbq?: FbqFn;
     _fbq?: FbqFn;
     dataLayer?: Array<Record<string, unknown>>;
+    _arxemMetaInitializedIds?: Set<string>;
+    _arxemPendingMetaEvents?: PendingMetaEvent[];
+    _arxemTrackingResolved?: boolean;
   }
 }
 
@@ -61,6 +69,22 @@ function ensureMetaPixel(): FbqFn | undefined {
   return fbqStub;
 }
 
+export function flushPendingMetaPixelEvents(): void {
+  if (typeof window === 'undefined' || typeof window.fbq !== 'function') return;
+  const pending = window._arxemPendingMetaEvents;
+  if (!Array.isArray(pending) || pending.length === 0) return;
+
+  window._arxemPendingMetaEvents = [];
+  for (const item of pending) {
+    if (!item?.eventName) continue;
+    if (item.payload) {
+      window.fbq('track', item.eventName, item.payload);
+    } else {
+      window.fbq('track', item.eventName);
+    }
+  }
+}
+
 function dispatchPixelEvent(
   eventName: string,
   payload?: Record<string, unknown>
@@ -73,6 +97,13 @@ function dispatchPixelEvent(
       fbq('track', eventName, payload);
     } else {
       fbq('track', eventName);
+    }
+  } else if (!window._arxemTrackingResolved) {
+    if (!Array.isArray(window._arxemPendingMetaEvents)) {
+      window._arxemPendingMetaEvents = [];
+    }
+    if (window._arxemPendingMetaEvents.length < 25) {
+      window._arxemPendingMetaEvents.push({ eventName, payload });
     }
   }
 
