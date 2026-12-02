@@ -17,9 +17,14 @@ interface FooterProps {
 }
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+  const useOriginalScript =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('firma') === 'original';
+
   return (
     <StickerSlapFooter
       wordmark="arxem"
+      wordmarkVariant={useOriginalScript ? 'script' : 'formal'}
       navLabel="Catálogo Clínico"
       onNavClick={() => onNavigate('tienda', { pillar: 'catalogo-general' })}
       onHomeClick={() => onNavigate('home')}

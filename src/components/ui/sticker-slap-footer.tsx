@@ -259,15 +259,15 @@ export type StickerKind =
 export type StickerSpec =
   | StickerKind
   | {
-      kind?: StickerKind;
-      node?: React.ReactNode;
-      label?: string;
-      text?: string;
-      x?: number;
-      y?: number;
-      size?: number;
-      rotate?: number;
-    };
+    kind?: StickerKind;
+    node?: React.ReactNode;
+    label?: string;
+    text?: string;
+    x?: number;
+    y?: number;
+    size?: number;
+    rotate?: number;
+  };
 
 export type SocialKind =
   | "linkedin"
@@ -282,6 +282,7 @@ export type Credit = { role: string; name: string };
 
 export interface StickerSlapFooterProps {
   wordmark?: string;
+  wordmarkVariant?: "formal" | "script";
   homeHref?: string;
   onHomeClick?: () => void;
   navLabel?: string;
@@ -483,6 +484,8 @@ const CSS =
   ".ssf.is-in .ssf-pill{animation:ssf-pop .55s cubic-bezier(.2,1.5,.3,1) both;animation-delay:var(--end)}" +
   ".ssf:not(.is-in) .ssf-wm path{visibility:hidden}" +
   ".ssf.is-in .ssf-wm path{animation:ssf-write var(--dur) var(--at) cubic-bezier(.55,.1,.35,1) both}" +
+  ".ssf:not(.is-in) .ssf-wm-formal{opacity:0;transform:translateY(14px)}" +
+  ".ssf.is-in .ssf-wm-formal{animation:ssf-fade .9s .35s cubic-bezier(.2,.9,.2,1) both}" +
   ".ssf:not(.is-in) .ssf-st-slap{opacity:0}" +
   ".ssf.is-in .ssf-st-slap{animation:ssf-slap .55s var(--at) cubic-bezier(.3,1.4,.4,1) both}" +
   ".ssf.is-in .ssf-ring{animation:ssf-ring .65s var(--at) cubic-bezier(.2,.8,.2,1) both}" +
@@ -976,6 +979,7 @@ type Placed = { x: number; y: number };
 
 export default function StickerSlapFooter({
   wordmark = "arxem",
+  wordmarkVariant = "formal",
   homeHref = "#",
   onHomeClick,
   navLabel = "Explorar Catálogo",
@@ -1056,11 +1060,22 @@ export default function StickerSlapFooter({
     y: ((s.y - vbY) / vbH) * 100,
   });
 
+  const isFormal = wordmarkVariant === "formal";
+
   const items = stickers.map((spec, i) => {
     const o = typeof spec === "string" ? { kind: spec } : spec;
     const spot = spots[i] ?? { x: 0, y: -4.5, size: 5.4, rotate: 0, depth: 1 };
     const auto = toPct(spot);
-    const home = { x: o.x ?? auto.x, y: o.y ?? auto.y };
+    const formalPositions = [
+      { x: 14, y: 74, rotate: -4 },
+      { x: 38, y: 63, rotate: 3 },
+      { x: 63, y: 74, rotate: -3 },
+      { x: 86, y: 62, rotate: 4 },
+    ];
+    const fp = formalPositions[i % formalPositions.length];
+    const home = isFormal
+      ? { x: o.x ?? fp.x, y: o.y ?? fp.y }
+      : { x: o.x ?? auto.x, y: o.y ?? auto.y };
     const xf =
       clamp((home.x / 100) * vbW + vbX, 0, word.width) /
       Math.max(word.width, 1);
@@ -1072,13 +1087,15 @@ export default function StickerSlapFooter({
       label: o.label ?? LABELS[(o.kind ?? "nom") as StickerKind],
       home,
       at: moved[i] ?? home,
-      size: o.size ?? (spot.size / vbW) * 100,
-      rotate: o.rotate ?? spot.rotate,
+      size: o.size ?? (isFormal ? 5.2 : (spot.size / vbW) * 100),
+      rotate: o.rotate ?? (isFormal ? fp.rotate : spot.rotate),
       depth: spot.depth,
-      delay: writeAt + drawDur * Math.pow(xf, 0.92) + 0.08,
+      delay: isFormal
+        ? 0.55 + i * 0.14
+        : writeAt + drawDur * Math.pow(xf, 0.92) + 0.08,
     };
   });
-  const endAt = writeAt + drawDur + word.extra.length * 0.16 + 0.35;
+  const endAt = isFormal ? 1.2 : writeAt + drawDur + word.extra.length * 0.16 + 0.35;
 
   useStrokeLengths(rootRef, wordmark + run);
 
@@ -1287,7 +1304,7 @@ export default function StickerSlapFooter({
     "--ssf-accent": accent,
     "--ssf-sans": fontSans,
     "--ssf-wmh": wordmarkMaxHeight,
-    "--ssf-ar": String(round(vbW / cutH)),
+    "--ssf-ar": isFormal ? String(round(1000 / 212)) : String(round(vbW / cutH)),
     minHeight: height,
   } as React.CSSProperties;
 
@@ -1465,55 +1482,100 @@ export default function StickerSlapFooter({
           </div>
         )}
 
-        {/* Self-Writing "arxem" Wordmark + Upgraded Industrial Seals */}
+        {/* Monumental Architectural Wordmark + Industrial Seals */}
         <div className="ssf-stage">
           <div
             className="ssf-stage-in"
             ref={stageRef}
             style={{
-              marginBottom: round(-((vbH - cutH) / vbW) * 100) + "%",
+              marginBottom: isFormal
+                ? "-1.5%"
+                : round(-((vbH - cutH) / vbW) * 100) + "%",
             }}
           >
-            <button
-              type="button"
-              className="ssf-wm-btn"
-              onClick={replay}
-              aria-label={"Redibujar firma " + wordmark}
-            >
+            {isFormal ? (
               <svg
-                key={run}
-                className="ssf-wm"
-                viewBox={[vbX, vbY, vbW, vbH].map(round).join(" ")}
-                aria-hidden="true"
-                focusable="false"
+                key={"formal-" + run}
+                className="ssf-wm-formal"
+                viewBox="0 0 1000 220"
+                style={{ width: "100%", height: "auto", display: "block" }}
+                aria-label={wordmark.toUpperCase()}
               >
-                <g transform={"skewX(-8)"}>
-                  <path
-                    d={word.main}
-                    data-draw=""
-                    style={
-                      {
-                        "--dur": drawDur + "s",
-                        "--at": writeAt + "s",
-                      } as React.CSSProperties
-                    }
-                  />
-                  {word.extra.map((d, k) => (
+                <line
+                  x1="28"
+                  y1="16"
+                  x2="972"
+                  y2="16"
+                  stroke="rgba(247,247,244,0.12)"
+                  strokeWidth="1"
+                />
+                <text
+                  x="500"
+                  y="36"
+                  textAnchor="middle"
+                  fill="rgba(247,247,244,0.44)"
+                  fontFamily="'JetBrains Mono', monospace"
+                  fontSize="11.5"
+                  fontWeight="600"
+                  letterSpacing="5.5"
+                >
+                  INGENIERÍA EN PROTECCIÓN RADIOLÓGICA · NOM-229-SSA1
+                </text>
+                <text
+                  x="500"
+                  y="196"
+                  textAnchor="middle"
+                  fill="rgba(247,247,244,0.95)"
+                  fontFamily="'Outfit', 'Plus Jakarta Sans', sans-serif"
+                  fontSize="174"
+                  fontWeight="800"
+                  letterSpacing="12"
+                >
+                  {wordmark.toUpperCase()}
+                </text>
+              </svg>
+            ) : (
+              <button
+                type="button"
+                className="ssf-wm-btn"
+                onClick={replay}
+                aria-label={"Redibujar firma " + wordmark}
+              >
+                <svg
+                  key={run}
+                  className="ssf-wm"
+                  viewBox={[vbX, vbY, vbW, vbH].map(round).join(" ")}
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <g transform={"skewX(-8)"}>
                     <path
-                      key={k}
-                      d={d}
+                      d={word.main}
                       data-draw=""
                       style={
                         {
-                          "--dur": ".28s",
-                          "--at": round(writeAt + drawDur + k * 0.16) + "s",
+                          "--dur": drawDur + "s",
+                          "--at": writeAt + "s",
                         } as React.CSSProperties
                       }
                     />
-                  ))}
-                </g>
-              </svg>
-            </button>
+                    {word.extra.map((d, k) => (
+                      <path
+                        key={k}
+                        d={d}
+                        data-draw=""
+                        style={
+                          {
+                            "--dur": ".28s",
+                            "--at": round(writeAt + drawDur + k * 0.16) + "s",
+                          } as React.CSSProperties
+                        }
+                      />
+                    ))}
+                  </g>
+                </svg>
+              </button>
+            )}
 
             {items.map((s) => (
               <div
@@ -1523,7 +1585,9 @@ export default function StickerSlapFooter({
                   {
                     left: s.at.x + "%",
                     top: s.at.y + "%",
-                    width: "clamp(58px, " + round(s.size) + "cqw, 88px)",
+                    width: isFormal
+                      ? "clamp(50px, 5.2cqw, 76px)"
+                      : "clamp(58px, " + round(s.size) + "cqw, 88px)",
                     zIndex: 3 + Math.max(0, order.indexOf(s.i) + 1),
                     "--r": s.rotate + "deg",
                     "--d": s.depth,
