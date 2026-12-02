@@ -239,10 +239,10 @@ export const ConstructorasLanding: React.FC<IndustryLandingProps> = ({
     },
     {
       num: '03',
-      label: 'EMBALAJE EN HUACAL ESTRUCTURAL',
+      label: 'EMBALAJE EN CAJA DE MADERA ESTRUCTURAL',
       titleLight: 'Cristales gigantes',
       titleBold: 'intactos hasta tu obra.',
-      desc: 'Despachamos ventanales de hasta 36"×72" y 1.10×1.20 m a cualquiera de los 32 estados en huacal de madera con suspensión interna anti-impacto.'
+      desc: 'Despachamos ventanales de hasta 36"×72" y 1.10×1.20 m a cualquiera de los 32 estados en caja de madera con suspensión interna anti-impacto.'
     },
     {
       num: '04',

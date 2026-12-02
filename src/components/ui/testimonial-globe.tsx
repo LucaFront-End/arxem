@@ -1418,7 +1418,7 @@ export const ARXEM_GLOBE_TESTIMONIALS: GlobeTestimonial[] = [
   {
     id: "monterrey",
     quote:
-      "El vidrio emplomado de 120×80 cm llegó en su huacal de madera sin un solo rasguño. Aprobamos la verificación de COFEPRIS a la primera.",
+      "El vidrio emplomado de 120×80 cm llegó en su caja de madera sin un solo rasguño. Aprobamos la verificación de COFEPRIS a la primera.",
     name: "Dr. Alejandro Méndez",
     role: "Director de Imagenología",
     company: "Centro Diagnóstico San Pedro",

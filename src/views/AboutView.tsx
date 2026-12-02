@@ -74,7 +74,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
                 },
                 {
                   title: 'Logística Blindada Nacional',
-                  desc: 'Enviamos vidrios emplomados de hasta 36"×72" y 1.10×1.20m en huacales de madera fabricados a medida para garantizar que lleguen intactos a tu obra.'
+                  desc: 'Enviamos vidrios emplomados de hasta 36"×72" y 1.10×1.20m en cajas de madera fabricadas a medida para garantizar que lleguen intactos a tu obra.'
                 },
                 {
                   title: 'Facturación Fiscal y Precios para Distribuidores',

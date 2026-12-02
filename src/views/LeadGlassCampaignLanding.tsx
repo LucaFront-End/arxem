@@ -681,7 +681,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
       `• *Precio Publicado:* $${glass.basePrice.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`,
       `• *Folio:* ${record.id}`,
       ``,
-      `¿Me confirman disponibilidad inmediata para envío en huacal de madera?`
+      `¿Me confirman disponibilidad inmediata para envío en caja de madera?`
     ].join('\n');
 
     openWhatsAppWithQuote(msg);
@@ -1275,7 +1275,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Truck className="w-3.5 h-3.5 text-[#0052FF]" />
-                    Huacal Asegurado
+                    Caja de Madera Asegurada
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <FileCheck className="w-3.5 h-3.5 text-[#0052FF]" />

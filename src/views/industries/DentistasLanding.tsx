@@ -325,7 +325,7 @@ export const DentistasLanding: React.FC<IndustryLandingProps> = ({
       titleBold: 'Compacta 8"×10".',
       description:
         'Para gabinetes con ortopantomógrafo o tomógrafo Cone Beam (CBCT): cristal de silicato de plomo de 8 mm (1.7–1.92 mm Pb) que aprueba cualquier verificación sanitaria de COFEPRIS.',
-      metric: '20.3 × 25.4 cm · Envío en Huacal',
+      metric: '20.3 × 25.4 cm · Envío en Caja de Madera',
       product: kitGlass
     }
   ];

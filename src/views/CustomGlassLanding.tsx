@@ -1055,7 +1055,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
       pesoTotalKg: Number((unitWeightKg * quantity).toFixed(1)),
       tipoSala: roomType,
       cantidad: quantity,
-      huacalMadera: includeWoodCrate ? 'Incluido' : 'No',
+      cajaMadera: includeWoodCrate ? 'Incluida' : 'No',
       precioM2AplicadoMxn: activeSpec.pricePerSqMeterMXN
     };
 
@@ -1147,8 +1147,8 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
       ).toFixed(1)} kg total)`,
       `• *Cantidad:* ${quantity} pieza(s)`,
       `• *Sala Destino:* ${roomType}`,
-      `• *Huacal de Madera:* ${
-        includeWoodCrate ? 'Sí, blindado para envío' : 'Recolección local'
+      `• *Caja de Madera:* ${
+        includeWoodCrate ? 'Sí, blindada para envío' : 'Recolección local'
       }`,
       `• *Precio Aproximado:* $${finalPriceMxn.toLocaleString('es-MX', {
         minimumFractionDigits: 2
@@ -1529,7 +1529,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                   </div>
                   <div className="flex items-center gap-2">
                     <Truck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
-                    <span>Huacal de madera</span>
+                    <span>Caja de madera</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <FileCheck className="w-3.5 h-3.5 text-[#0052FF] shrink-0" />
@@ -1880,7 +1880,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                           : 'bg-transparent border-[#0D1117]/15 text-[#0D1117]/50'
                       }`}
                     >
-                      <span>Huacal de Madera Blindado</span>
+                      <span>Caja de Madera Blindada</span>
                       <span
                         className={`w-4 h-4 rounded-full flex items-center justify-center ${
                           includeWoodCrate
@@ -2050,7 +2050,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                           })}
                         </div>
                         <p className="text-[11px] text-white/50 mt-1">
-                          Incluye {includeWoodCrate ? 'huacal de madera blindado' : 'corte óptico'} · Entrega en {clientCity || 'obra'}.
+                          Incluye {includeWoodCrate ? 'caja de madera blindada' : 'corte óptico'} · Entrega en {clientCity || 'obra'}.
                         </p>
                       </div>
 

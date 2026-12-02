@@ -53,7 +53,7 @@ const ENERGY_BANDS: EnergyBand[] = [
     slug: 'constructoras',
     label: 'Constructoras',
     modality: 'Búnkeres Estructurales Llave en Mano · Hasta 150 kVp',
-    pbRequired: 'Lámina Pb 99.9% (1.0–2.0 mm) + Huacal Nacional',
+    pbRequired: 'Lámina Pb 99.9% (1.0–2.0 mm) + Caja de Madera',
     wavelengthFactor: 4.3
   }
 ];
@@ -111,7 +111,7 @@ const RADAR_PROFILES: RadarProfile[] = [
     titleLight: 'Blindaje Estructural',
     titleBold: 'para Constructoras.',
     summary:
-      'Plomo electrolítico al 99.94% en placas de 2.10 m de altura libre de empalmes verticales y cristales de gran formato enviados en huacal estructural a 32 estados.',
+      'Plomo electrolítico al 99.94% en placas de 2.10 m de altura libre de empalmes verticales y cristales de gran formato enviados en caja de madera estructural a 32 estados.',
     axes: [1.0, 0.35, 1.0, 0.3, 0.45],
     keySpec: '11.34 g/cm³ · 0.00 µSv/h en levantamiento'
   },

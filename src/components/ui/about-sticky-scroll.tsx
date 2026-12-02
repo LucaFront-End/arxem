@@ -56,9 +56,9 @@ const STORY_CHAPTERS: StoryChapter[] = [
     titleLight: "Logística blindada",
     titleBold: "a los 32 estados de la República.",
     description:
-      "Fabricamos huacales de madera estructural con suspensión interna para cada cristal a medida, respaldados por facturación CFDI 4.0 inmediata.",
+      "Fabricamos cajas de madera estructural con suspensión interna para cada cristal a medida, respaldadas por facturación CFDI 4.0 inmediata.",
     statValue: "32 estados",
-    statLabel: "Envíos protegidos en huacal de ingeniería",
+    statLabel: "Envíos protegidos en caja de madera",
     photo: "/about/about-03-logistica.jpg",
     photoCaption: "03 // Embalaje estructural con absorción de impacto",
   },

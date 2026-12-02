@@ -606,7 +606,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   style={{ fontFamily: "'Outfit', sans-serif" }}
                   className="text-xs font-extrabold text-[#0D1117]"
                 >
-                  Huacal Blindado
+                  Caja de Madera
                 </span>
                 <span className="text-[11px] text-[#0D1117]/50 leading-tight">
                   Envío seguro a 32 estados
@@ -703,7 +703,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   className="w-full flex items-center justify-between text-left"
                 >
                   <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#0D1117] font-semibold">
-                    03 — Embalaje en Huacal &amp; Facturación
+                    03 — Embalaje en Caja de Madera &amp; Facturación
                   </span>
                   <span className="font-mono text-xs text-[#0D1117]/40">
                     {openAccordion === 'shipping' ? '−' : '+'}
@@ -711,7 +711,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 </button>
                 {openAccordion === 'shipping' && (
                   <p className="pt-3 text-xs sm:text-sm text-[#0D1117]/60 leading-relaxed">
-                    Despacho nacional a los 32 estados. Los cristales emplomados viajan en huacal de madera estructural con suspensión interna de absorción de impacto. Emitimos factura fiscal CFDI 4.0 inmediata.
+                    Despacho nacional a los 32 estados. Los cristales emplomados viajan en caja de madera estructural con suspensión interna de absorción de impacto. Emitimos factura fiscal CFDI 4.0 inmediata.
                   </p>
                 )}
               </div>

@@ -263,7 +263,7 @@ export const VERIFIED_REVIEWS: ClinicalReview[] = [
     date: 'Hace 2 semanas',
     verified: true,
     productTag: 'Vidrio Emplomado 36"x72" 12mm + Lámina de Plomo 2mm',
-    comment: 'Compramos 3 vidrios emplomados de 36x72 pulgadas en 12mm y 45 láminas de plomo de 2mm para dos salas de tomografía. Llegaron en huacal de madera perfectamente protegidos, pasaron las pruebas de levantamiento radiométrico de COFEPRIS al primer intento.',
+    comment: 'Compramos 3 vidrios emplomados de 36x72 pulgadas en 12mm y 45 láminas de plomo de 2mm para dos salas de tomografía. Llegaron en caja de madera perfectamente protegidos, pasaron las pruebas de levantamiento radiométrico de COFEPRIS al primer intento.',
     metricHighlight: 'Aprobación COFEPRIS 100% en primera inspección'
   },
   {
@@ -315,7 +315,7 @@ export const PRODUCT_BENEFITS = [
   },
   {
     code: 'BEN-02',
-    title: 'Embalaje Blindado en Huacal de Madera',
+    title: 'Embalaje Blindado en Caja de Madera',
     description: 'Los vidrios emplomados viajan en cajas de madera de grado exportación con espuma de poliuretano de alta densidad para garantizar cero microfisuras hasta tu obra o hospital.'
   },
   {

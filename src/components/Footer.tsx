@@ -55,7 +55,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       officeLabel="02 // PLANTA & LOGÍSTICA"
       address={[
         'Tecámac, Estado de México',
-        'Envíos en Huacal a 32 Estados',
+        'Envíos en Caja de Madera a 32 Estados',
         'Lun – Vie · 9:00 a 18:00 hrs',
       ]}
       mapLabel="Cobertura Nacional Garantizada"
@@ -68,7 +68,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       credits={[
         { role: 'Normativa Oficial', name: 'NOM-229-SSA1-2002 · COFEPRIS' },
         { role: 'Facturación Fiscal', name: 'CFDI 4.0 · Distribuidora ARXEM® México' },
-        { role: 'Embalaje Nacional', name: 'Huacal de Madera Estructural · 32 Estados' },
+        { role: 'Embalaje Nacional', name: 'Caja de Madera Estructural · 32 Estados' },
         { role: 'Teléfonos Directos', name: '55 1313 5860 · 55 1125 0518' },
       ]}
     />

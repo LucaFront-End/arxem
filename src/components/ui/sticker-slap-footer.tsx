@@ -335,14 +335,14 @@ const DEFAULT_STICKERS: StickerSpec[] = [
 const DEFAULT_CREDITS: Credit[] = [
   { role: "Normativa Oficial", name: "NOM-229-SSA1-2002 · COFEPRIS" },
   { role: "Facturación Fiscal", name: "CFDI 4.0 · Distribuidora ARXEM® México" },
-  { role: "Embalaje Nacional", name: "Huacal de Madera Estructural · 32 Estados" },
+  { role: "Embalaje Nacional", name: "Caja de Madera Estructural · 32 Estados" },
 ];
 
 const LABELS: Record<StickerKind, string> = {
   nom: "Sello Certificación NOM-229-SSA1",
   pb: "Placa Metálica Plomo Pb-82 99.9%",
   glass: "Sello Cristal Óptico PbO",
-  logistics: "Etiqueta Huacal Blindado 32 Estados",
+  logistics: "Etiqueta Caja de Madera 32 Estados",
   product: "Pieza Studio ARXEM",
   burst: "Sello Certificación",
   smiley: "Sello Clínico",
@@ -861,7 +861,7 @@ function StickerSvg({ kind }: { kind: StickerKind; text?: string }) {
     );
   }
 
-  // 04: Architectural Logistics Telemetry Tag (32 Estados · Huacal Blindado)
+  // 04: Architectural Logistics Telemetry Tag (32 Estados · Caja de Madera)
   return (
     <svg viewBox="0 0 148 112" aria-hidden="true" focusable="false">
       <defs>
@@ -893,9 +893,9 @@ function StickerSvg({ kind }: { kind: StickerKind; text?: string }) {
         fontSize="8.5"
         fontFamily="monospace"
         fontWeight="700"
-        letterSpacing="1.4"
+        letterSpacing="1.2"
       >
-        HUACAL BLINDADO
+        CAJA DE MADERA
       </text>
       <line
         x1="18"
@@ -989,7 +989,7 @@ export default function StickerSlapFooter({
   officeLabel = "02 // PLANTA & LOGÍSTICA",
   address = [
     "Tecámac, Estado de México",
-    "Envíos en Huacal a 32 Estados",
+    "Envíos en Caja de Madera a 32 Estados",
     "Lun – Vie · 9:00 a 18:00 hrs",
   ],
   mapLabel = "Cobertura Nacional Garantizada",
