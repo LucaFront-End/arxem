@@ -244,7 +244,7 @@ function buildOrganizationJsonLd(origin: string): Record<string, unknown> {
     name: BRAND_SUFFIX,
     url: origin,
     telephone: '+52-55-1313-5860',
-    email: 'ventas@distribuidoraarxem.com',
+    email: 'ventas@arxem.mx',
     areaServed: 'MX',
     address: {
       '@type': 'PostalAddress',

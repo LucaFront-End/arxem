@@ -4,7 +4,6 @@ import {
   Sliders,
   ShoppingBag,
   ChevronDown,
-  Database,
   Menu,
   X,
   ArrowUpRight,
@@ -46,8 +45,6 @@ interface NavbarProps {
   ) => void;
   cartCount: number;
   onOpenCart: () => void;
-  cmsCount: number;
-  onOpenCMSModal: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -55,9 +52,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeIndustry,
   onNavigate,
   cartCount,
-  onOpenCart,
-  cmsCount,
-  onOpenCMSModal
+  onOpenCart
 }) => {
   const [scrolled, setScrolled] = useState(false);
   const [customDropdownOpen, setCustomDropdownOpen] = useState(false);
@@ -552,7 +547,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <div className="pt-2 border-t border-[#0D1117]/10">
               <div className="text-[10px] font-mono uppercase tracking-widest text-[#0D1117]/50 mb-2">
-                Medidas Personalizadas (Cálculo + CMS + WhatsApp)
+                Calculadoras a Medida
               </div>
               <div className="grid grid-cols-1 gap-2">
                 <button

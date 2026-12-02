@@ -63,19 +63,17 @@ export const WixChatWidget: React.FC = () => {
 
   const [initForm, setInitForm] = useState({
     name: '',
+    phone: '',
     email: '',
-    phone: ''
+    city: ''
   });
   const [initError, setInitError] = useState('');
-  const [diagInfo, setDiagInfo] = useState<Record<string, unknown> | null>(
-    null
-  );
-  const [runningDiag, setRunningDiag] = useState(false);
 
   const [fallbackForm, setFallbackForm] = useState({
     name: '',
-    email: '',
     phone: '',
+    email: '',
+    city: '',
     message: ''
   });
   const [fallbackSubmitted, setFallbackSubmitted] = useState(false);
@@ -97,7 +95,7 @@ export const WixChatWidget: React.FC = () => {
     }
   }, [messages, isOpen, isTyping]);
 
-  // Prefill user data if already entered in a calculator during this session
+  // Prefill user data if already entered in a calculator or popup during this session
   useEffect(() => {
     try {
       const raw = window.sessionStorage.getItem(CALC_LEAD_STORAGE_KEY);
@@ -106,17 +104,20 @@ export const WixChatWidget: React.FC = () => {
         clientName?: string;
         clientEmail?: string;
         clientPhone?: string;
+        clientCity?: string;
       };
       setInitForm((prev) => ({
         name: prev.name || parsed.clientName || '',
+        phone: prev.phone || parsed.clientPhone || '',
         email: prev.email || parsed.clientEmail || '',
-        phone: prev.phone || parsed.clientPhone || ''
+        city: prev.city || parsed.clientCity || ''
       }));
       setFallbackForm((prev) => ({
         ...prev,
         name: prev.name || parsed.clientName || '',
+        phone: prev.phone || parsed.clientPhone || '',
         email: prev.email || parsed.clientEmail || '',
-        phone: prev.phone || parsed.clientPhone || ''
+        city: prev.city || parsed.clientCity || ''
       }));
     } catch {
       // Ignore storage access errors
@@ -216,18 +217,79 @@ export const WixChatWidget: React.FC = () => {
     return () => clearInterval(interval);
   }, [status, isOpen, conversationId]);
 
+  const persistLeadToSession = (
+    name: string,
+    phone: string,
+    email: string,
+    city: string
+  ) => {
+    try {
+      const prevRaw = window.sessionStorage.getItem(CALC_LEAD_STORAGE_KEY);
+      const prev = prevRaw ? (JSON.parse(prevRaw) as Record<string, string>) : {};
+      window.sessionStorage.setItem(
+        CALC_LEAD_STORAGE_KEY,
+        JSON.stringify({
+          ...prev,
+          clientName: name.trim(),
+          clientPhone: phone.trim(),
+          clientEmail: email.trim(),
+          clientCity: city.trim()
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
   const initializeConversation = async (
     name: string,
+    phone: string,
     email: string,
-    phone: string
+    city: string
   ) => {
     setLoading(true);
     setInitError('');
+    persistLeadToSession(name, phone, email, city);
+
+    // Ensure phone + city are always registered in Contacts even if the email existed
+    const leadRecord = saveQuoteToCMS({
+      type: 'COTIZACION_PRODUCTO',
+      clientName: name.trim(),
+      clientEmail: email.trim(),
+      clientCompany: 'Chat en Línea ARXEM',
+      clientPhone: phone.trim(),
+      clientCity: city.trim(),
+      summary: `Inicio de Chat Web (${city.trim()})`,
+      specs: {
+        origen: 'chat-en-vivo',
+        ciudad: city.trim()
+      },
+      estimatedTotalMXN: 0,
+      status: 'GUARDADO_EN_CMS'
+    });
+    void syncArxemLeadAndQuote(leadRecord.id, {
+      action: 'create',
+      folio: leadRecord.id,
+      quoteType: 'COTIZACION_PRODUCTO',
+      clientName: name.trim(),
+      clientEmail: email.trim(),
+      clientCompany: 'Chat en Línea ARXEM',
+      clientPhone: phone.trim(),
+      clientCity: city.trim(),
+      summary: `Inicio de Chat Web (${city.trim()})`,
+      status: 'GUARDADO_EN_CMS',
+      estimatedTotalMXN: 0,
+      specs: {
+        origen: 'chat-en-vivo',
+        ciudad: city.trim()
+      }
+    });
+
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'init', name, email, phone })
+        body: JSON.stringify({ action: 'init', name, phone, email, city })
       });
 
       const ct = res.headers.get('content-type') || '';
@@ -265,20 +327,23 @@ export const WixChatWidget: React.FC = () => {
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Error al iniciar el chat';
+      setFallbackForm((prev) => ({
+        ...prev,
+        name: name || prev.name,
+        phone: phone || prev.phone,
+        email: email || prev.email,
+        city: city || prev.city
+      }));
       if (
         message.includes('not configured') ||
         message.includes('WIX_API_KEY') ||
         message.includes('404')
       ) {
-        setFallbackForm((prev) => ({
-          ...prev,
-          name: name || prev.name,
-          email: email || prev.email,
-          phone: phone || prev.phone
-        }));
         setStatus('fallback');
       } else {
-        setInitError(message);
+        setInitError(
+          'No pudimos conectar el chat en este momento. Puedes dejarnos tu mensaje o abrir WhatsApp directo.'
+        );
       }
     } finally {
       setLoading(false);
@@ -329,35 +394,28 @@ export const WixChatWidget: React.FC = () => {
 
   const handleInitSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (initForm.email.trim() && initForm.phone.trim()) {
+    if (
+      initForm.name.trim() &&
+      initForm.phone.trim() &&
+      initForm.email.trim() &&
+      initForm.city.trim()
+    ) {
       void initializeConversation(
         initForm.name,
+        initForm.phone,
         initForm.email,
-        initForm.phone
+        initForm.city
       );
-    }
-  };
-
-  const runDiagnostics = async () => {
-    setRunningDiag(true);
-    setDiagInfo(null);
-    try {
-      const res = await fetch('/api/chat?action=diagnostic');
-      const data = await res.json();
-      setDiagInfo(data as Record<string, unknown>);
-    } catch (err) {
-      setDiagInfo({
-        error: err instanceof Error ? err.message : 'Error de red'
-      });
-    } finally {
-      setRunningDiag(false);
     }
   };
 
   const handleFallbackSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
+      !fallbackForm.name.trim() ||
+      !fallbackForm.phone.trim() ||
       !fallbackForm.email.trim() ||
+      !fallbackForm.city.trim() ||
       !fallbackForm.message.trim() ||
       fallbackSubmitting
     ) {
@@ -366,6 +424,13 @@ export const WixChatWidget: React.FC = () => {
 
     setFallbackSubmitting(true);
     setFallbackError('');
+    persistLeadToSession(
+      fallbackForm.name,
+      fallbackForm.phone,
+      fallbackForm.email,
+      fallbackForm.city
+    );
+
     try {
       const localRec = saveQuoteToCMS({
         type: 'COTIZACION_PRODUCTO',
@@ -373,10 +438,11 @@ export const WixChatWidget: React.FC = () => {
         clientEmail: fallbackForm.email.trim(),
         clientCompany: 'Chat en Sitio Web',
         clientPhone: fallbackForm.phone.trim() || 'Por Correo',
-        clientCity: 'México',
+        clientCity: fallbackForm.city.trim() || 'México',
         summary: `Mensaje desde Chat Web: ${fallbackForm.message.slice(0, 100)}`,
         specs: {
-          origen: 'wix-chat-widget',
+          origen: 'chat-web',
+          ciudad: fallbackForm.city.trim(),
           mensaje: fallbackForm.message.trim()
         },
         estimatedTotalMXN: 0,
@@ -391,12 +457,13 @@ export const WixChatWidget: React.FC = () => {
         clientEmail: fallbackForm.email.trim(),
         clientCompany: 'Chat Web ARXEM',
         clientPhone: fallbackForm.phone.trim() || '0000000000',
-        clientCity: 'México',
+        clientCity: fallbackForm.city.trim() || 'México',
         summary: `Chat Web: ${fallbackForm.message.trim()}`,
         status: 'GUARDADO_EN_CMS',
         estimatedTotalMXN: 0,
         specs: {
-          origen: 'wix-chat-widget',
+          origen: 'chat-web',
+          ciudad: fallbackForm.city.trim(),
           mensaje: fallbackForm.message.trim()
         }
       });
@@ -456,7 +523,7 @@ export const WixChatWidget: React.FC = () => {
                 <div className="arxem-info-text">
                   <h3>ARXEM® Ingeniería</h3>
                   <div className="arxem-status-indicator">
-                    <span>Wix Inbox</span>
+                    <span>Atención Directa</span>
                     <span>•</span>
                     <span>En línea</span>
                   </div>
@@ -505,7 +572,7 @@ export const WixChatWidget: React.FC = () => {
                 >
                   <h4>Iniciar Chat en Vivo</h4>
                   <p className="arxem-setup-desc">
-                    Ingresa tus datos para conectarte en tiempo real con un especialista de ARXEM vía Wix Inbox.
+                    Ingresa tus datos para conversar en línea con un especialista de ARXEM.
                   </p>
 
                   <form onSubmit={handleInitSubmit} className="arxem-chat-form">
@@ -524,6 +591,25 @@ export const WixChatWidget: React.FC = () => {
                         id="arxem_init_name"
                       />
                       <label htmlFor="arxem_init_name">Nombre completo *</label>
+                    </div>
+
+                    <div className="arxem-field-group">
+                      <input
+                        type="tel"
+                        required
+                        value={initForm.phone}
+                        onChange={(e) =>
+                          setInitForm((prev) => ({
+                            ...prev,
+                            phone: e.target.value
+                          }))
+                        }
+                        placeholder=" "
+                        id="arxem_init_phone"
+                      />
+                      <label htmlFor="arxem_init_phone">
+                        Teléfono / WhatsApp *
+                      </label>
                     </div>
 
                     <div className="arxem-field-group">
@@ -547,21 +633,19 @@ export const WixChatWidget: React.FC = () => {
 
                     <div className="arxem-field-group">
                       <input
-                        type="tel"
+                        type="text"
                         required
-                        value={initForm.phone}
+                        value={initForm.city}
                         onChange={(e) =>
                           setInitForm((prev) => ({
                             ...prev,
-                            phone: e.target.value
+                            city: e.target.value
                           }))
                         }
                         placeholder=" "
-                        id="arxem_init_phone"
+                        id="arxem_init_city"
                       />
-                      <label htmlFor="arxem_init_phone">
-                        Teléfono / WhatsApp *
-                      </label>
+                      <label htmlFor="arxem_init_city">Ciudad *</label>
                     </div>
 
                     {initError && (
@@ -569,19 +653,11 @@ export const WixChatWidget: React.FC = () => {
                         <p className="arxem-diag-text">{initError}</p>
                         <button
                           type="button"
-                          onClick={runDiagnostics}
+                          onClick={() => setStatus('fallback')}
                           className="arxem-diag-btn"
-                          disabled={runningDiag}
                         >
-                          {runningDiag
-                            ? 'Analizando...'
-                            : '🔍 Diagnosticar conexión'}
+                          Dejar mensaje directo →
                         </button>
-                        {diagInfo && (
-                          <pre className="arxem-diag-pre">
-                            {JSON.stringify(diagInfo, null, 2)}
-                          </pre>
-                        )}
                       </div>
                     )}
 
@@ -612,15 +688,15 @@ export const WixChatWidget: React.FC = () => {
                 <div className="arxem-setup-container">
                   <h4>Dejar un mensaje a Ingeniería</h4>
                   <p className="arxem-setup-desc">
-                    Registramos tu consulta directamente en nuestros contactos y te damos respuesta inmediata.
+                    Compártenos tus datos y requerimiento para brindarte atención inmediata.
                   </p>
 
                   {fallbackSubmitted ? (
                     <div className="arxem-chat-welcome">
                       <div className="arxem-welcome-logo">✓</div>
-                      <h4>¡Mensaje registrado!</h4>
+                      <h4>¡Mensaje enviado!</h4>
                       <p>
-                        Recibimos tus datos en el sistema. Si deseas atención inmediata también puedes abrir WhatsApp.
+                        Recibimos tu solicitud. Si deseas atención inmediata también puedes continuar por WhatsApp.
                       </p>
                       <div style={{ marginTop: 16, width: '100%', display: 'flex', flexDirection: 'column', gap: 8 }}>
                         <button
@@ -663,6 +739,25 @@ export const WixChatWidget: React.FC = () => {
 
                       <div className="arxem-field-group">
                         <input
+                          type="tel"
+                          required
+                          value={fallbackForm.phone}
+                          onChange={(e) =>
+                            setFallbackForm((prev) => ({
+                              ...prev,
+                              phone: e.target.value
+                            }))
+                          }
+                          placeholder=" "
+                          id="arxem_fb_phone"
+                        />
+                        <label htmlFor="arxem_fb_phone">
+                          Teléfono / WhatsApp *
+                        </label>
+                      </div>
+
+                      <div className="arxem-field-group">
+                        <input
                           type="email"
                           required
                           value={fallbackForm.email}
@@ -682,21 +777,19 @@ export const WixChatWidget: React.FC = () => {
 
                       <div className="arxem-field-group">
                         <input
-                          type="tel"
+                          type="text"
                           required
-                          value={fallbackForm.phone}
+                          value={fallbackForm.city}
                           onChange={(e) =>
                             setFallbackForm((prev) => ({
                               ...prev,
-                              phone: e.target.value
+                              city: e.target.value
                             }))
                           }
                           placeholder=" "
-                          id="arxem_fb_phone"
+                          id="arxem_fb_city"
                         />
-                        <label htmlFor="arxem_fb_phone">
-                          Teléfono / WhatsApp *
-                        </label>
+                        <label htmlFor="arxem_fb_city">Ciudad *</label>
                       </div>
 
                       <div className="arxem-field-group textarea-group">

@@ -23,7 +23,7 @@ import { syncArxemLeadAndQuote } from '../lib/wixVisitorSession';
 interface CustomGlassLandingProps {
   onSelectProduct: (product: CatalogProduct) => void;
   onAddToCart: (product: CatalogProduct, variantLabel?: string, price?: number) => void;
-  onOpenCMSModal: () => void;
+  onOpenCMSModal?: () => void;
 }
 
 interface GlassSpecOption {
@@ -1090,7 +1090,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
         isStandardMatch ? '(Medida Estándar)' : 'a Medida Personalizada'
       }* configurada en su sitio web:`,
       ``,
-      `📐 *DATOS DE LA MEDIDA ELEGIDA (FOLIO CMS: ${folio})*`,
+      `📐 *ESPECIFICACIÓN DE MEDIDA SOLICITADA*`,
       `• *Grosor:* ${activeSpec.thicknessMm} mm`,
       `• *Equivalencia en Plomo:* ${activeSpec.pbEquivalency}`,
       `• *Dimensiones:* ${widthCm} cm × ${heightCm} cm (${widthInches}" × ${heightInches}")`,
@@ -1366,7 +1366,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
               >
                 <div className="space-y-2 border-b border-[#0D1117]/[0.08] pb-5">
                   <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0052FF] block">
-                    PASO 01 · REGISTRO EN CMS Y CONTACTOS
+                    PASO 01 · DATOS DE PROYECTO
                   </span>
                   <h2
                     style={{ fontFamily: "'Outfit', sans-serif" }}
@@ -1506,7 +1506,6 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                         {clientName}
                       </strong>{' '}
                       · {clientCity}
-                      {activeRecordId ? ` · Folio ${activeRecordId}` : ''}
                     </span>
                   </div>
                   <button
@@ -2019,7 +2018,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                     >
                       <span>
                         {isSyncingQuote
-                          ? 'Actualizando CMS y Abriendo WhatsApp...'
+                          ? 'Abriendo atención en WhatsApp...'
                           : 'Cotizar esta Medida Personalizada'}
                       </span>
                       <ArrowUpRight className="w-4 h-4" />
@@ -2027,7 +2026,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
 
                     {savedRecordId && (
                       <p className="font-mono text-xs text-emerald-400">
-                        ✓ Datos de medida actualizados en CMS ({savedRecordId}) y enviados a WhatsApp.
+                        ✓ Especificación lista y enviada a atención por WhatsApp.
                       </p>
                     )}
                   </div>

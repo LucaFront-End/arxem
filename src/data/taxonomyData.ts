@@ -337,7 +337,7 @@ export interface CMSQuoteRecord {
   wixContactId?: string;
   createdAt: string;
   updatedAt?: string;
-  type: 'VIDRIO_PERSONALIZADO' | 'BLINDAJE_PERSONALIZADO' | 'COTIZACION_PRODUCTO' | 'CAMPANA_VIDRIO';
+  type: 'VIDRIO_PERSONALIZADO' | 'BLINDAJE_PERSONALIZADO' | 'COTIZACION_PRODUCTO' | 'CAMPANA_VIDRIO' | 'DESCARGA_CATALOGO';
   clientName: string;
   clientEmail?: string;
   clientCompany: string;
@@ -377,7 +377,7 @@ export function saveQuoteToCMS(
   const existing = getSavedCMSQuotes();
   const newRecord: CMSQuoteRecord = {
     ...record,
-    id: `WIX-CMS-${Date.now().toString(36).toUpperCase()}`,
+    id: `ARX-${Date.now().toString(36).toUpperCase()}`,
     createdAt: formatTimestampEsMx()
   };
   const updated = [newRecord, ...existing];

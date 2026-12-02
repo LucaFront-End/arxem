@@ -17,15 +17,15 @@ import { ClinicasLanding } from './views/industries/ClinicasLanding';
 import { VeterinariasLanding } from './views/industries/VeterinariasLanding';
 import { ConstructorasLanding } from './views/industries/ConstructorasLanding';
 import { LaboratoriosLanding } from './views/industries/LaboratoriosLanding';
-import { CartDrawer, WixCMSModal, CartItem } from './components/Overlays';
+import { CartDrawer, CartItem } from './components/Overlays';
 import { WixChatWidget } from './components/chat/WixChatWidget';
+import { CatalogDownloadPopup } from './components/CatalogDownloadPopup';
 import {
   CATALOG_PRODUCTS,
   CatalogProduct,
   StorePillar,
   SectorSlug
 } from './data/catalogData';
-import { getSavedCMSQuotes, CMSQuoteRecord } from './data/taxonomyData';
 import { useCatalog } from './context/CatalogContext';
 import { slugifyProduct } from './lib/catalogFeed';
 import {
@@ -220,16 +220,6 @@ export function App() {
       // Ignore storage quota errors
     }
   }, [cartItems]);
-
-  const [cmsRecords, setCmsRecords] = useState<CMSQuoteRecord[]>([]);
-  const [cmsModalOpen, setCmsModalOpen] = useState(false);
-
-  useEffect(() => {
-    const refreshCMS = () => setCmsRecords(getSavedCMSQuotes());
-    refreshCMS();
-    window.addEventListener('arxem-cms-updated', refreshCMS);
-    return () => window.removeEventListener('arxem-cms-updated', refreshCMS);
-  }, []);
 
   // Keep selectedProduct and cartItems synced with live Wix Headless + Banxico prices
   useEffect(() => {
@@ -451,8 +441,6 @@ export function App() {
         onNavigate={handleNavigate}
         cartCount={totalCartCount}
         onOpenCart={() => setCartOpen(true)}
-        cmsCount={cmsRecords.length}
-        onOpenCMSModal={() => setCmsModalOpen(true)}
       />
 
       <main className="flex-1">
@@ -535,7 +523,6 @@ export function App() {
           <CustomGlassLanding
             onSelectProduct={handleSelectProduct}
             onAddToCart={handleAddToCart}
-            onOpenCMSModal={() => setCmsModalOpen(true)}
           />
         )}
 
@@ -543,7 +530,6 @@ export function App() {
           <CustomShieldingLanding
             onSelectProduct={handleSelectProduct}
             onAddToCart={handleAddToCart}
-            onOpenCMSModal={() => setCmsModalOpen(true)}
           />
         )}
 
@@ -557,9 +543,7 @@ export function App() {
 
         {activeRoute === 'nosotros' && <AboutView onNavigate={handleNavigate} />}
 
-        {activeRoute === 'contacto' && (
-          <ContactView onOpenCMSModal={() => setCmsModalOpen(true)} />
-        )}
+        {activeRoute === 'contacto' && <ContactView />}
 
         {activeRoute === 'thank-you' && (
           <ThankYouView
@@ -580,10 +564,9 @@ export function App() {
         onClear={handleClearCart}
       />
 
-      <WixCMSModal
-        isOpen={cmsModalOpen}
-        onClose={() => setCmsModalOpen(false)}
-        records={cmsRecords}
+      <CatalogDownloadPopup
+        activeRoute={activeRoute}
+        isCartOpen={cartOpen}
       />
 
       <WixChatWidget />

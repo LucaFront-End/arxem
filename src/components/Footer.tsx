@@ -51,6 +51,11 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           title: 'Nosotros (+14 Años en México)',
           onClick: () => onNavigate('nosotros'),
         },
+        {
+          title: 'Descargar Catálogo Digital (PDF)',
+          onClick: () =>
+            window.dispatchEvent(new CustomEvent('arxem-open-catalog-popup')),
+        },
       ]}
       officeLabel="02 // PLANTA & LOGÍSTICA"
       address={[
@@ -61,15 +66,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       mapLabel="Cobertura Nacional Garantizada"
       onMapClick={() => onNavigate('contacto')}
       contactLabel="03 // CONTACTO DIRECTO"
-      email="ventas@distribuidoraarxem.com"
+      email="ventas@arxem.mx"
       copiedLabel="¡Correo copiado al portapapeles! ✓"
-      note="*Atención directa sin conmutador: 55 1313 5860 · 55 1125 0518 · Facturación CFDI 4.0 inmediata."
+      note="*Atención directa sin conmutador: 55 1313 5860 · Facturación CFDI 4.0 inmediata."
       stickers={['nom', 'pb', 'glass', 'logistics']}
       credits={[
         { role: 'Normativa Oficial', name: 'NOM-229-SSA1-2002 · COFEPRIS' },
         { role: 'Facturación Fiscal', name: 'CFDI 4.0 · Distribuidora ARXEM® México' },
         { role: 'Embalaje Nacional', name: 'Caja de Madera Estructural · 32 Estados' },
-        { role: 'Teléfonos Directos', name: '55 1313 5860 · 55 1125 0518' },
+        { role: 'Teléfono Directo', name: '55 1313 5860' },
       ]}
     />
   );

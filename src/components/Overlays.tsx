@@ -111,7 +111,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     );
 
     const msg = [
-      `Hola *ARXEM®*, quiero finalizar mi pedido / cotización desde el carrito web (Folio CMS: *${saved.id}*):`,
+      `Hola *ARXEM®*, quiero finalizar mi pedido / cotización desde la tienda en línea:`,
       ``,
       ...lines,
       ``,

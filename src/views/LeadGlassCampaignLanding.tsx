@@ -668,7 +668,6 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
       `• *Atenuación:* ${glass.leadEquivalency}`,
       `• *SKU:* ${glass.sku || 'Estándar'}`,
       `• *Precio Publicado:* $${glass.basePrice.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`,
-      `• *Folio:* ${record.id}`,
       ``,
       `¿Me confirman disponibilidad inmediata para envío en caja de madera?`
     ].join('\n');

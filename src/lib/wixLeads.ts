@@ -17,7 +17,8 @@ export interface WixLeadPayload {
     | 'VIDRIO_PERSONALIZADO'
     | 'BLINDAJE_PERSONALIZADO'
     | 'COTIZACION_PRODUCTO'
-    | 'CAMPANA_VIDRIO';
+    | 'CAMPANA_VIDRIO'
+    | 'DESCARGA_CATALOGO';
   clientName: string;
   clientEmail?: string;
   clientCompany?: string;
@@ -309,6 +310,31 @@ export async function syncLeadWithWix(
         if (updateRes.ok) {
           cmsSaved = true;
         }
+      }
+    }
+
+    // If quoteType is DESCARGA_CATALOGO, also register in Wix collection `lightboxSubscribe07`
+    if (payload.quoteType === 'DESCARGA_CATALOGO') {
+      const catSubscribeRes = await fetchJsonSafe<{
+        dataItem?: { id?: string };
+      }>('https://www.wixapis.com/wix-data/v2/items', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          dataCollectionId: 'lightboxSubscribe07',
+          dataItem: {
+            data: {
+              nombre: payload.clientName,
+              telefono: payload.clientPhone,
+              enterYourEmailHere: payload.clientEmail || ''
+            }
+          }
+        })
+      });
+      if (catSubscribeRes.ok && catSubscribeRes.data?.dataItem?.id) {
+        wixItemId = catSubscribeRes.data.dataItem.id;
+        wixCollectionId = 'lightboxSubscribe07';
+        cmsSaved = true;
       }
     }
 

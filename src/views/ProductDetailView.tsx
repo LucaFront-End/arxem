@@ -259,8 +259,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
       `• *Medida / Variante:* ${activeVariantLabel}`,
       `• *SKU:* ${activeSku}`,
       `• *Cantidad:* ${quantity} pza(s)`,
-      `• *Total Estimado:* $${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`,
-      `• *Folio:* ${saved.id}`
+      `• *Total Estimado:* $${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`
     ].join('\n');
 
     openWhatsAppWithQuote(msg);

@@ -20,7 +20,7 @@ import { syncArxemLeadAndQuote } from '../lib/wixVisitorSession';
 interface CustomShieldingLandingProps {
   onSelectProduct: (product: CatalogProduct) => void;
   onAddToCart: (product: CatalogProduct, variantLabel?: string, price?: number) => void;
-  onOpenCMSModal: () => void;
+  onOpenCMSModal?: () => void;
 }
 
 interface LeadSheetOption {
@@ -1141,7 +1141,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
     const whatsappMsg = [
       `Hola *ARXEM®*, realicé el cálculo de *Rollo / Placa de Plomo* en su sitio web:`,
       ``,
-      `🛡️ *CUANTIFICACIÓN DE BLINDAJE (FOLIO: ${folio})*`,
+      `🛡️ *CUANTIFICACIÓN DE BLINDAJE EN PLOMO*`,
       `• *Tipo de Sala:* ${roomFacilityType}`,
       `• *Perímetro de Muros:* ${wallPerimeterM} m lineales × ${shieldHeightM} m de altura`,
       `• *Puertas a Blindar:* ${doorsCount}`,
@@ -2095,7 +2095,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
 
                   {savedRecordId && (
                     <p className="font-mono text-xs text-emerald-700">
-                      ✓ Cotización registrada con folio {savedRecordId}. Abriendo WhatsApp...
+                      ✓ Cuantificación lista. Abriendo atención en WhatsApp...
                     </p>
                   )}
 

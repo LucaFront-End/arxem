@@ -5,24 +5,19 @@ import {
   MapPin,
   Clock,
   Send,
-  Database,
-  CheckCircle2,
   ArrowUpRight
 } from 'lucide-react';
 import { saveQuoteToCMS, openWhatsAppWithQuote } from '../data/taxonomyData';
+import { syncArxemLeadAndQuote } from '../lib/wixVisitorSession';
 
-interface ContactViewProps {
-  onOpenCMSModal: () => void;
-}
-
-export const ContactView: React.FC<ContactViewProps> = ({ onOpenCMSModal }) => {
+export const ContactView: React.FC = () => {
   const [name, setName] = useState('');
   const [company, setCompany] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
   const [topic, setTopic] = useState('Cotización de Vidrio Emplomado / Blindaje');
   const [message, setMessage] = useState('');
-  const [savedFolio, setSavedFolio] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,10 +36,27 @@ export const ContactView: React.FC<ContactViewProps> = ({ onOpenCMSModal }) => {
       status: 'ENVIADO_WHATSAPP'
     });
 
-    setSavedFolio(record.id);
+    void syncArxemLeadAndQuote(record.id, {
+      action: 'create',
+      folio: record.id,
+      quoteType: 'COTIZACION_PRODUCTO',
+      clientName: name,
+      clientCompany: company || 'Particular / Clínica',
+      clientPhone: phone,
+      clientCity: city,
+      summary: `Contacto Directo (${topic}): ${message.slice(0, 120)}`,
+      status: 'ENVIADO_WHATSAPP',
+      estimatedTotalMXN: 0,
+      specs: {
+        tema: topic,
+        mensaje: message
+      }
+    });
+
+    setSubmitted(true);
 
     const waText = [
-      `Hola *ARXEM®*, me pongo en contacto desde su sitio web (Folio CMS: *${record.id}*):`,
+      `Hola *ARXEM®*, solicito atención desde su sitio web:`,
       ``,
       `• *Nombre:* ${name}`,
       `• *Empresa / Clínica:* ${company || 'N/A'}`,
@@ -91,17 +103,26 @@ export const ContactView: React.FC<ContactViewProps> = ({ onOpenCMSModal }) => {
                 <div className="flex items-start gap-3.5">
                   <Phone className="w-5 h-5 text-[#60A5FA] shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-mono text-xs text-white/50">TELÉFONOS Y WHATSAPP DIRECTO</div>
-                    <div className="font-mono font-bold text-base">55 1313 5860 · 55 1125 0518</div>
+                    <div className="font-mono text-xs text-white/50">TELÉFONO Y WHATSAPP DIRECTO</div>
+                    <a
+                      href="tel:+525513135860"
+                      className="font-mono font-bold text-base hover:text-[#60A5FA] transition-colors"
+                    >
+                      55 1313 5860
+                    </a>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3.5">
                   <Mail className="w-5 h-5 text-[#60A5FA] shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-mono text-xs text-white/50">CORREOS ELECTRÓNICOS</div>
-                    <div className="font-mono">ventas@distribuidoraarxem.com</div>
-                    <div className="font-mono text-white/75">rayosx07@gmail.com</div>
+                    <div className="font-mono text-xs text-white/50">CORREO ELECTRÓNICO</div>
+                    <a
+                      href="mailto:ventas@arxem.mx"
+                      className="font-mono hover:text-[#60A5FA] transition-colors"
+                    >
+                      ventas@arxem.mx
+                    </a>
                   </div>
                 </div>
 
@@ -136,10 +157,9 @@ export const ContactView: React.FC<ContactViewProps> = ({ onOpenCMSModal }) => {
                     SOLICITUD TÉCNICA O COMERCIAL
                   </span>
                   <h2 className="font-display text-2xl font-extrabold text-[#0D1117]">
-                    Envíanos tu requerimiento (Se guarda en CMS y abre WhatsApp)
+                    Envíanos tu requerimiento
                   </h2>
                 </div>
-                <Database className="w-6 h-6 text-[#0052FF]" />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -214,20 +234,13 @@ export const ContactView: React.FC<ContactViewProps> = ({ onOpenCMSModal }) => {
                 className="w-full py-4 px-6 rounded-2xl bg-[#0D1117] hover:bg-[#0052FF] text-white font-display font-bold text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center justify-center gap-2.5 shadow-lg"
               >
                 <Send className="w-4 h-4" />
-                <span>Guardar Solicitud y Enviar por WhatsApp</span>
+                <span>Enviar Solicitud por WhatsApp</span>
                 <ArrowUpRight className="w-4 h-4" />
               </button>
 
-              {savedFolio && (
-                <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-950 text-xs font-mono flex items-center justify-between">
-                  <span>✓ Registrado en Wix Headless CMS con Folio: {savedFolio}</span>
-                  <button
-                    type="button"
-                    onClick={onOpenCMSModal}
-                    className="underline font-bold text-[#0052FF]"
-                  >
-                    Ver en CMS →
-                  </button>
+              {submitted && (
+                <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-950 text-xs font-mono">
+                  <span>✓ Solicitud lista. Se abrió WhatsApp para brindarte atención inmediata.</span>
                 </div>
               )}
             </form>

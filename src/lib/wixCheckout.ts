@@ -384,7 +384,7 @@ export async function createArxemWixCheckout(
 
   if (!checkoutId) {
     if (!visitorToken) {
-      throw new Error('No se pudo inicializar la sesión de Wix Headless.');
+      throw new Error('No se pudo inicializar la sesión de pago seguro.');
     }
 
     const catalogItemsForVisitor = resolved
@@ -400,7 +400,7 @@ export async function createArxemWixCheckout(
 
     if (catalogItemsForVisitor.length === 0) {
       throw new Error(
-        'Estos artículos personalizados requieren WIX_API_KEY configurado en Vercel o cotización directa.'
+        'Para artículos personalizados a medida, solicita tu cotización directa por WhatsApp.'
       );
     }
 

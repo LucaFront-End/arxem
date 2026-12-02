@@ -222,6 +222,7 @@ export default async function handler(req: ChatRequest, res: ChatResponse) {
       const name = typeof body.name === 'string' ? body.name : '';
       const email = typeof body.email === 'string' ? body.email : '';
       const phone = typeof body.phone === 'string' ? body.phone : '';
+      const city = typeof body.city === 'string' ? body.city : '';
 
       if (!email.trim()) {
         sendJson(res, 400, {
@@ -276,6 +277,20 @@ export default async function handler(req: ChatRequest, res: ChatResponse) {
           if (phone.trim()) {
             contactInfo.phones = {
               items: [{ tag: 'MOBILE', phone: phone.trim() }]
+            };
+          }
+
+          if (city.trim()) {
+            contactInfo.addresses = {
+              items: [
+                {
+                  tag: 'SHIPPING',
+                  address: {
+                    city: city.trim(),
+                    country: 'MX'
+                  }
+                }
+              ]
             };
           }
 
