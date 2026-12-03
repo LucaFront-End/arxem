@@ -382,9 +382,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
         stageTheme={stageTheme}
         scrollHint={false}
         telemetryBar={
-          <div className="flex flex-col items-center gap-4">
+          <div className="flex flex-col items-center gap-3 sm:gap-4 w-full max-w-[92vw] sm:max-w-none">
             {/* Minimalist Typographic Glass Switcher */}
-            <div className="flex items-center gap-6 sm:gap-8 border-b border-black/10 pb-2.5">
+            <div className="flex items-center gap-4 sm:gap-8 border-b border-black/10 pb-2.5">
               {heroGlassOptions.map((option) => {
                 const isActive = glassPreset === option.id;
                 return (
@@ -407,7 +407,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
 
             {/* Minimalist Direct Product Connection */}
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[14px] text-[#0D1117]/70">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 sm:gap-x-4 gap-y-1.5 text-[12.5px] sm:text-[14px] leading-snug text-[#0D1117]/70">
               <span>
                 <strong className="font-medium text-[#0D1117]">
                   {activeHeroGlass.displayTitle}
@@ -422,21 +422,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </span>
               </span>
               <span className="text-black/20 hidden sm:inline">—</span>
-              <button
-                type="button"
-                onClick={() => onSelectProduct(activeHeroGlass.product)}
-                className="inline-flex items-center gap-1 font-medium text-[#0D1117] underline underline-offset-4 decoration-black/30 hover:decoration-[#0052FF] hover:text-[#0052FF] transition-colors"
-              >
-                <span>Ver vidrio</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('vidrio-personalizado')}
-                className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-wider text-[#0D1117]/55 hover:text-[#0D1117] transition-colors"
-              >
-                <span>Cotizar a medida</span>
-              </button>
+              <div className="flex items-center justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => onSelectProduct(activeHeroGlass.product)}
+                  className="inline-flex items-center gap-1 py-1 font-medium text-[#0D1117] underline underline-offset-4 decoration-black/30 hover:decoration-[#0052FF] hover:text-[#0052FF] transition-colors"
+                >
+                  <span>Ver vidrio</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('vidrio-personalizado')}
+                  className="inline-flex items-center gap-1 py-1 font-mono text-xs uppercase tracking-wider text-[#0D1117]/55 hover:text-[#0D1117] transition-colors"
+                >
+                  <span>Cotizar a medida</span>
+                </button>
+              </div>
             </div>
           </div>
         }

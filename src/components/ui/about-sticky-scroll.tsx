@@ -212,6 +212,7 @@ export const AboutStickyScroll: React.FC<AboutStickyScrollProps> = ({
 
   useEffect(() => {
     const handleScroll = () => {
+      if (window.innerWidth < 1024) return;
       const el = containerRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
@@ -239,6 +240,10 @@ export const AboutStickyScroll: React.FC<AboutStickyScrollProps> = ({
   }, []);
 
   const scrollToChapter = (index: number) => {
+    if (window.innerWidth < 1024) {
+      setActiveIndex(index);
+      return;
+    }
     const el = containerRef.current;
     if (!el) {
       setActiveIndex(index);
@@ -267,26 +272,26 @@ export const AboutStickyScroll: React.FC<AboutStickyScrollProps> = ({
       ref={containerRef}
       className="relative bg-[#F7F7F4] border-t border-[#0D1117]/[0.06] lg:h-[230vh]"
     >
-      <div className="lg:sticky lg:top-0 lg:h-screen w-full overflow-hidden flex items-center py-20 lg:py-0">
+      <div className="lg:sticky lg:top-0 lg:h-screen w-full overflow-hidden flex items-center py-16 lg:py-0">
         {/* Whisper-quiet geometric SVG background */}
         <MinimalBackgroundSvg
           chapterIndex={activeIndex}
           scrollProgress={scrollProgress}
         />
 
-        <div className="relative z-10 max-w-[1280px] mx-auto w-full px-6 sm:px-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-center">
+        <div className="relative z-10 max-w-[1280px] mx-auto w-full px-4 sm:px-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-20 items-center">
             {/* ===============================================================
                 LEFT COLUMN: PURE TYPOGRAPHY & MINIMAL INDEX (Cols 1-6)
             =============================================================== */}
-            <div className="lg:col-span-6 space-y-10">
+            <div className="lg:col-span-6 space-y-8 sm:space-y-10">
               {/* Minimalist Chapter Rail */}
               <div className="space-y-4">
                 <div className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#0D1117]/40">
                   07 — SOBRE NOSOTROS
                 </div>
 
-                <div className="flex items-center gap-8 border-b border-[#0D1117]/[0.08] pb-3.5">
+                <div className="flex items-center gap-4 sm:gap-8 overflow-x-auto no-scrollbar border-b border-[#0D1117]/[0.08] pb-3.5">
                   {STORY_CHAPTERS.map((chap, idx) => {
                     const isCurrent = idx === activeIndex;
                     return (
@@ -294,7 +299,7 @@ export const AboutStickyScroll: React.FC<AboutStickyScrollProps> = ({
                         key={chap.id}
                         type="button"
                         onClick={() => scrollToChapter(idx)}
-                        className="group relative flex items-baseline gap-2 text-left py-1"
+                        className="group relative flex items-baseline gap-2 text-left py-1 shrink-0"
                       >
                         <span
                           className={`font-mono text-[11px] transition-colors duration-300 ${
@@ -339,7 +344,7 @@ export const AboutStickyScroll: React.FC<AboutStickyScrollProps> = ({
                 >
                   <h2
                     style={{ fontFamily: "'Outfit', sans-serif" }}
-                    className="text-4xl sm:text-5xl xl:text-[54px] tracking-[-0.035em] text-[#0D1117] leading-[1.05]"
+                    className="text-3xl sm:text-5xl xl:text-[54px] tracking-[-0.035em] text-[#0D1117] leading-[1.05]"
                   >
                     <span className="font-extralight text-[#0D1117]/55 block">
                       {activeChapter.titleLight}
@@ -407,9 +412,9 @@ export const AboutStickyScroll: React.FC<AboutStickyScrollProps> = ({
                 </div>
 
                 {/* Whisper-quiet caption below the image */}
-                <div className="mt-3.5 flex items-center justify-between font-mono text-[10px] tracking-[0.18em] uppercase text-[#0D1117]/40">
-                  <span>{activeChapter.photoCaption}</span>
-                  <span>{activeChapter.number} / 03</span>
+                <div className="mt-3.5 flex items-center justify-between gap-3 font-mono text-[10px] tracking-[0.14em] sm:tracking-[0.18em] uppercase text-[#0D1117]/40">
+                  <span className="truncate">{activeChapter.photoCaption}</span>
+                  <span className="shrink-0">{activeChapter.number} / 03</span>
                 </div>
               </div>
             </div>

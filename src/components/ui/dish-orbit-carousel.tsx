@@ -215,18 +215,32 @@ const CSS =
   ".dsh-th .dsh-btn[aria-current] img{transform:scale(1.06)}" +
   ".dsh-th span{font-size:10px;line-height:1.25;text-align:center;font-weight:500;color:color-mix(in oklab,var(--color-foreground, #0D1117) 78%,transparent);max-width:80px}" +
   ".dsh-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}" +
-  "@media (max-width:639px){" +
-  ".dsh-canvas{position:relative;left:auto;top:auto;width:100%;height:auto;transform:none;display:flex;flex-direction:column;align-items:center;padding:14px 16px 18px}" +
-  ".dsh-arc{width:200%;height:auto;left:-60%;top:-30px}" +
-  ".dsh-top{position:relative;left:auto;top:auto;align-self:flex-end}" +
-  ".dsh-pager{left:14px;top:150px}" +
-  ".dsh-plates{position:relative;left:auto;top:auto;width:min(52vw,32svh);height:min(52vw,32svh);margin-top:0}" +
+  "@media (max-width:767px){" +
+  ".dsh-trk{height:auto !important}" +
+  ".dsh-root{position:relative !important;height:auto !important;overflow:visible !important}" +
+  ".dsh-canvas{position:relative;left:auto;top:auto;width:100%;height:auto;transform:none;display:flex;flex-direction:column;align-items:center;padding:24px 16px 32px;overflow:hidden}" +
+  ".dsh-arc{width:190%;height:auto;left:-45%;top:-20px}" +
+  ".dsh-top{position:relative;left:auto;top:auto;align-self:flex-end;margin-bottom:4px}" +
+  ".dsh-plates{position:relative;left:auto;top:auto;width:205px;height:205px;margin-top:2px}" +
   ".dsh-orbit>img{width:100%;height:100%}" +
-  ".dsh-head{position:relative;left:auto;top:auto;width:100%;height:132px;margin-top:10px}" +
-  ".dsh-hd{text-align:center;transform:scale(.78);transform-origin:50% 0}" +
-  ".dsh-acts{position:relative;left:auto;top:auto;margin-top:4px}" +
-  ".dsh-card{position:relative;left:auto;top:auto;width:100%;max-width:420px;margin-top:12px}" +
-  ".dsh-strip{display:none}" +
+  ".dsh-pager{position:relative;left:auto;top:auto;flex-direction:row;justify-content:center;gap:8px;margin-top:8px}" +
+  ".dsh-dot{width:14px;height:14px}" +
+  ".dsh-dot i{width:5px;height:5px}" +
+  ".dsh-dot[aria-current]{width:24px;height:14px}" +
+  ".dsh-dot[aria-current] i{width:22px;height:4px}" +
+  ".dsh-head{position:relative;left:auto;top:auto;width:100%;height:96px;margin-top:10px}" +
+  ".dsh-hd{text-align:center;transform:none}" +
+  ".dsh-t1{font-size:clamp(22px,6.8vw,32px) !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+  ".dsh-t2{font-size:clamp(26px,7.8vw,36px) !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+  ".dsh-acts{position:relative;left:auto;top:auto;margin-top:10px;gap:10px;flex-wrap:wrap;justify-content:center}" +
+  ".dsh-acts .dsh-btn{padding:9px 14px;border-radius:999px;background:rgba(13,17,23,.06)}" +
+  ".dsh-card{position:relative;left:auto;top:auto;width:100%;max-width:440px;margin-top:16px}" +
+  ".dsh-strip{display:flex;position:relative;left:auto;top:auto;width:100%;max-width:440px;height:auto;margin-top:18px;justify-content:space-between;gap:6px}" +
+  ".dsh-win{flex:1;width:auto;height:96px;overflow-x:auto;-webkit-mask-image:none;mask-image:none;scrollbar-width:none}" +
+  ".dsh-track{position:relative;transform:none !important;gap:6px;padding:2px 0}" +
+  ".dsh-th{width:84px;height:92px;flex:none}" +
+  ".dsh-th .dsh-btn{width:80px;height:88px;gap:4px;padding-top:6px}" +
+  ".dsh-th img{width:42px;height:42px}" +
   "}"
 
 const HIDE_1 = "inset(0% 0% 0% 100%)" // thin line: wipes in from the right
@@ -482,11 +496,22 @@ export function DishOrbitCarousel({
     onChangeRef.current?.(next)
   }
 
-  // The page scroll drives the item: the stage pins, one stretch of scroll per item, snapping between them.
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 768 : true
+  )
+
+  useEffect(() => {
+    const onCheck = () => setIsDesktop(window.innerWidth >= 768)
+    onCheck()
+    window.addEventListener("resize", onCheck, { passive: true })
+    return () => window.removeEventListener("resize", onCheck)
+  }, [])
+
+  // The page scroll drives the item: the stage pins only on desktop (>=768px) to keep mobile touch scrolling fluid.
   const steps = scrollSteps(n, loop)
   useEffect(() => {
     const track = trackRef.current
-    if (!track || steps < 1) return
+    if (!track || steps < 1 || !isDesktop) return
     const trigger = ScrollTrigger.create({
       trigger: track,
       start: "top top",
@@ -525,7 +550,7 @@ export function DishOrbitCarousel({
       trigger.kill()
       stRef.current = null
     }
-  }, [steps, loop, n])
+  }, [steps, loop, n, isDesktop])
 
   // Buttons, keys and swipes jump to an item and move the scroll to its stretch, so the two stay in step.
   const go = (to: number, dir?: 1 | -1) => {

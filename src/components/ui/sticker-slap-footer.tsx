@@ -473,7 +473,9 @@ const CSS =
   ".ssf-pop li+li{border-top:1px solid rgba(13,17,23,0.08)}" +
   ".ssf-pop b{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;opacity:.5;text-transform:uppercase;letter-spacing:.14em}" +
   ".ssf-pop strong{font-weight:800;letter-spacing:-.01em;margin-top:2px}" +
-  "@container (max-width: 760px){.ssf-cols{grid-template-columns:minmax(0,1fr)}.ssf-stage{width:min(135%,calc(var(--ssf-wmh) * var(--ssf-ar)));max-width:none;margin-left:-4%}}" +
+  "@container (max-width: 760px){.ssf-cols{grid-template-columns:minmax(0,1fr)}.ssf-stage{width:100%;max-width:100%;margin-left:0;padding:18px 14px 12px}}" +
+  "@container (max-width: 639px){.ssf{padding-bottom:max(84px,calc(76px + env(safe-area-inset-bottom)))}.ssf-header-actions{width:100%}.ssf-header-actions>a{flex:1 1 auto;justify-content:center}.ssf-credits{position:relative;right:auto;bottom:auto;align-self:center;margin:14px 0 18px}.ssf-pop{right:auto;left:50%;transform:translateX(-50%)}}" +
+  "@container (max-width: 520px){.ssf-st{width:clamp(38px,11.5cqw,52px) !important}}" +
   // entrance storyboard
   ".ssf:not(.is-in) .ssf-header>*,.ssf:not(.is-in) .ssf-tag,.ssf:not(.is-in) .ssf-line>*,.ssf:not(.is-in) .ssf-map,.ssf:not(.is-in) .ssf-note,.ssf:not(.is-in) .ssf-pill{opacity:0}" +
   ".ssf.is-in .ssf-header>*{animation:ssf-fade .65s ease both;animation-delay:.15s}" +

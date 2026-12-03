@@ -27,6 +27,10 @@
   font-family: var(--arxem-chat-font);
 }
 
+.arxem-floating-dock.is-chat-open {
+  z-index: 95;
+}
+
 .arxem-dock-buttons {
   display: flex;
   flex-direction: column;
@@ -130,18 +134,22 @@
   overflow: hidden;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 639px) {
   .arxem-floating-dock {
-    bottom: 16px;
-    right: 16px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    right: 14px;
+    gap: 10px;
+  }
+  .arxem-dock-buttons {
+    gap: 10px;
   }
   .arxem-whatsapp-bubble {
-    width: 48px;
-    height: 48px;
+    width: 46px;
+    height: 46px;
   }
   .arxem-wix-chat-bubble {
-    width: 52px;
-    height: 52px;
+    width: 50px;
+    height: 50px;
   }
   .arxem-wix-chat-window {
     position: fixed;
@@ -152,6 +160,16 @@
     border-radius: 0;
     border: none;
     z-index: 1001;
+  }
+  .arxem-chat-header {
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+  .arxem-chat-footer {
+    padding-bottom: max(13px, env(safe-area-inset-bottom));
+  }
+  .arxem-chat-footer input,
+  .arxem-setup-form input {
+    font-size: 16px;
   }
 }
 

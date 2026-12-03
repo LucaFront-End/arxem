@@ -119,7 +119,7 @@ export const ContactView: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           {/* Contact Cards */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="rounded-3xl bg-[#0D1117] text-white p-8 space-y-6">
+            <div className="rounded-2xl sm:rounded-3xl bg-[#0D1117] text-white p-6 sm:p-8 space-y-6">
               <div>
                 <div className="text-xs font-mono uppercase tracking-widest text-amber-400">
                   CANALES OFICIALES ARXEM®
@@ -180,7 +180,7 @@ export const ContactView: React.FC = () => {
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="rounded-[32px] bg-white border border-[#0D1117]/12 p-8 sm:p-10 shadow-sm space-y-5"
+              className="rounded-2xl sm:rounded-[32px] bg-white border border-[#0D1117]/12 p-6 sm:p-10 shadow-sm space-y-5"
             >
               <div className="flex items-center justify-between border-b border-[#0D1117]/10 pb-4">
                 <div>

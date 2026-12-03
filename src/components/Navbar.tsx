@@ -83,6 +83,15 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileMenuOpen]);
+
   const isCustomActive =
     activeRoute === 'vidrio-personalizado' || activeRoute === 'blindaje-personalizado';
   const isIndustriesActive =
@@ -96,7 +105,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center gap-4 overflow-hidden">
             <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold shrink-0">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              NORMA NOM-229-SSA1-2002
+              <span className="sm:hidden">NOM-229-SSA1</span>
+              <span className="hidden sm:inline">NORMA NOM-229-SSA1-2002</span>
             </span>
             <span className="hidden md:inline text-white/30">|</span>
             <span className="hidden md:inline text-white/70 truncate">
@@ -122,7 +132,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 text-white hover:text-[#60A5FA] transition-colors"
+              className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] text-white hover:text-[#60A5FA] transition-colors"
             >
               <PhoneCall className="w-3 h-3 text-[#60A5FA]" />
               <span>55 1313 5860</span>
@@ -133,13 +143,12 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Main Sticky Architectural Header */}
       <header
-        className={`sticky top-0 z-40 transition-all duration-300 ${
-          scrolled
-            ? 'bg-[#F7F7F4]/90 backdrop-blur-xl border-b border-[#0D1117]/10 shadow-[0_10px_30px_-15px_rgba(13,17,23,0.08)] py-3'
-            : 'bg-[#F7F7F4]/80 backdrop-blur-md border-b border-[#0D1117]/5 py-4'
-        }`}
+        className={`sticky top-0 z-40 transition-all duration-300 ${scrolled
+          ? 'bg-[#F7F7F4]/90 backdrop-blur-xl border-b border-[#0D1117]/10 shadow-[0_10px_30px_-15px_rgba(13,17,23,0.08)] py-2 sm:py-3'
+          : 'bg-[#F7F7F4]/80 backdrop-blur-md border-b border-[#0D1117]/5 py-2.5 sm:py-4'
+          }`}
       >
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 flex items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 flex items-center justify-between gap-2 sm:gap-4">
           {/* Brand Logo */}
           <button
             onClick={() => onNavigate('home')}
@@ -153,33 +162,30 @@ export const Navbar: React.FC<NavbarProps> = ({
           <nav className="hidden lg:flex items-center gap-1 bg-white/80 border border-[#0D1117]/10 rounded-full p-1.5 shadow-sm">
             <button
               onClick={() => onNavigate('home')}
-              className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all ${
-                activeRoute === 'home'
-                  ? 'bg-[#0D1117] text-white shadow-sm'
-                  : 'text-[#0D1117]/75 hover:text-[#0D1117] hover:bg-[#0D1117]/5'
-              }`}
+              className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all ${activeRoute === 'home'
+                ? 'bg-[#0D1117] text-white shadow-sm'
+                : 'text-[#0D1117]/75 hover:text-[#0D1117] hover:bg-[#0D1117]/5'
+                }`}
             >
               Home
             </button>
 
             <button
               onClick={() => onNavigate('nosotros')}
-              className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all ${
-                activeRoute === 'nosotros'
-                  ? 'bg-[#0D1117] text-white shadow-sm'
-                  : 'text-[#0D1117]/75 hover:text-[#0D1117] hover:bg-[#0D1117]/5'
-              }`}
+              className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all ${activeRoute === 'nosotros'
+                ? 'bg-[#0D1117] text-white shadow-sm'
+                : 'text-[#0D1117]/75 hover:text-[#0D1117] hover:bg-[#0D1117]/5'
+                }`}
             >
               Nosotros
             </button>
 
             <button
               onClick={() => onNavigate('tienda', { pillar: 'catalogo-general' })}
-              className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 ${
-                activeRoute === 'tienda' || activeRoute === 'producto'
-                  ? 'bg-[#0D1117] text-white shadow-sm'
-                  : 'text-[#0D1117]/75 hover:text-[#0D1117] hover:bg-[#0D1117]/5'
-              }`}
+              className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 ${activeRoute === 'tienda' || activeRoute === 'producto'
+                ? 'bg-[#0D1117] text-white shadow-sm'
+                : 'text-[#0D1117]/75 hover:text-[#0D1117] hover:bg-[#0D1117]/5'
+                }`}
             >
               <span>Tienda</span>
               <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-[#0052FF]/15 text-[#0052FF]">
@@ -199,18 +205,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setIndustriesDropdownOpen(false);
                   onNavigate('industrias');
                 }}
-                className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 ${
-                  isIndustriesActive
-                    ? 'bg-[#0D1117] text-white shadow-sm'
-                    : 'text-[#0D1117]/75 hover:text-[#0D1117] hover:bg-[#0D1117]/5'
-                }`}
+                className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 ${isIndustriesActive
+                  ? 'bg-[#0D1117] text-white shadow-sm'
+                  : 'text-[#0D1117]/75 hover:text-[#0D1117] hover:bg-[#0D1117]/5'
+                  }`}
               >
                 <Shield className="w-3.5 h-3.5" />
                 <span>Industrias</span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    industriesDropdownOpen ? 'rotate-180' : ''
-                  }`}
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${industriesDropdownOpen ? 'rotate-180' : ''
+                    }`}
                 />
               </button>
 
@@ -251,11 +255,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                                 industrySlug: sec.slug
                               });
                             }}
-                            className={`group p-3 rounded-2xl border text-left transition-all flex items-start justify-between gap-2 ${
-                              isSecActive
-                                ? 'bg-[#0052FF]/8 border-[#0052FF]'
-                                : 'bg-white hover:bg-[#F7F7F4] border-[#0D1117]/8'
-                            }`}
+                            className={`group p-3 rounded-2xl border text-left transition-all flex items-start justify-between gap-2 ${isSecActive
+                              ? 'bg-[#0052FF]/8 border-[#0052FF]'
+                              : 'bg-white hover:bg-[#F7F7F4] border-[#0D1117]/8'
+                              }`}
                           >
                             <div className="min-w-0">
                               <div className="font-mono text-[10px] text-[#0052FF] font-semibold">
@@ -287,18 +290,16 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <button
                 onClick={() => setCustomDropdownOpen((prev) => !prev)}
-                className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 ${
-                  isCustomActive
-                    ? 'bg-[#0052FF] text-white shadow-sm'
-                    : 'text-[#0D1117]/85 hover:text-[#0052FF] hover:bg-[#0052FF]/5'
-                }`}
+                className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 ${isCustomActive
+                  ? 'bg-[#0052FF] text-white shadow-sm'
+                  : 'text-[#0D1117]/85 hover:text-[#0052FF] hover:bg-[#0052FF]/5'
+                  }`}
               >
                 <Sliders className="w-3.5 h-3.5" />
                 <span>Medidas Personalizadas</span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    customDropdownOpen ? 'rotate-180' : ''
-                  }`}
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${customDropdownOpen ? 'rotate-180' : ''
+                    }`}
                 />
               </button>
 
@@ -320,11 +321,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                         setCustomDropdownOpen(false);
                         onNavigate('vidrio-personalizado');
                       }}
-                      className={`group text-left p-4 rounded-2xl border transition-all ${
-                        activeRoute === 'vidrio-personalizado'
-                          ? 'bg-[#0052FF]/5 border-[#0052FF]'
-                          : 'bg-[#F7F7F4]/70 hover:bg-[#0D1117] hover:text-white border-[#0D1117]/10'
-                      }`}
+                      className={`group text-left p-4 rounded-2xl border transition-all ${activeRoute === 'vidrio-personalizado'
+                        ? 'bg-[#0052FF]/5 border-[#0052FF]'
+                        : 'bg-[#F7F7F4]/70 hover:bg-[#0D1117] hover:text-white border-[#0D1117]/10'
+                        }`}
                     >
                       <div className="flex items-center justify-between mb-3">
                         <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center group-hover:bg-amber-400 group-hover:text-[#0D1117] transition-colors">
@@ -339,7 +339,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         <ArrowUpRight className="w-3.5 h-3.5 opacity-60 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                       </div>
                       <p className="text-xs opacity-70 leading-relaxed mb-3">
-                        Consulta medidas estándar o calcula ancho × alto en 0.5 mm, 0.8 mm, 8 mm, 10 mm y 12 mm.
+                        Consulta medidas estándar o calcula ancho × alto en espesores de 8 mm, 10 mm y 12 mm.
                       </p>
                       <div className="text-[10px] font-mono text-[#0052FF] group-hover:text-amber-300">
                         1.7 a 2.9 mm Pb · Configurar a medida →
@@ -352,11 +352,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                         setCustomDropdownOpen(false);
                         onNavigate('blindaje-personalizado');
                       }}
-                      className={`group text-left p-4 rounded-2xl border transition-all ${
-                        activeRoute === 'blindaje-personalizado'
-                          ? 'bg-[#0052FF]/5 border-[#0052FF]'
-                          : 'bg-[#F7F7F4]/70 hover:bg-[#0D1117] hover:text-white border-[#0D1117]/10'
-                      }`}
+                      className={`group text-left p-4 rounded-2xl border transition-all ${activeRoute === 'blindaje-personalizado'
+                        ? 'bg-[#0052FF]/5 border-[#0052FF]'
+                        : 'bg-[#F7F7F4]/70 hover:bg-[#0D1117] hover:text-white border-[#0D1117]/10'
+                        }`}
                     >
                       <div className="flex items-center justify-between mb-3">
                         <div className="w-9 h-9 rounded-xl bg-[#0052FF]/15 text-[#0052FF] flex items-center justify-center group-hover:bg-[#0052FF] group-hover:text-white transition-colors">
@@ -384,11 +383,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               onClick={() => onNavigate('contacto')}
-              className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all ${
-                activeRoute === 'contacto'
-                  ? 'bg-[#0D1117] text-white shadow-sm'
-                  : 'text-[#0D1117]/75 hover:text-[#0D1117] hover:bg-[#0D1117]/5'
-              }`}
+              className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all ${activeRoute === 'contacto'
+                ? 'bg-[#0D1117] text-white shadow-sm'
+                : 'text-[#0D1117]/75 hover:text-[#0D1117] hover:bg-[#0D1117]/5'
+                }`}
             >
               Contacto
             </button>
@@ -410,11 +408,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                     key={curr}
                     type="button"
                     onClick={() => setCurrency(curr)}
-                    className={`px-2.5 py-1.5 rounded-full font-mono text-[11px] tracking-[0.08em] transition-all ${
-                      active
-                        ? 'bg-[#0D1117] text-white font-bold shadow-xs'
-                        : 'text-[#0D1117]/55 hover:text-[#0D1117]'
-                    }`}
+                    className={`px-2.5 py-1.5 rounded-full font-mono text-[11px] tracking-[0.08em] transition-all ${active
+                      ? 'bg-[#0D1117] text-white font-bold shadow-xs'
+                      : 'text-[#0D1117]/55 hover:text-[#0D1117]'
+                      }`}
                   >
                     {curr}
                   </button>
@@ -424,11 +421,12 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               onClick={onOpenCart}
-              className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[#0D1117] hover:bg-[#0052FF] text-white text-xs font-semibold transition-all shadow-sm"
+              className="inline-flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-full bg-[#0D1117] hover:bg-[#0052FF] text-white text-xs font-semibold transition-all shadow-sm shrink-0"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
-              <span>Carrito / Cotizar</span>
-              <span className="px-2 py-0.5 rounded-full bg-white/20 text-white font-mono text-[11px]">
+              <span className="sm:hidden">Carrito</span>
+              <span className="hidden sm:inline">Carrito / Cotizar</span>
+              <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-white/20 text-white font-mono text-[11px]">
                 {cartCount}
               </span>
             </button>
@@ -436,17 +434,24 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Mobile Menu Trigger */}
             <button
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="lg:hidden p-2.5 rounded-full bg-white border border-[#0D1117]/12 text-[#0D1117]"
-              aria-label="Abrir menú"
+              className="lg:hidden w-10 h-10 flex items-center justify-center rounded-full bg-white border border-[#0D1117]/12 text-[#0D1117] shrink-0"
+              aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Drawer */}
+        {/* Mobile Drawer Backdrop + Scrollable Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-white border-b border-[#0D1117]/10 px-6 py-6 space-y-3 animate-fadeIn">
+          <>
+            <div
+              onClick={() => setMobileMenuOpen(false)}
+              className="lg:hidden fixed inset-0 top-full bg-[#0D1117]/35 backdrop-blur-[2px] z-30"
+              aria-hidden="true"
+            />
+            <div className="lg:hidden relative z-40 bg-white border-b border-[#0D1117]/10 px-5 py-5 max-h-[calc(100dvh-76px)] overflow-y-auto overscroll-contain shadow-xl space-y-3 animate-fadeIn">
             <div className="flex items-center justify-between px-3 py-2.5 rounded-2xl bg-[#F7F7F4] border border-[#0D1117]/8">
               <div>
                 <span className="font-mono text-[10px] uppercase tracking-widest text-[#0D1117]/50 block">
@@ -464,11 +469,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                       key={curr}
                       type="button"
                       onClick={() => setCurrency(curr)}
-                      className={`px-3 py-1 rounded-full font-mono text-[11px] transition-all ${
-                        active
-                          ? 'bg-[#0D1117] text-white font-bold'
-                          : 'text-[#0D1117]/55'
-                      }`}
+                      className={`px-3 py-1 rounded-full font-mono text-[11px] transition-all ${active
+                        ? 'bg-[#0D1117] text-white font-bold'
+                        : 'text-[#0D1117]/55'
+                        }`}
                     >
                       {curr}
                     </button>
@@ -483,7 +487,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setMobileMenuOpen(false);
                   onNavigate('home');
                 }}
-                className="p-3 rounded-2xl bg-[#F7F7F4] text-left font-semibold text-sm"
+                className={`p-3 rounded-2xl text-left font-semibold text-sm transition-colors ${activeRoute === 'home' ? 'bg-[#0D1117] text-white' : 'bg-[#F7F7F4] text-[#0D1117]'}`}
               >
                 Home
               </button>
@@ -492,7 +496,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setMobileMenuOpen(false);
                   onNavigate('nosotros');
                 }}
-                className="p-3 rounded-2xl bg-[#F7F7F4] text-left font-semibold text-sm"
+                className={`p-3 rounded-2xl text-left font-semibold text-sm transition-colors ${activeRoute === 'nosotros' ? 'bg-[#0D1117] text-white' : 'bg-[#F7F7F4] text-[#0D1117]'}`}
               >
                 Nosotros
               </button>
@@ -501,7 +505,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setMobileMenuOpen(false);
                   onNavigate('tienda');
                 }}
-                className="p-3 rounded-2xl bg-[#F7F7F4] text-left font-semibold text-sm"
+                className={`p-3 rounded-2xl text-left font-semibold text-sm transition-colors ${activeRoute === 'tienda' ? 'bg-[#0D1117] text-white' : 'bg-[#F7F7F4] text-[#0D1117]'}`}
               >
                 Tienda (3 Líneas)
               </button>
@@ -510,7 +514,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   setMobileMenuOpen(false);
                   onNavigate('contacto');
                 }}
-                className="p-3 rounded-2xl bg-[#F7F7F4] text-left font-semibold text-sm"
+                className={`p-3 rounded-2xl text-left font-semibold text-sm transition-colors ${activeRoute === 'contacto' ? 'bg-[#0D1117] text-white' : 'bg-[#F7F7F4] text-[#0D1117]'}`}
               >
                 Contacto
               </button>
@@ -589,6 +593,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             </div>
           </div>
+          </>
         )}
       </header>
     </>

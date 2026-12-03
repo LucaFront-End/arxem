@@ -462,10 +462,10 @@ function BentoCard({
         "group relative rounded-[28px] border bg-white overflow-hidden cursor-pointer select-none transition-all duration-500 flex flex-col justify-between",
         cat.spanClass,
         isPanoramic
-          ? "p-7 sm:p-10 min-h-[290px]"
+          ? "p-5 sm:p-10 min-h-[260px] sm:min-h-[290px]"
           : isWide || isTallAccent
-            ? "p-7 sm:p-10 min-h-[420px]"
-            : "p-7 sm:p-8 min-h-[390px]",
+            ? "p-5 sm:p-10 min-h-[340px] sm:min-h-[420px]"
+            : "p-5 sm:p-8 min-h-[330px] sm:min-h-[390px]",
         isPreviewOpen
           ? "border-[#0052FF] ring-1 ring-[#0052FF]"
           : "border-[#0D1117]/10 hover:border-[#0D1117]/25",
@@ -495,18 +495,18 @@ function BentoCard({
       />
 
       {/* ─── Top Bar: Number + Spec Code + Quick Preview Button ─── */}
-      <div className="relative z-20 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="font-mono text-xs font-semibold text-[#0D1117]">
+      <div className="relative z-20 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-mono text-xs font-semibold text-[#0D1117] shrink-0">
             {cat.number}
           </span>
-          <span className="text-[#0D1117]/20">/</span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#0D1117]/50">
+          <span className="text-[#0D1117]/20 shrink-0">/</span>
+          <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#0D1117]/50 truncate">
             {cat.specCode}
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={(e) => {

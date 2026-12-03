@@ -1586,7 +1586,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
 
               <h1
                 style={{ fontFamily: "'Outfit', sans-serif" }}
-                className="text-5xl sm:text-7xl lg:text-[76px] leading-[0.92] tracking-[-0.035em] uppercase text-[#0D1117]"
+                className="text-4xl sm:text-7xl lg:text-[76px] leading-[0.92] tracking-[-0.035em] uppercase text-[#0D1117]"
               >
                 <span className="font-extralight block text-[#0D1117]/50">
                   Claridad Óptica.
@@ -1621,15 +1621,15 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
               </div>
 
               {/* Minimalist 3-Metric Strip */}
-              <div className="pt-8 border-t border-[#0D1117]/[0.08] grid grid-cols-3 gap-6">
+              <div className="pt-6 sm:pt-8 border-t border-[#0D1117]/[0.08] grid grid-cols-3 gap-3 sm:gap-6">
                 <div>
                   <span
                     style={{ fontFamily: "'Outfit', sans-serif" }}
-                    className="text-2xl sm:text-3xl font-extrabold text-[#0D1117] block"
+                    className="text-xl sm:text-3xl font-extrabold text-[#0D1117] block"
                   >
                     &gt;87%
                   </span>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 mt-1 block">
+                  <span className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.18em] text-[#0D1117]/40 mt-1 block">
                     Transmisión Luz
                   </span>
                 </div>
@@ -1637,11 +1637,11 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                 <div>
                   <span
                     style={{ fontFamily: "'Outfit', sans-serif" }}
-                    className="text-2xl sm:text-3xl font-extrabold text-[#0052FF] block"
+                    className="text-xl sm:text-3xl font-extrabold text-[#0052FF] block"
                   >
                     2.9 mm Pb
                   </span>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 mt-1 block">
+                  <span className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.18em] text-[#0D1117]/40 mt-1 block">
                     Máx. Atenuación
                   </span>
                 </div>
@@ -1649,11 +1649,11 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                 <div>
                   <span
                     style={{ fontFamily: "'Outfit', sans-serif" }}
-                    className="text-2xl sm:text-3xl font-extrabold text-[#0D1117] block"
+                    className="text-xl sm:text-3xl font-extrabold text-[#0D1117] block"
                   >
                     21 SKUs
                   </span>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 mt-1 block">
+                  <span className="font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.18em] text-[#0D1117]/40 mt-1 block">
                     Stock Inmediato
                   </span>
                 </div>
@@ -1662,43 +1662,46 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
 
             {/* Right Interactive 3D Isometric Prism Pedestal */}
             <div className="lg:col-span-6">
-              <div className="relative aspect-[4/3.6] rounded-[32px] bg-white overflow-hidden">
-                {/* Top-Left Live Spec Readout */}
-                <div className="absolute top-6 left-6 z-20 pointer-events-none">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40 block">
-                    MONOLITO ISOMÉTRICO · ESPESOR {heroPreset.thicknessMm} MM
-                  </span>
-                  <span
-                    style={{ fontFamily: "'Outfit', sans-serif" }}
-                    className="text-lg font-extrabold text-[#0D1117] mt-0.5 block"
-                  >
-                    {heroPreset.pb} · {heroPreset.density}
-                  </span>
-                </div>
-
-                {/* Top-Right Interactive Thickness Pills */}
-                <div className="absolute top-5 right-5 z-20 inline-flex p-1 rounded-full bg-[#F7F7F4] border border-[#0D1117]/[0.08]">
-                  {HERO_PRESETS.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setHeroPreset(p)}
-                      className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] transition-all ${heroPreset.id === p.id
-                          ? 'bg-[#0D1117] text-white font-semibold'
-                          : 'text-[#0D1117]/50 hover:text-[#0D1117]'
-                        }`}
+              <div className="relative rounded-[24px] sm:rounded-[32px] bg-white overflow-hidden flex flex-col justify-between">
+                {/* Top Spec Readout + Thickness Pills */}
+                <div className="p-4 sm:p-6 pb-2 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                  <div className="pointer-events-none">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] sm:tracking-[0.2em] text-[#0D1117]/40 block">
+                      MONOLITO ISOMÉTRICO · ESPESOR {heroPreset.thicknessMm} MM
+                    </span>
+                    <span
+                      style={{ fontFamily: "'Outfit', sans-serif" }}
+                      className="text-base sm:text-lg font-extrabold text-[#0D1117] mt-0.5 block"
                     >
-                      {p.label}
-                    </button>
-                  ))}
+                      {heroPreset.pb} · {heroPreset.density}
+                    </span>
+                  </div>
+
+                  <div className="inline-flex flex-wrap p-1 rounded-full bg-[#F7F7F4] border border-[#0D1117]/[0.08] self-start sm:self-auto">
+                    {HERO_PRESETS.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setHeroPreset(p)}
+                        className={`px-2.5 sm:px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.1em] sm:tracking-[0.12em] transition-all ${heroPreset.id === p.id
+                            ? 'bg-[#0D1117] text-white font-semibold'
+                            : 'text-[#0D1117]/50 hover:text-[#0D1117]'
+                          }`}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* 60fps 3D Isometric Canvas */}
-                <IsometricOpticalMonolith preset={heroPreset} />
+                <div className="relative h-[240px] sm:h-[340px]">
+                  <IsometricOpticalMonolith preset={heroPreset} />
+                </div>
 
                 {/* Bottom Legend */}
-                <div className="pointer-events-none absolute bottom-5 inset-x-6 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/40">
-                  <div className="flex items-center gap-4">
+                <div className="pointer-events-none px-4 sm:px-6 pb-4 sm:pb-5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#0D1117]/40">
+                  <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-red-500" />
                       Fotones RX
@@ -1746,9 +1749,9 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
           </div>
 
           {/* Sticky Scroll Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start pt-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start pt-10 sm:pt-12">
             {/* Left Scrolling Chapters */}
-            <div className="lg:col-span-5 space-y-28 lg:py-16">
+            <div className="lg:col-span-5 space-y-14 lg:space-y-28 lg:py-16">
               {STORY_CHAPTERS.map((chap, idx) => {
                 const isActive = idx === activeChapterIdx;
                 return (
@@ -1758,7 +1761,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                       chapterRefs.current[idx] = el;
                     }}
                     className={`transition-all duration-700 space-y-6 ${
-                      isActive ? 'opacity-100 translate-y-0' : 'opacity-25'
+                      isActive ? 'opacity-100 translate-y-0' : 'opacity-100 lg:opacity-25'
                     }`}
                   >
                     <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-[#0052FF]">
@@ -1850,7 +1853,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
 
             {/* Right Sticky Visual Stage with Crossfade Dissolve */}
             <div className="lg:col-span-7 lg:sticky lg:top-24">
-              <div className="relative aspect-[4/3.4] rounded-[32px] bg-white overflow-hidden p-8 flex flex-col justify-between">
+              <div className="relative aspect-[4/3.6] sm:aspect-[4/3.4] rounded-[24px] sm:rounded-[32px] bg-white overflow-hidden p-5 sm:p-8 flex flex-col justify-between">
                 {/* Single-line Sculptural Background SVG that morphs per chapter */}
                 <svg
                   viewBox="0 0 600 500"
@@ -1904,12 +1907,16 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                         key={c.index}
                         type="button"
                         aria-label={`Ir al capítulo ${c.index}`}
-                        onClick={() =>
+                        onClick={() => {
+                          if (window.innerWidth < 1024) {
+                            setActiveChapterIdx(i);
+                            return;
+                          }
                           chapterRefs.current[i]?.scrollIntoView({
                             behavior: 'smooth',
                             block: 'center'
-                          })
-                        }
+                          });
+                        }}
                         className={`h-1.5 rounded-full transition-all duration-500 ${
                           i === activeChapterIdx
                             ? 'w-8 bg-[#0052FF]'
@@ -2019,7 +2026,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
 
           {/* Horizontal Size Scrubber Pills (Standard Matching Sizes) */}
           {!isCustomMode ? (
-            <div className="py-6 border-b border-[#0D1117]/[0.08] overflow-x-auto">
+            <div className="py-5 sm:py-6 border-b border-[#0D1117]/[0.08] overflow-x-auto no-scrollbar">
               <div className="flex items-center gap-2 min-w-max">
                 {filteredGlassProducts.map((glass) => {
                   const dims = parseDimensionsCm(glass.name);
@@ -2064,10 +2071,10 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
           <div className="pt-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             {/* Left Proportional Control-Room Window Scale Stage (Cols 1-7) */}
             <div className="lg:col-span-7">
-              <div className="relative aspect-[4/3.3] rounded-[32px] bg-white p-8 sm:p-12 flex flex-col justify-between overflow-hidden">
-                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40">
-                  <span>ESCALA REAL FRENTE A MURO DE CONTROL (ALTURA 2.10 M)</span>
-                  <span className="text-[#0052FF] font-semibold">
+              <div className="relative aspect-[4/3.4] sm:aspect-[4/3.3] rounded-[24px] sm:rounded-[32px] bg-white p-5 sm:p-12 flex flex-col justify-between overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.2em] text-[#0D1117]/40">
+                  <span>ESCALA FRENTE A MURO DE CONTROL (2.10 M)</span>
+                  <span className="text-[#0052FF] font-semibold shrink-0">
                     {isCustomMode
                       ? `${clampedCustomW} × ${clampedCustomH} CM`
                       : `${selectedDims.wCm} × ${selectedDims.hCm} CM`}
@@ -2180,37 +2187,37 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
 
                 {/* Hairline Spec Rows */}
                 <div className="divide-y divide-[#0D1117]/[0.08] border-t border-b border-[#0D1117]/[0.08] text-xs">
-                  <div className="py-3.5 flex items-center justify-between">
-                    <span className="font-mono uppercase tracking-[0.16em] text-[#0D1117]/45">
+                  <div className="py-3.5 flex items-center justify-between gap-3">
+                    <span className="font-mono uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#0D1117]/45 shrink-0">
                       Dimensiones Nominales
                     </span>
-                    <span className="font-mono font-semibold text-[#0D1117]">
+                    <span className="font-mono font-semibold text-[#0D1117] text-right">
                       {selectedDims.label} ({selectedDims.wCm} ×{' '}
                       {selectedDims.hCm} cm)
                     </span>
                   </div>
-                  <div className="py-3.5 flex items-center justify-between">
-                    <span className="font-mono uppercase tracking-[0.16em] text-[#0D1117]/45">
+                  <div className="py-3.5 flex items-center justify-between gap-3">
+                    <span className="font-mono uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#0D1117]/45 shrink-0">
                       Espesor y Equivalencia
                     </span>
-                    <span className="font-mono font-semibold text-[#0052FF]">
+                    <span className="font-mono font-semibold text-[#0052FF] text-right">
                       {extractGlassThicknessKey(selectedGlass)} mm ·{' '}
                       {selectedGlass.leadEquivalency}
                     </span>
                   </div>
-                  <div className="py-3.5 flex items-center justify-between">
-                    <span className="font-mono uppercase tracking-[0.16em] text-[#0D1117]/45">
+                  <div className="py-3.5 flex items-center justify-between gap-3">
+                    <span className="font-mono uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#0D1117]/45 shrink-0">
                       Peso Físico
                     </span>
-                    <span className="font-mono font-semibold text-[#0D1117]">
+                    <span className="font-mono font-semibold text-[#0D1117] text-right">
                       {selectedGlass.weight} kg
                     </span>
                   </div>
-                  <div className="py-3.5 flex items-center justify-between">
-                    <span className="font-mono uppercase tracking-[0.16em] text-[#0D1117]/45">
+                  <div className="py-3.5 flex items-center justify-between gap-3">
+                    <span className="font-mono uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#0D1117]/45 shrink-0">
                       Normativa
                     </span>
-                    <span className="font-mono font-semibold text-emerald-700">
+                    <span className="font-mono font-semibold text-emerald-700 text-right">
                       Cumple NOM-229-SSA1 COFEPRIS
                     </span>
                   </div>
@@ -2452,7 +2459,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                 <div
                   key={glass.id}
                   onClick={() => onSelectProduct(glass)}
-                  className="group cursor-pointer py-5 px-3 hover:bg-white/80 transition-colors grid grid-cols-12 items-center gap-4"
+                  className="group cursor-pointer py-4 sm:py-5 px-2 sm:px-3 hover:bg-white/80 transition-colors grid grid-cols-12 items-center gap-2 sm:gap-4"
                 >
                   <div className="col-span-2 sm:col-span-1 font-mono text-xs text-[#0D1117]/35">
                     {String(idx + 1).padStart(2, '0')}
@@ -2461,7 +2468,7 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                   <div className="col-span-10 sm:col-span-5">
                     <div
                       style={{ fontFamily: "'Outfit', sans-serif" }}
-                      className="font-bold text-base text-[#0D1117] group-hover:text-[#0052FF] transition-colors"
+                      className="font-bold text-sm sm:text-base text-[#0D1117] group-hover:text-[#0052FF] transition-colors"
                     >
                       {glass.name}
                     </div>
@@ -2470,18 +2477,18 @@ export const LeadGlassCampaignLanding: React.FC<LeadGlassCampaignLandingProps> =
                     </div>
                   </div>
 
-                  <div className="col-span-4 sm:col-span-2 font-mono text-xs text-[#0052FF]">
+                  <div className="col-span-5 sm:col-span-2 font-mono text-[11px] sm:text-xs text-[#0052FF] truncate">
                     {glass.leadEquivalency}
                   </div>
 
-                  <div className="col-span-4 sm:col-span-2 font-mono text-xs text-[#0D1117]/50">
+                  <div className="col-span-2 sm:col-span-2 font-mono text-[11px] sm:text-xs text-[#0D1117]/50">
                     {glass.weight} kg
                   </div>
 
-                  <div className="col-span-4 sm:col-span-2 flex items-center justify-end gap-3">
+                  <div className="col-span-5 sm:col-span-2 flex items-center justify-end gap-2 sm:gap-3">
                     <span
                       style={{ fontFamily: "'Outfit', sans-serif" }}
-                      className="font-extrabold text-base text-[#0D1117] tabular-nums"
+                      className="font-extrabold text-sm sm:text-base text-[#0D1117] tabular-nums"
                     >
                       {formatPrice(glass.basePrice, {
                         priceUsd: glass.priceUsd,

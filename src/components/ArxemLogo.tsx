@@ -23,7 +23,7 @@ export const ArxemLogo: React.FC<ArxemLogoProps> = ({
         alt="ARXEM — Accesorios de Rayos X, Equipo Médico"
         draggable={false}
         className={`${
-          compact ? 'h-11' : showSubtitle ? 'h-16' : 'h-13 sm:h-14'
+          compact ? 'h-10' : showSubtitle ? 'h-11 sm:h-16' : 'h-11 sm:h-14'
         } w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] ${
           variant === 'light'
             ? 'drop-shadow-[0_2px_10px_rgba(255,255,255,0.22)] brightness-110'

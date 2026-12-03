@@ -100,7 +100,7 @@ const ContractorBatchRow: React.FC<{
         </h4>
       </div>
 
-      <div className="col-span-5 md:col-span-2 font-mono text-xs text-[#0D1117]/60 tabular-nums">
+      <div className="col-span-12 md:col-span-2 font-mono text-xs text-[#0D1117]/60 tabular-nums flex items-center justify-between md:block">
         <div>
           {formatPrice(product.basePrice, {
             priceUsd: product.priceUsd,
@@ -113,7 +113,7 @@ const ContractorBatchRow: React.FC<{
         </div>
       </div>
 
-      <div className="col-span-7 md:col-span-5 flex items-center justify-end gap-3">
+      <div className="col-span-12 md:col-span-5 flex flex-wrap items-center justify-between md:justify-end gap-2.5 sm:gap-3">
         <div className="inline-flex items-center rounded-full bg-white border border-[#0D1117]/12 px-1.5 py-1">
           <button
             type="button"

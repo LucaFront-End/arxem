@@ -459,6 +459,18 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
     const restartRef = React.useRef<() => void>(() => { });
     const [ready, setReady] = React.useState(false);
     const [noGL, setNoGL] = React.useState(false);
+    const [isMobileViewport, setIsMobileViewport] = React.useState(() =>
+      typeof window !== "undefined" ? window.innerWidth < 640 : false
+    );
+
+    React.useEffect(() => {
+      const checkMobile = () => setIsMobileViewport(window.innerWidth < 640);
+      checkMobile();
+      window.addEventListener("resize", checkMobile, { passive: true });
+      return () => window.removeEventListener("resize", checkMobile);
+    }, []);
+
+    const effectiveScrollRotate = scrollRotate && !isMobileViewport;
 
     // Keep live refs for interactive props so WebGL updates at 60fps without re-creating the context
     const liveConfigRef = React.useRef({
@@ -602,25 +614,30 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
         g.scale(DPR, DPR);
         const font = (px: number) => `${fontWeight} ${px}px ${fontFamily}`;
         const words = headline.split(/\s+/);
-        let size = Math.min(W * 0.08, H * 0.135, 118),
+        const isMobile = W < 640;
+        const maxLines = isMobile ? 3 : 2;
+        const maxWidthRatio = isMobile ? 0.9 : 0.88;
+        let size = isMobile
+            ? Math.min(W * 0.112, H * 0.082, 50)
+            : Math.min(W * 0.08, H * 0.135, 118),
           lines: string[] = [];
         for (; ;) {
           g.font = font(size);
           try {
-            (g as any).letterSpacing = `${-size * 0.045}px`;
+            (g as any).letterSpacing = `${-size * (isMobile ? 0.035 : 0.045)}px`;
           } catch { }
           lines = [];
           let cur = "";
           for (const w of words) {
             const t = cur ? cur + " " + w : w;
-            if (g.measureText(t).width > W * 0.88 && cur) {
+            if (g.measureText(t).width > W * maxWidthRatio && cur) {
               lines.push(cur);
               cur = w;
             } else cur = t;
           }
           lines.push(cur);
           if (
-            (lines.length <= 2 && lines.every((l) => g.measureText(l).width <= W * 0.9)) ||
+            (lines.length <= maxLines && lines.every((l) => g.measureText(l).width <= W * 0.92)) ||
             size < 26
           )
             break;
@@ -631,10 +648,10 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
         g.textBaseline = "middle";
         g.fillStyle = "#fff";
         try {
-          (g as any).letterSpacing = `${-size * 0.045}px`;
+          (g as any).letterSpacing = `${-size * (isMobile ? 0.035 : 0.045)}px`;
         } catch { }
-        const lh = size * 1.02,
-          top = H * 0.26 - ((lines.length - 1) * lh) / 2;
+        const lh = size * 1.04,
+          top = (isMobile ? H * 0.175 : H * 0.26) - ((lines.length - 1) * lh) / 2;
         lines.forEach((l, i) => g.fillText(l, W / 2, top + i * lh));
         textBottom = top + (lines.length - 1) * lh + size * 0.36;
         gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -678,11 +695,19 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
 
         const presetMeta = smoothPreset;
         const isSlab = cfg.shapeMode === "slab";
-        const R = Math.min(W * 0.155, H * 0.22, 205);
-        const C: V2 = [
-          W * 0.5,
-          Math.min(H * 0.54, Math.max(H * 0.44, textBottom + R * 0.66)),
-        ];
+        const isMobile = W < 640;
+        const R = isMobile
+          ? Math.min(W * 0.245, H * 0.17, 128)
+          : Math.min(W * 0.155, H * 0.22, 205);
+        const C: V2 = isMobile
+          ? [
+              W * 0.5,
+              Math.min(H * 0.49, Math.max(H * 0.40, textBottom + R * 0.7)),
+            ]
+          : [
+              W * 0.5,
+              Math.min(H * 0.54, Math.max(H * 0.44, textBottom + R * 0.66)),
+            ];
 
         if (isSlab) {
           // Rectangular Lead Glass Window Pane (morphs thickness, width & tilt per glass preset)
@@ -810,14 +835,14 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
         }
       };
       const onScroll = () => {
-        if (!scrollRotate) return;
+        if (!effectiveScrollRotate) return;
         const r = outerRef.current!.getBoundingClientRect();
         SCR = Math.min(1, Math.max(0, -r.top / (window.innerHeight * 0.7)));
         setCopy();
       };
 
       const restart = () => {
-        if (scrollRotate && SCR > 0) outerRef.current?.scrollIntoView({ block: "start" });
+        if (effectiveScrollRotate && SCR > 0) outerRef.current?.scrollIntoView({ block: "start" });
         t0 = performance.now();
         isReady = false;
         setReady(false);
@@ -959,7 +984,7 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
         gl.deleteShader(fsh);
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [headline, fontFamily, fontWeight, scrollRotate]);
+    }, [headline, fontFamily, fontWeight, effectiveScrollRotate]);
 
     const isDarkStage = stageTheme === "dark";
     const fade = `transition-[opacity,transform] duration-1000 [transition-timing-function:cubic-bezier(.2,.9,.25,1)] ${ready ? "translate-y-0 opacity-100" : "translate-y-2.5 opacity-0"
@@ -970,12 +995,12 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
         ref={outerRef}
         className={`relative w-full ${isDarkStage ? "bg-[#0A0E14] text-white" : "bg-background text-foreground"
           } ${className}`}
-        style={{ height: scrollRotate ? "calc(100svh + 75vh)" : undefined, ...style }}
+        style={{ height: effectiveScrollRotate ? "calc(100svh + 75vh)" : undefined, ...style }}
         {...rest}
       >
         <div
           ref={stageRef}
-          className={`sticky top-0 h-[100svh] min-h-[640px] w-full overflow-hidden ${isDarkStage ? "bg-[#0A0E14] text-white" : "bg-background text-foreground"
+          className={`sticky top-0 h-[calc(100svh-84px)] sm:h-[100svh] min-h-[560px] sm:min-h-[640px] w-full overflow-hidden ${isDarkStage ? "bg-[#0A0E14] text-white" : "bg-background text-foreground"
             }`}
           style={{ fontFamily }}
         >
@@ -998,7 +1023,7 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
               </div>
             )}
 
-            <div className="absolute inset-0 flex flex-col items-center justify-end px-5 pb-[max(9vh,76px)] text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-end px-4 sm:px-5 pb-[max(96px,12vh)] sm:pb-[max(9vh,76px)] text-center">
               {telemetryBar && (
                 <div className={`pointer-events-auto mb-3 ${fade}`}>{telemetryBar}</div>
               )}

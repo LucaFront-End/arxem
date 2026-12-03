@@ -297,12 +297,12 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   const displayReviewCount = (product.reviewCount || 24) + localReviews.length;
 
   return (
-    <div className="min-h-screen bg-[#F7F7F4] text-[#0D1117] pt-8 pb-28">
-      <div className="max-w-[1340px] mx-auto px-6 sm:px-10">
+    <div className="min-h-screen bg-[#F7F7F4] text-[#0D1117] pt-6 sm:pt-8 pb-28">
+      <div className="max-w-[1340px] mx-auto px-4 sm:px-10">
         {/* ===================================================================
             1. MINIMALIST TOP BREADCRUMB BAR
         =================================================================== */}
-        <div className="flex items-center justify-between gap-4 pb-8 border-b border-[#0D1117]/[0.08]">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-6 sm:pb-8 border-b border-[#0D1117]/[0.08]">
           <button
             type="button"
             onClick={() => onNavigate('tienda')}
@@ -325,9 +325,9 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
         <div className="pt-10 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* LEFT COLUMN: MONUMENTAL STUDIO PEDESTAL (Cols 1-7) */}
           <div className="lg:col-span-7 lg:sticky lg:top-24">
-            <div className="relative aspect-[4/3.6] rounded-[28px] bg-white overflow-hidden flex items-center justify-center p-10 sm:p-16">
+            <div className="relative aspect-[4/3.6] rounded-[24px] sm:rounded-[28px] bg-white overflow-hidden flex items-center justify-center p-6 pt-12 pb-16 sm:p-16">
               {/* Top-Left Subtle Index */}
-              <div className="absolute top-6 left-6 font-mono text-[10px] uppercase tracking-[0.22em] text-[#0D1117]/35">
+              <div className="absolute top-4 left-4 sm:top-6 sm:left-6 font-mono text-[10px] uppercase tracking-[0.22em] text-[#0D1117]/35">
                 {product.subcategory}
               </div>
 
@@ -349,9 +349,9 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               </AnimatePresence>
 
               {/* Bottom Telemetry Strip inside Canvas */}
-              <div className="absolute bottom-5 inset-x-6 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40">
-                <span>{activeVariantLabel}</span>
-                <span>
+              <div className="absolute bottom-4 inset-x-4 sm:bottom-5 sm:inset-x-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.16em] sm:tracking-[0.18em] text-[#0D1117]/40">
+                <span className="truncate max-w-[58%] sm:max-w-none">{activeVariantLabel}</span>
+                <span className="shrink-0">
                   {product.leadEquivalency ? `${product.leadEquivalency} · ` : ''}
                   {activeWeight} kg
                 </span>
@@ -416,10 +416,10 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               </h1>
 
               {/* Price Row */}
-              <div className="pt-2 flex items-baseline justify-between gap-4">
+              <div className="pt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
                 <div
                   style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className="text-3xl sm:text-4xl font-extrabold tracking-[-0.03em] text-[#0D1117] tabular-nums"
+                  className="text-2xl sm:text-4xl font-extrabold tracking-[-0.03em] text-[#0D1117] tabular-nums"
                 >
                   {formatPrice(activePrice, { priceUsd: activePriceUsd, decimals: 2 })}
                   {currency === 'MXN' && (
@@ -428,7 +428,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                     </span>
                   )}
                 </div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-700 font-semibold">
+                <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-700 font-semibold shrink-0">
                   ● En Stock · Envío Hoy
                 </span>
               </div>
@@ -508,22 +508,24 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
             {/* Quantity + Primary Purchase Actions */}
             <div className="space-y-3 pt-1">
-              <div className="flex items-center gap-3">
-                <div className="inline-flex items-center h-13 rounded-full bg-white px-2">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div className="inline-flex items-center justify-between sm:justify-start h-[52px] rounded-full bg-white px-3 sm:px-2">
                   <button
                     type="button"
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="w-9 h-9 rounded-full flex items-center justify-center text-[#0D1117]/50 hover:text-[#0D1117]"
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-[#0D1117]/50 hover:text-[#0D1117]"
+                    aria-label="Disminuir cantidad"
                   >
                     <Minus className="w-3.5 h-3.5" />
                   </button>
-                  <span className="w-8 text-center font-mono text-xs font-bold">
+                  <span className="w-10 text-center font-mono text-xs font-bold">
                     {quantity}
                   </span>
                   <button
                     type="button"
                     onClick={() => setQuantity(quantity + 1)}
-                    className="w-9 h-9 rounded-full flex items-center justify-center text-[#0D1117]/50 hover:text-[#0D1117]"
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-[#0D1117]/50 hover:text-[#0D1117]"
+                    aria-label="Aumentar cantidad"
                   >
                     <Plus className="w-3.5 h-3.5" />
                   </button>
@@ -533,7 +535,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   type="button"
                   onClick={handleAdd}
                   style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className={`flex-1 h-13 py-4 px-6 rounded-full text-xs uppercase tracking-[0.16em] font-extrabold transition-all flex items-center justify-center gap-2 ${justAdded
+                  className={`w-full sm:flex-1 h-[52px] py-3.5 px-6 rounded-full text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] font-extrabold transition-all flex items-center justify-center gap-2 ${justAdded
                     ? 'bg-emerald-600 text-white'
                     : 'bg-[#0D1117] text-white hover:bg-[#0052FF]'
                     }`}

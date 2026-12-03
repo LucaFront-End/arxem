@@ -165,11 +165,11 @@ export function MinimalProductShowcase({
   return (
     <section
       style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}
-      className="relative py-24 lg:py-32 bg-[#F7F7F4] border-b border-[#0D1117]/10 overflow-hidden"
+      className="relative py-16 sm:py-24 lg:py-32 bg-[#F7F7F4] border-b border-[#0D1117]/10 overflow-hidden"
     >
-      <div className="max-w-[1380px] mx-auto px-5 sm:px-8">
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-8">
         {/* ─── Top Minimalist Editorial Header + 3-Pillar Sliding Switcher ─── */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-14">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 sm:gap-8 mb-10 sm:mb-14">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0D1117]/45 mb-3">
               06 — SELECCIÓN DE CATÁLOGO &amp; TIENDA DIRECTA
@@ -188,7 +188,7 @@ export function MinimalProductShowcase({
           <div
             role="tablist"
             aria-label="Filtrar línea de productos"
-            className="relative inline-flex flex-wrap p-1.5 rounded-full bg-white border border-[#0D1117]/10 self-start lg:self-auto shadow-sm"
+            className="relative inline-flex flex-nowrap overflow-x-auto no-scrollbar max-w-full p-1.5 rounded-full bg-white border border-[#0D1117]/10 self-start lg:self-auto shadow-sm"
           >
             {PILLAR_TABS.map((tab) => {
               const active = activePillar === tab.id;
@@ -200,7 +200,7 @@ export function MinimalProductShowcase({
                   aria-selected={active}
                   onClick={() => onChangePillar(tab.id)}
                   className={cn(
-                    "relative z-10 px-4 sm:px-6 py-2.5 rounded-full text-xs uppercase tracking-[0.08em] transition-colors duration-300 flex items-center gap-2",
+                    "relative z-10 px-3.5 sm:px-6 py-2.5 rounded-full text-[11px] sm:text-xs uppercase tracking-[0.06em] sm:tracking-[0.08em] transition-colors duration-300 flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap",
                     active
                       ? "text-white font-bold"
                       : "text-[#0D1117]/60 hover:text-[#0D1117] font-medium"
@@ -353,7 +353,7 @@ function StudioProductCard({
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       onClick={onSelectProduct}
-      className="group relative rounded-[28px] bg-white border border-[#0D1117]/10 hover:border-[#0D1117]/25 p-6 sm:p-7 flex flex-col justify-between cursor-pointer select-none overflow-hidden transition-all duration-500 shadow-[0_20px_50px_-34px_rgba(13,17,23,0.08)] hover:shadow-[0_28px_65px_-28px_rgba(13,17,23,0.15)]"
+      className="group relative rounded-[24px] sm:rounded-[28px] bg-white border border-[#0D1117]/10 hover:border-[#0D1117]/25 p-5 sm:p-7 flex flex-col justify-between cursor-pointer select-none overflow-hidden transition-all duration-500 shadow-[0_20px_50px_-34px_rgba(13,17,23,0.08)] hover:shadow-[0_28px_65px_-28px_rgba(13,17,23,0.15)]"
     >
       {/* Cursor-Tracking Radial Spotlight */}
       <div
@@ -382,7 +382,7 @@ function StudioProductCard({
       </div>
 
       {/* ─── Center Studio Cutout Pedestal ─── */}
-      <div className="relative z-10 h-56 sm:h-60 my-3 flex items-center justify-center">
+      <div className="relative z-10 h-44 sm:h-60 my-3 flex items-center justify-center">
         {/* Subtle Orbital Calibration Ring */}
         <div
           aria-hidden
@@ -392,7 +392,7 @@ function StudioProductCard({
           }}
         />
 
-        {/* Quick-Inspect Button on Hover */}
+        {/* Quick-Inspect Button (Visible on Touch, Hover-Reveal on Desktop) */}
         <button
           type="button"
           onClick={(e) => {
@@ -400,7 +400,7 @@ function StudioProductCard({
             onSelectProduct();
           }}
           title="Ver ficha técnica y variantes"
-          className="absolute top-2 right-0 z-20 opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition-all duration-300 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F7F7F4] hover:bg-[#0D1117] text-[#0D1117]/70 hover:text-white font-mono text-[10px] uppercase tracking-[0.1em]"
+          className="absolute top-1.5 right-0 z-20 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:translate-y-1 lg:group-hover:translate-y-0 transition-all duration-300 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F7F7F4] hover:bg-[#0D1117] text-[#0D1117]/75 hover:text-white font-mono text-[10px] uppercase tracking-[0.1em]"
         >
           <Eye className="w-3 h-3" />
           <span>Ficha</span>

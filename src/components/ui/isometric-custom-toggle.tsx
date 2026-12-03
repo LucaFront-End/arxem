@@ -184,11 +184,11 @@ export function IsometricCustomToggle({
   return (
     <section
       style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}
-      className="relative py-24 lg:py-32 bg-white border-b border-[#0D1117]/10 overflow-hidden"
+      className="relative py-16 sm:py-24 lg:py-32 bg-white border-b border-[#0D1117]/10 overflow-hidden"
     >
-      <div className="max-w-[1380px] mx-auto px-5 sm:px-8">
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-8">
         {/* ─── Top Minimalist Editorial Header + Mode Toggle Switcher ─── */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-14">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 sm:gap-8 mb-10 sm:mb-14">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0D1117]/45 mb-3">
               05 — INGENIERÍA A MEDIDA
@@ -207,7 +207,7 @@ export function IsometricCustomToggle({
           <div
             role="tablist"
             aria-label="Seleccionar calculadora a medida"
-            className="relative inline-flex p-1.5 rounded-full bg-[#F7F7F4] border border-[#0D1117]/10 self-start lg:self-auto"
+            className="relative w-full sm:w-auto grid grid-cols-2 sm:inline-flex p-1.5 rounded-full bg-[#F7F7F4] border border-[#0D1117]/10 self-start lg:self-auto"
           >
             {(
               [
@@ -235,7 +235,7 @@ export function IsometricCustomToggle({
                     setActiveHotspot(null);
                   }}
                   className={cn(
-                    "relative z-10 px-5 sm:px-7 py-3 rounded-full text-xs uppercase tracking-[0.1em] transition-colors duration-300 flex items-center gap-2",
+                    "relative z-10 px-3 sm:px-7 py-2.5 sm:py-3 rounded-full text-[11px] sm:text-xs uppercase tracking-[0.06em] sm:tracking-[0.1em] transition-colors duration-300 flex items-center justify-center gap-1.5 sm:gap-2",
                     active
                       ? "text-white font-bold"
                       : "text-[#0D1117]/60 hover:text-[#0D1117] font-medium"
@@ -271,7 +271,7 @@ export function IsometricCustomToggle({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
           {/* ─── LEFT (7 cols): Light-Theme 3D Isometric Stage with Interactive Hotspots ─── */}
           <div className="lg:col-span-7">
-            <div className="relative rounded-[32px] border border-[#0D1117]/10 bg-[#F7F7F4] p-6 sm:p-8 overflow-hidden shadow-[0_24px_60px_-35px_rgba(13,17,23,0.07)]">
+            <div className="relative rounded-[24px] sm:rounded-[32px] border border-[#0D1117]/10 bg-[#F7F7F4] p-4 sm:p-8 overflow-hidden shadow-[0_24px_60px_-35px_rgba(13,17,23,0.07)]">
               {/* Top Minimalist Bar: Caption + 3-Mode Switcher (Ciclo Vivo / Despiece / Prueba RX) */}
               <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#0D1117]/[0.07]">
                 <span className="font-mono text-[10.5px] uppercase tracking-[0.15em] text-[#0D1117]/50">
@@ -280,7 +280,7 @@ export function IsometricCustomToggle({
                     : `02 / BÚNKER RADIOLÓGICO · ${activePreset.pbEquiv}`}
                 </span>
 
-                <div className="inline-flex items-center rounded-full bg-white p-1 border border-[#0D1117]/10">
+                <div className="w-full sm:w-auto grid grid-cols-3 sm:inline-flex items-center rounded-full bg-white p-1 border border-[#0D1117]/10">
                   {(
                     [
                       { id: "auto" as StageViewMode, label: "Ciclo Vivo", icon: Play },
@@ -296,13 +296,13 @@ export function IsometricCustomToggle({
                         type="button"
                         onClick={() => setViewMode(vm.id)}
                         className={cn(
-                          "inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.1em] transition-all",
+                          "inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-full font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.08em] sm:tracking-[0.1em] transition-all",
                           active
                             ? "bg-[#0D1117] text-white font-semibold"
                             : "text-[#0D1117]/55 hover:text-[#0D1117]"
                         )}
                       >
-                        <Icon className="w-3 h-3" />
+                        <Icon className="w-3 h-3 shrink-0" />
                         <span>{vm.label}</span>
                       </button>
                     );
@@ -311,7 +311,7 @@ export function IsometricCustomToggle({
               </div>
 
               {/* 60FPS Light-Theme 3D Isometric Canvas + Minimalist Floating Hotspot Dots */}
-              <div className="relative w-full h-[390px] sm:h-[440px] flex items-center justify-center">
+              <div className="relative w-full h-[300px] sm:h-[440px] flex items-center justify-center">
                 <IsometricHotspotStage
                   mode={mode}
                   viewMode={viewMode}
@@ -406,29 +406,29 @@ export function IsometricCustomToggle({
 
                 {/* Minimalist 3-Row Hairline Spec */}
                 <div className="border-y border-[#0D1117]/12 divide-y divide-[#0D1117]/10">
-                  <div className="py-3.5 flex items-center justify-between text-sm">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#0D1117]/45">
+                  <div className="py-3.5 flex items-center justify-between gap-4 text-sm">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#0D1117]/45 shrink-0">
                       Equivalencia Pb
                     </span>
-                    <span className="font-mono font-semibold text-[#0D1117]">
+                    <span className="font-mono font-semibold text-[#0D1117] text-right">
                       {activePreset.pbEquiv}
                     </span>
                   </div>
 
-                  <div className="py-3.5 flex items-center justify-between text-sm">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#0D1117]/45">
+                  <div className="py-3.5 flex items-center justify-between gap-4 text-sm">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#0D1117]/45 shrink-0">
                       Aplicación
                     </span>
-                    <span className="font-medium text-[#0D1117]">
+                    <span className="font-medium text-[#0D1117] text-right">
                       {activePreset.sublabel}
                     </span>
                   </div>
 
-                  <div className="py-3.5 flex items-center justify-between text-sm">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#0D1117]/45">
+                  <div className="py-3.5 flex items-center justify-between gap-4 text-sm">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#0D1117]/45 shrink-0">
                       Especificación
                     </span>
-                    <span className="font-mono text-xs text-[#0D1117]/80">
+                    <span className="font-mono text-xs text-[#0D1117]/80 text-right">
                       {activePreset.weightSpec}
                     </span>
                   </div>
@@ -1236,7 +1236,7 @@ function IsometricHotspotStage({
                 <span className="relative z-10">{h.code}</span>
               </button>
 
-              {/* Minimalist Popover Card — Appears ONLY when this dot is active */}
+              {/* Desktop Floating Popover Card — Hidden on < sm to avoid canvas edge clipping */}
               <AnimatePresence>
                 {isOpen && (
                   <motion.div
@@ -1244,7 +1244,7 @@ function IsometricHotspotStage({
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.94 }}
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                    className="pointer-events-none absolute left-1/2 bottom-9 -translate-x-1/2 w-56 rounded-2xl bg-white/95 backdrop-blur-md border border-[#0D1117]/12 p-3.5 shadow-[0_18px_40px_-12px_rgba(13,17,23,0.22)] text-left"
+                    className="hidden sm:block pointer-events-none absolute left-1/2 bottom-9 -translate-x-1/2 w-56 rounded-2xl bg-white/95 backdrop-blur-md border border-[#0D1117]/12 p-3.5 shadow-[0_18px_40px_-12px_rgba(13,17,23,0.22)] text-left"
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <span className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#0052FF] font-bold">
@@ -1266,6 +1266,49 @@ function IsometricHotspotStage({
             </div>
           );
         })}
+
+        {/* Mobile Anchored Hotspot Detail Sheet (Never clips on narrow viewports) */}
+        <AnimatePresence>
+          {activeHotspot !== null && (() => {
+            const activeMeta = hotspotsMeta.find((item) => item.layerId === activeHotspot);
+            if (!activeMeta) return null;
+            return (
+              <motion.div
+                key={`mobile-sheet-${activeMeta.code}`}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 8 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="sm:hidden pointer-events-auto absolute inset-x-2 bottom-2 z-40 rounded-2xl bg-white/95 backdrop-blur-md border border-[#0D1117]/12 p-3.5 shadow-[0_14px_32px_-10px_rgba(13,17,23,0.24)] text-left"
+              >
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-[#0052FF] font-bold">
+                      CAPA {activeMeta.code}
+                    </span>
+                    <span className="font-mono text-[9.5px] text-[#0D1117]/50 truncate">
+                      {activeMeta.metric}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onSelectHotspot(null)}
+                    aria-label="Cerrar detalle"
+                    className="font-mono text-[10px] text-[#0D1117]/45 hover:text-[#0D1117] px-1.5 py-0.5"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div className="text-xs font-bold text-[#0D1117]">
+                  {activeMeta.title}
+                </div>
+                <p className="text-[11px] text-[#0D1117]/65 leading-snug mt-0.5">
+                  {activeMeta.detail}
+                </p>
+              </motion.div>
+            );
+          })()}
+        </AnimatePresence>
       </div>
     </div>
   );

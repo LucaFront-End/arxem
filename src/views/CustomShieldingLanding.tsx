@@ -1189,8 +1189,8 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F7F4] text-[#0D1117] pt-12 pb-28">
-      <div className="max-w-[1380px] mx-auto px-6 sm:px-10">
+    <div className="min-h-screen bg-[#F7F7F4] text-[#0D1117] pt-8 sm:pt-12 pb-28">
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-10">
         {/* ===================================================================
             1. MINIMALIST ARCHITECTURAL HEADER
         =================================================================== */}
@@ -1227,60 +1227,63 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
         <div className="pt-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* ─── LEFT STICKY 3D ISOMETRIC BUNKER STAGE (Cols 1-6) ─── */}
           <div className="lg:col-span-6 lg:sticky lg:top-24 space-y-6">
-            <div className="relative aspect-[4/3.5] rounded-[28px] bg-white overflow-hidden">
-              {/* Top-Left Live Spec Tag */}
-              <div className="absolute top-6 left-6 z-20 pointer-events-none">
-                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40">
-                  MODULACIÓN ISOMÉTRICA 3D · SKU {effectivePlaque.sku}
-                </div>
-                <div
-                  style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className="text-lg font-extrabold text-[#0D1117] mt-0.5"
-                >
-                  {sheetsRequired} Placas de {effectivePlaque.thicknessMm} mm Pb{' '}
-                  <span className="font-light text-[#0D1117]/45 text-sm">
-                    ({grossAreaM2.toFixed(1)} m²)
-                  </span>
-                </div>
-              </div>
-
-              {/* Top-Right View Mode Switcher */}
-              <div className="absolute top-5 right-5 z-20 inline-flex p-1 rounded-full bg-[#F7F7F4] border border-[#0D1117]/[0.08]">
-                {(
-                  [
-                    { id: 'auto' as StageMode, label: 'Ciclo' },
-                    { id: 'exploded' as StageMode, label: 'Despiece' },
-                    { id: 'assembled' as StageMode, label: 'Búnker' }
-                  ] as const
-                ).map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setViewMode(m.id)}
-                    className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.14em] transition-all ${viewMode === m.id
-                      ? 'bg-[#0D1117] text-white font-semibold'
-                      : 'text-[#0D1117]/50 hover:text-[#0D1117]'
-                      }`}
+            <div className="relative rounded-[24px] sm:rounded-[28px] bg-white overflow-hidden flex flex-col justify-between">
+              {/* Top Spec Tag + View Mode Switcher */}
+              <div className="p-4 sm:p-6 pb-1 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div className="pointer-events-none">
+                  <div className="font-mono text-[10px] uppercase tracking-[0.18em] sm:tracking-[0.2em] text-[#0D1117]/40">
+                    MODULACIÓN ISOMÉTRICA 3D · SKU {effectivePlaque.sku}
+                  </div>
+                  <div
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                    className="text-base sm:text-lg font-extrabold text-[#0D1117] mt-0.5"
                   >
-                    {m.label}
-                  </button>
-                ))}
+                    {sheetsRequired} Placas de {effectivePlaque.thicknessMm} mm Pb{' '}
+                    <span className="font-light text-[#0D1117]/45 text-xs sm:text-sm">
+                      ({grossAreaM2.toFixed(1)} m²)
+                    </span>
+                  </div>
+                </div>
+
+                <div className="inline-flex p-1 rounded-full bg-[#F7F7F4] border border-[#0D1117]/[0.08] self-start sm:self-auto">
+                  {(
+                    [
+                      { id: 'auto' as StageMode, label: 'Ciclo' },
+                      { id: 'exploded' as StageMode, label: 'Despiece' },
+                      { id: 'assembled' as StageMode, label: 'Búnker' }
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setViewMode(m.id)}
+                      className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.14em] transition-all ${viewMode === m.id
+                        ? 'bg-[#0D1117] text-white font-semibold'
+                        : 'text-[#0D1117]/50 hover:text-[#0D1117]'
+                        }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Interactive 60fps 3D Isometric Bunker Canvas */}
-              <IsometricShieldingVisualizer
-                wallPerimeterM={wallPerimeterM}
-                shieldHeightM={shieldHeightM}
-                doorsCount={doorsCount}
-                thicknessMm={effectivePlaque.thicknessMm}
-                sheetsRequired={sheetsRequired}
-                includeOverlap={includeOverlap}
-                viewMode={viewMode}
-              />
+              <div className="relative h-[240px] sm:h-[340px]">
+                <IsometricShieldingVisualizer
+                  wallPerimeterM={wallPerimeterM}
+                  shieldHeightM={shieldHeightM}
+                  doorsCount={doorsCount}
+                  thicknessMm={effectivePlaque.thicknessMm}
+                  sheetsRequired={sheetsRequired}
+                  includeOverlap={includeOverlap}
+                  viewMode={viewMode}
+                />
+              </div>
 
               {/* Bottom Physics Legend inside Canvas */}
-              <div className="pointer-events-none absolute bottom-5 inset-x-6 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/45">
-                <div className="flex items-center gap-4">
+              <div className="pointer-events-none px-4 sm:px-6 pb-4 sm:pb-5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#0D1117]/45">
+                <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-[#0052FF]" />
                     Traslape 1.5 cm Anti-Fuga
@@ -1358,7 +1361,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
               <button
                 type="button"
                 onClick={() => setCalcStep(1)}
-                className={`py-3 px-4 rounded-xl text-left transition-all flex items-center justify-between ${calcStep === 1
+                className={`py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-left transition-all flex items-center justify-between ${calcStep === 1
                   ? 'bg-[#0D1117] text-white'
                   : 'text-[#0D1117]/65 hover:text-[#0D1117]'
                   }`}
@@ -1372,7 +1375,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                   </span>
                   <span
                     style={{ fontFamily: "'Outfit', sans-serif" }}
-                    className="text-sm font-bold block mt-0.5"
+                    className="text-xs sm:text-sm font-bold block mt-0.5"
                   >
                     Datos del Proyecto
                   </span>
@@ -1390,7 +1393,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                 onClick={() => {
                   if (leadSubmitted) setCalcStep(2);
                 }}
-                className={`py-3 px-4 rounded-xl text-left transition-all flex items-center justify-between ${calcStep === 2
+                className={`py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-left transition-all flex items-center justify-between ${calcStep === 2
                   ? 'bg-[#0D1117] text-white'
                   : leadSubmitted
                     ? 'text-[#0D1117]/65 hover:text-[#0D1117]'
@@ -1406,7 +1409,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                   </span>
                   <span
                     style={{ fontFamily: "'Outfit', sans-serif" }}
-                    className="text-sm font-bold block mt-0.5"
+                    className="text-xs sm:text-sm font-bold block mt-0.5"
                   >
                     Medidas y Precio Aprox.
                   </span>
@@ -1421,7 +1424,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
               <form
                 onSubmit={handleLeadStepSubmit}
                 noValidate
-                className="p-7 sm:p-9 rounded-[28px] bg-white border border-[#0D1117]/[0.07] space-y-7"
+                className="p-5 sm:p-9 rounded-[24px] sm:rounded-[28px] bg-white border border-[#0D1117]/[0.07] space-y-6 sm:space-y-7"
               >
                 <div className="space-y-2 border-b border-[#0D1117]/[0.08] pb-5">
                   <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0052FF] block">
@@ -1611,7 +1614,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
 
                 {/* SECTION 01: WALL PERIMETER, HEIGHT & DOORS */}
                 <section className="space-y-6">
-                  <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#0D1117]/[0.08] pb-3">
                     <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
                       01 / Dimensiones de Muros y Puertas
                     </span>
@@ -1759,7 +1762,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
 
                 {/* SECTION 02: THICKNESS SELECTOR (0.5mm, 1mm, 1.5mm, 2mm, Personalizado) */}
                 <section className="space-y-5">
-                  <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#0D1117]/[0.08] pb-3">
                     <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
                       02 / Espesor Certificado y Formato de Placa
                     </span>
@@ -1887,8 +1890,8 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                     /* =========================================================
                        CUSTOM PLAQUE / ROLL CONFIGURATOR (Width <= 1.80m, Height <= 5.00m)
                     ========================================================= */
-                    <div className="p-6 sm:p-7 rounded-[24px] bg-white border border-[#0D1117]/[0.08] space-y-6">
-                      <div className="flex items-center justify-between gap-4 border-b border-[#0D1117]/[0.08] pb-4">
+                    <div className="p-5 sm:p-7 rounded-[22px] sm:rounded-[24px] bg-white border border-[#0D1117]/[0.08] space-y-6">
+                      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 border-b border-[#0D1117]/[0.08] pb-4">
                         <div className="flex items-center gap-2.5">
                           <SlidersHorizontal className="w-4 h-4 text-[#0052FF]" />
                           <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#0D1117] font-semibold">

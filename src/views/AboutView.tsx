@@ -25,14 +25,14 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
           <div className="text-xs font-mono uppercase tracking-[0.2em] text-[#0052FF] font-bold mb-3">
             NOSOTROS // DISTRIBUIDORA ARXEM® MÉXICO
           </div>
-          <h1 className="font-display text-4xl sm:text-6xl font-extrabold tracking-tight text-[#0D1117] max-w-4xl leading-[1.05] mb-6">
+          <h1 className="font-display text-3xl sm:text-6xl font-extrabold tracking-tight text-[#0D1117] max-w-4xl leading-[1.05] mb-6">
             Más de 14 años protegiendo la vida detrás de cada diagnóstico radiológico.
           </h1>
           <p className="text-base sm:text-lg text-[#0D1117]/70 leading-relaxed max-w-3xl">
             Somos una empresa mexicana establecida en el Estado de México con alcance nacional. Nuestro objetivo es cubrir integralmente las necesidades de <strong className="text-[#0D1117]">protección radiológica, blindaje estructural y equipo médico</strong> con más de 200 soluciones certificadas para hospitales, clínicas, dentistas, veterinarias, laboratorios y constructoras.
           </p>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-12">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mt-10 sm:mt-12">
             {[
               { value: '+14 Años', label: 'De trayectoria en el sector médico mexicano' },
               { value: 'NOM-229', label: 'Cumplimiento estricto ante COFEPRIS / SSA' },
@@ -41,9 +41,9 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
             ].map((stat) => (
               <div
                 key={stat.label}
-                className="rounded-3xl bg-[#F7F7F4] p-6 border border-[#0D1117]/10"
+                className="rounded-2xl sm:rounded-3xl bg-[#F7F7F4] p-4 sm:p-6 border border-[#0D1117]/10"
               >
-                <div className="font-display text-3xl sm:text-4xl font-extrabold text-[#0052FF]">
+                <div className="font-display text-2xl sm:text-4xl font-extrabold text-[#0052FF]">
                   {stat.value}
                 </div>
                 <div className="text-xs sm:text-sm text-[#0D1117]/70 mt-1">{stat.label}</div>

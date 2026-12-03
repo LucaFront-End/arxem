@@ -247,9 +247,9 @@ const QuoteCard = React.memo(
           mode === "leaving" && "pointer-events-none",
         )}
       >
-        <div className={cx("relative flex items-center gap-3", roomy ? "h-7 pr-28" : "h-6 pr-24")}>
+        <div className={cx("relative flex items-center gap-2.5 sm:gap-3", roomy ? "h-7 pr-28" : "h-6 pr-28")}>
           {rating !== null && (
-            <span role="img" aria-label={`Calificación ${rating} de 5`} className="flex items-center gap-0.5">
+            <span role="img" aria-label={`Calificación ${rating} de 5`} className="flex items-center gap-0.5 shrink-0">
               {[0, 1, 2, 3, 4].map((k) => (
                 <StarIcon
                   key={k}

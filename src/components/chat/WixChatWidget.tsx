@@ -144,6 +144,12 @@ export const WixChatWidget: React.FC = () => {
   };
 
   useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('arxem:chat-toggle', { detail: { open: isOpen } })
+    );
+  }, [isOpen]);
+
+  useEffect(() => {
     if (isOpen) {
       scrollToBottom();
       const timer = window.setTimeout(() => inputRef.current?.focus(), 250);
@@ -561,7 +567,7 @@ export const WixChatWidget: React.FC = () => {
     session?.name.trim().split(/\s+/)[0] || 'Cliente';
 
   return (
-    <div className="arxem-floating-dock">
+    <div className={`arxem-floating-dock${isOpen ? ' is-chat-open' : ''}`}>
       {/* Chat Window Panel */}
       <AnimatePresence>
         {isOpen && (

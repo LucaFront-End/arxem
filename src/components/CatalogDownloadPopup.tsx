@@ -29,6 +29,7 @@ export const CatalogDownloadPopup: React.FC<CatalogDownloadPopupProps> = ({
 }) => {
   const { products, currency, formatPrice } = useCatalog();
   const [isOpen, setIsOpen] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -73,6 +74,16 @@ export const CatalogDownloadPopup: React.FC<CatalogDownloadPopupProps> = ({
       // Ignore storage access errors
     }
   }, [activeRoute]);
+
+  // Hide catalog trigger pill while chat widget is expanded
+  useEffect(() => {
+    const onChatToggle = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ open?: boolean }>).detail;
+      setIsChatOpen(Boolean(detail?.open));
+    };
+    window.addEventListener('arxem:chat-toggle', onChatToggle);
+    return () => window.removeEventListener('arxem:chat-toggle', onChatToggle);
+  }, []);
 
   // Allow footer or other triggers to open the catalog popup anytime
   useEffect(() => {
@@ -187,8 +198,8 @@ export const CatalogDownloadPopup: React.FC<CatalogDownloadPopupProps> = ({
 
   return (
     <>
-      {/* Subtle Bottom-Left Trigger Pill when modal & cart are closed */}
-      {!isOpen && !isCartOpen && (
+      {/* Subtle Bottom-Left Trigger Pill when modal, cart & chat are closed */}
+      {!isOpen && !isCartOpen && !isChatOpen && (
         <motion.button
           type="button"
           initial={{ opacity: 0, y: 12 }}
@@ -198,13 +209,14 @@ export const CatalogDownloadPopup: React.FC<CatalogDownloadPopupProps> = ({
             setErrorMsg('');
             setIsOpen(true);
           }}
-          className="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/95 backdrop-blur-md border border-[#0D1117]/15 shadow-lg hover:border-[#0052FF] hover:text-[#0052FF] text-[#0D1117] font-display font-bold text-xs tracking-tight transition-all"
+          className="fixed bottom-[max(0.875rem,env(safe-area-inset-bottom))] left-3 sm:bottom-6 sm:left-6 z-40 inline-flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-full bg-white/95 backdrop-blur-md border border-[#0D1117]/15 shadow-lg hover:border-[#0052FF] hover:text-[#0052FF] text-[#0D1117] font-display font-bold text-[11px] sm:text-xs tracking-tight transition-all"
           aria-label="Descarga nuestro catálogo"
         >
           <span className="w-6 h-6 rounded-full bg-[#0D1117] text-white flex items-center justify-center shrink-0">
             <FileDown className="w-3.5 h-3.5" />
           </span>
-          <span>Descargar Catálogo</span>
+          <span className="sm:hidden">Catálogo PDF</span>
+          <span className="hidden sm:inline">Descargar Catálogo</span>
         </motion.button>
       )}
 
@@ -225,10 +237,10 @@ export const CatalogDownloadPopup: React.FC<CatalogDownloadPopupProps> = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.94, y: 16 }}
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full max-w-md rounded-[28px] bg-white border border-[#0D1117]/12 shadow-2xl overflow-hidden"
+              className="relative z-10 w-full max-w-md max-h-[90dvh] flex flex-col rounded-[28px] bg-white border border-[#0D1117]/12 shadow-2xl overflow-hidden"
             >
               {/* Architectural Obsidian Header Bar */}
-              <div className="px-6 py-4 bg-[#0D1117] text-white flex items-center justify-between">
+              <div className="px-6 py-4 bg-[#0D1117] text-white flex items-center justify-between shrink-0">
                 <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#60A5FA] font-semibold">
                   CATÁLOGO TÉCNICO ARXEM®
                 </span>
@@ -242,7 +254,7 @@ export const CatalogDownloadPopup: React.FC<CatalogDownloadPopupProps> = ({
                 </button>
               </div>
 
-              <div className="p-6 sm:p-7">
+              <div className="p-5 sm:p-7 overflow-y-auto overscroll-contain">
                 {!downloaded ? (
                   <>
                     <h3

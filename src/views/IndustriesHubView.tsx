@@ -358,7 +358,7 @@ export const IndustriesHubView: React.FC<IndustryLandingProps> = ({
 
               <h1
                 style={{ fontFamily: "'Outfit', sans-serif" }}
-                className="text-5xl sm:text-7xl lg:text-[76px] leading-[0.93] tracking-[-0.035em] text-[#0D1117]"
+                className="text-4xl sm:text-7xl lg:text-[76px] leading-[0.93] tracking-[-0.035em] text-[#0D1117]"
               >
                 <span className="font-extralight block text-[#0D1117]/55">
                   Cada energía exige
@@ -404,13 +404,14 @@ export const IndustriesHubView: React.FC<IndustryLandingProps> = ({
             {/* 60fps Wave Attenuation Stage */}
             <div className="relative h-44 sm:h-52 rounded-2xl bg-[#F7F7F4] overflow-hidden px-4">
               <SpectrumWaveCanvas kvp={kvp} />
-              <div className="pointer-events-none absolute top-3.5 left-4 font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40">
+              <div className="pointer-events-none absolute top-3.5 left-4 font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[#0D1117]/40">
                 HAZ INCIDENTE ({kvp} KVP)
               </div>
-              <div className="pointer-events-none absolute top-3.5 right-4 font-mono text-[10px] uppercase tracking-[0.18em] text-emerald-700 font-semibold">
-                ZONA SEGURA OPERADOR · 0.00 µSv/h
+              <div className="pointer-events-none absolute top-3.5 right-4 font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.18em] text-emerald-700 font-semibold">
+                <span className="sm:hidden">0.00 µSv/h</span>
+                <span className="hidden sm:inline">ZONA SEGURA OPERADOR · 0.00 µSv/h</span>
               </div>
-              <div className="pointer-events-none absolute bottom-3.5 left-4 font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/55">
+              <div className="pointer-events-none absolute bottom-3.5 inset-x-4 font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#0D1117]/55 truncate">
                 BARRERA RECOMENDADA: {activeBand.pbRequired}
               </div>
             </div>
@@ -624,12 +625,12 @@ export const IndustriesHubView: React.FC<IndustryLandingProps> = ({
       {/* =====================================================================
           SECTION 03: STICKY-SCROLL POLAR RADAR ATTENUATION BLUEPRINT
       ===================================================================== */}
-      <section className="py-24 lg:py-32 border-b border-[#0D1117]/[0.08]">
-        <div className="max-w-[1380px] mx-auto px-6 sm:px-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+      <section className="py-16 sm:py-24 lg:py-32 border-b border-[#0D1117]/[0.08]">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
             {/* Left Sticky Polar Radar Stage */}
             <div className="lg:col-span-6 lg:sticky lg:top-24">
-              <div className="rounded-[32px] bg-white border border-[#0D1117]/[0.08] p-8 sm:p-10">
+              <div className="rounded-[24px] sm:rounded-[32px] bg-white border border-[#0D1117]/[0.08] p-5 sm:p-10">
                 <div className="flex items-center justify-between pb-6 border-b border-[#0D1117]/[0.06]">
                   <div>
                     <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40 block">
@@ -712,7 +713,7 @@ export const IndustriesHubView: React.FC<IndustryLandingProps> = ({
                   </svg>
                 </div>
 
-                <div className="pt-4 border-t border-[#0D1117]/[0.06] flex items-center justify-between font-mono text-[11px] text-[#0D1117]/55">
+                <div className="pt-4 border-t border-[#0D1117]/[0.06] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#0D1117]/55">
                   <span>{activeRadar.keySpec}</span>
                   <button
                     type="button"
@@ -730,7 +731,7 @@ export const IndustriesHubView: React.FC<IndustryLandingProps> = ({
             </div>
 
             {/* Right Scrolling Chapters */}
-            <div className="lg:col-span-6 space-y-24 lg:py-14">
+            <div className="lg:col-span-6 space-y-12 lg:space-y-24 lg:py-14">
               {RADAR_PROFILES.map((prof, idx) => {
                 const isActive = idx === activeRadarIdx;
                 return (
@@ -740,7 +741,7 @@ export const IndustriesHubView: React.FC<IndustryLandingProps> = ({
                       radarChapterRefs.current[idx] = el;
                     }}
                     className={`transition-opacity duration-500 space-y-5 pb-10 border-b border-[#0D1117]/[0.08] ${
-                      isActive ? 'opacity-100' : 'opacity-35'
+                      isActive ? 'opacity-100' : 'opacity-100 lg:opacity-35'
                     }`}
                   >
                     <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0052FF]">

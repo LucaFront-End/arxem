@@ -263,7 +263,7 @@ export function CoffeePourMenu({
         className
       )}
     >
-      <div className="relative mx-auto max-w-[1380px] px-5 sm:px-8 py-24 lg:py-32">
+      <div className="relative mx-auto max-w-[1380px] px-4 sm:px-8 py-16 sm:py-24 lg:py-32">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           {/* ─── LEFT COLUMN (6 cols): Minimalist Interactive Index ─── */}
           <div className="lg:col-span-6">
@@ -321,7 +321,7 @@ export function CoffeePourMenu({
 
                           <h3
                             className={cn(
-                              "text-2xl sm:text-[32px] uppercase tracking-[-0.025em] leading-none transition-transform duration-300 truncate",
+                              "text-lg sm:text-[32px] uppercase tracking-[-0.025em] leading-[1.08] sm:leading-none transition-transform duration-300 sm:truncate",
                               selected
                                 ? "translate-x-1"
                                 : "group-hover:translate-x-1"
@@ -380,7 +380,7 @@ export function CoffeePourMenu({
                             }}
                             className="overflow-hidden"
                           >
-                            <div className="pt-4 pl-7 sm:pl-9 pr-2 pb-1 space-y-4">
+                            <div className="pt-4 pl-0 sm:pl-9 pr-1 sm:pr-2 pb-1 space-y-4">
                               <p className="text-[14.5px] text-[#0D1117]/65 leading-relaxed max-w-[52ch]">
                                 {item.description}
                               </p>
@@ -440,7 +440,7 @@ export function CoffeePourMenu({
 
           {/* ─── RIGHT COLUMN (6 cols): Meaningful Radiological Stage per Card ─── */}
           <div className="lg:col-span-6 flex flex-col items-center justify-center">
-            <div className="relative w-full max-w-[560px] rounded-[32px] border border-[#0D1117]/10 bg-white p-7 sm:p-10 flex flex-col justify-between overflow-hidden shadow-[0_24px_60px_-35px_rgba(13,17,23,0.08)]">
+            <div className="relative w-full max-w-[560px] rounded-[24px] sm:rounded-[32px] border border-[#0D1117]/10 bg-white p-5 sm:p-10 flex flex-col justify-between overflow-hidden shadow-[0_24px_60px_-35px_rgba(13,17,23,0.08)]">
               {/* Soft Ambient Specialty Glow */}
               <div
                 aria-hidden

@@ -1171,8 +1171,8 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F7F4] text-[#0D1117] pt-12 pb-28">
-      <div className="max-w-[1380px] mx-auto px-6 sm:px-10">
+    <div className="min-h-screen bg-[#F7F7F4] text-[#0D1117] pt-8 sm:pt-12 pb-28">
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-10">
         {/* ===================================================================
             1. MINIMALIST ARCHITECTURAL HEADER
         =================================================================== */}
@@ -1209,58 +1209,61 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
         <div className="pt-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* ─── LEFT STICKY 3D ISOMETRIC STUDIO STAGE (Cols 1-6) ─── */}
           <div className="lg:col-span-6 lg:sticky lg:top-24 space-y-6">
-            <div className="relative aspect-[4/3.5] rounded-[28px] bg-white overflow-hidden">
-              {/* Top-Left Live Spec Tag */}
-              <div className="absolute top-6 left-6 z-20 pointer-events-none">
-                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40">
-                  SIMULACIÓN ÓPTICA 3D · ESPESOR {activeSpec.thicknessMm} MM
-                </div>
-                <div
-                  style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className="text-lg font-extrabold text-[#0D1117] mt-0.5"
-                >
-                  {widthCm} × {heightCm} cm{' '}
-                  <span className="font-light text-[#0D1117]/45 text-sm">
-                    ({widthInches}" × {heightInches}")
-                  </span>
-                </div>
-              </div>
-
-              {/* Top-Right View Mode Switcher */}
-              <div className="absolute top-5 right-5 z-20 inline-flex p-1 rounded-full bg-[#F7F7F4] border border-[#0D1117]/[0.08]">
-                {(
-                  [
-                    { id: 'auto' as StageMode, label: 'Ciclo' },
-                    { id: 'exploded' as StageMode, label: 'Despiece' },
-                    { id: 'assembled' as StageMode, label: 'Ensamble' }
-                  ] as const
-                ).map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setViewMode(m.id)}
-                    className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.14em] transition-all ${
-                      viewMode === m.id
-                        ? 'bg-[#0D1117] text-white font-semibold'
-                        : 'text-[#0D1117]/50 hover:text-[#0D1117]'
-                    }`}
+            <div className="relative rounded-[24px] sm:rounded-[28px] bg-white overflow-hidden flex flex-col justify-between">
+              {/* Top Spec Tag + View Mode Switcher */}
+              <div className="p-4 sm:p-6 pb-1 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div className="pointer-events-none">
+                  <div className="font-mono text-[10px] uppercase tracking-[0.18em] sm:tracking-[0.2em] text-[#0D1117]/40">
+                    SIMULACIÓN ÓPTICA 3D · ESPESOR {activeSpec.thicknessMm} MM
+                  </div>
+                  <div
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                    className="text-base sm:text-lg font-extrabold text-[#0D1117] mt-0.5"
                   >
-                    {m.label}
-                  </button>
-                ))}
+                    {widthCm} × {heightCm} cm{' '}
+                    <span className="font-light text-[#0D1117]/45 text-xs sm:text-sm">
+                      ({widthInches}" × {heightInches}")
+                    </span>
+                  </div>
+                </div>
+
+                <div className="inline-flex p-1 rounded-full bg-[#F7F7F4] border border-[#0D1117]/[0.08] self-start sm:self-auto">
+                  {(
+                    [
+                      { id: 'auto' as StageMode, label: 'Ciclo' },
+                      { id: 'exploded' as StageMode, label: 'Despiece' },
+                      { id: 'assembled' as StageMode, label: 'Ensamble' }
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setViewMode(m.id)}
+                      className={`px-3 py-1 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.14em] transition-all ${
+                        viewMode === m.id
+                          ? 'bg-[#0D1117] text-white font-semibold'
+                          : 'text-[#0D1117]/50 hover:text-[#0D1117]'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Interactive 60fps 3D Isometric Canvas */}
-              <IsometricGlassVisualizer
-                widthCm={widthCm}
-                heightCm={heightCm}
-                spec={activeSpec}
-                viewMode={viewMode}
-              />
+              <div className="relative h-[240px] sm:h-[340px]">
+                <IsometricGlassVisualizer
+                  widthCm={widthCm}
+                  heightCm={heightCm}
+                  spec={activeSpec}
+                  viewMode={viewMode}
+                />
+              </div>
 
               {/* Bottom Physics Legend inside Canvas */}
-              <div className="pointer-events-none absolute bottom-5 inset-x-6 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/45">
-                <div className="flex items-center gap-4">
+              <div className="pointer-events-none px-4 sm:px-6 pb-4 sm:pb-5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.16em] text-[#0D1117]/45">
+                <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-red-500" />
                     Haz RX Primario
@@ -1346,7 +1349,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
               <button
                 type="button"
                 onClick={() => setCalcStep(1)}
-                className={`py-3 px-4 rounded-xl text-left transition-all flex items-center justify-between ${
+                className={`py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-left transition-all flex items-center justify-between ${
                   calcStep === 1
                     ? 'bg-[#0D1117] text-white'
                     : 'text-[#0D1117]/65 hover:text-[#0D1117]'
@@ -1362,7 +1365,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                   </span>
                   <span
                     style={{ fontFamily: "'Outfit', sans-serif" }}
-                    className="text-sm font-bold block mt-0.5"
+                    className="text-xs sm:text-sm font-bold block mt-0.5"
                   >
                     Datos de Contacto
                   </span>
@@ -1380,7 +1383,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                 onClick={() => {
                   if (leadSubmitted) setCalcStep(2);
                 }}
-                className={`py-3 px-4 rounded-xl text-left transition-all flex items-center justify-between ${
+                className={`py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl text-left transition-all flex items-center justify-between ${
                   calcStep === 2
                     ? 'bg-[#0D1117] text-white'
                     : leadSubmitted
@@ -1398,7 +1401,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                   </span>
                   <span
                     style={{ fontFamily: "'Outfit', sans-serif" }}
-                    className="text-sm font-bold block mt-0.5"
+                    className="text-xs sm:text-sm font-bold block mt-0.5"
                   >
                     Estándar y Personalizado
                   </span>
@@ -1413,7 +1416,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
               <form
                 onSubmit={handleLeadStepSubmit}
                 noValidate
-                className="p-7 sm:p-9 rounded-[28px] bg-white border border-[#0D1117]/[0.07] space-y-7"
+                className="p-5 sm:p-9 rounded-[24px] sm:rounded-[28px] bg-white border border-[#0D1117]/[0.07] space-y-6 sm:space-y-7"
               >
                 <div className="space-y-2 border-b border-[#0D1117]/[0.08] pb-5">
                   <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0052FF] block">
@@ -1593,7 +1596,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                     SECTION 01: MEDIDAS ESTÁNDAR POR GROSOR (8 mm, 10 mm, 12 mm)
                 =========================================================== */}
                 <section className="space-y-5">
-                  <div className="flex items-baseline justify-between border-b border-[#0D1117]/[0.08] pb-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#0D1117]/[0.08] pb-3">
                     <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#0D1117]/45">
                       01 / Medidas Estándar en Stock (8 mm · 10 mm · 12 mm)
                     </span>
@@ -1753,8 +1756,8 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                 {/* ===========================================================
                     SECTION 02: MEDIDAS PERSONALIZADAS (GROSOR, ANCHO Y ALTO)
                 =========================================================== */}
-                <section className="p-6 sm:p-7 rounded-[26px] bg-white border border-[#0D1117]/[0.08] space-y-6">
-                  <div className="flex items-center justify-between gap-4 border-b border-[#0D1117]/[0.08] pb-4">
+                <section className="p-5 sm:p-7 rounded-[24px] sm:rounded-[26px] bg-white border border-[#0D1117]/[0.08] space-y-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4 border-b border-[#0D1117]/[0.08] pb-4">
                     <div className="flex items-center gap-2.5">
                       <SlidersHorizontal className="w-4 h-4 text-[#0052FF]" />
                       <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#0D1117] font-semibold">

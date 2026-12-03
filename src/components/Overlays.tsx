@@ -124,8 +124,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col justify-between p-6 overflow-y-auto">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-[85] flex justify-end bg-black/50 backdrop-blur-sm"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md bg-white h-[100dvh] shadow-2xl flex flex-col justify-between p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
+      >
         <div>
           <div className="flex items-center justify-between pb-4 border-b border-[#0D1117]/10">
             <div className="flex items-center gap-2">
@@ -190,22 +196,25 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       <div className="flex items-center gap-2 mt-2">
                         <button
                           onClick={() => onUpdateQty(item.id, -1)}
-                          className="w-6 h-6 rounded bg-[#F7F7F4] font-mono text-xs font-bold"
+                          aria-label="Disminuir cantidad"
+                          className="w-8 h-8 rounded-lg bg-[#F7F7F4] font-mono text-xs font-bold flex items-center justify-center"
                         >
                           -
                         </button>
-                        <span className="font-mono text-xs font-bold">{item.quantity}</span>
+                        <span className="font-mono text-xs font-bold min-w-[20px] text-center">{item.quantity}</span>
                         <button
                           onClick={() => onUpdateQty(item.id, 1)}
-                          className="w-6 h-6 rounded bg-[#F7F7F4] font-mono text-xs font-bold"
+                          aria-label="Aumentar cantidad"
+                          className="w-8 h-8 rounded-lg bg-[#F7F7F4] font-mono text-xs font-bold flex items-center justify-center"
                         >
                           +
                         </button>
                         <button
                           onClick={() => onRemove(item.id)}
-                          className="ml-auto text-red-500 hover:text-red-700 p-1"
+                          aria-label={`Eliminar ${item.product.name}`}
+                          className="ml-auto text-red-500 hover:text-red-700 p-1.5"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </div>

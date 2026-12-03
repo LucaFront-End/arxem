@@ -83,14 +83,14 @@ const MinimalGalleryItem: React.FC<{
       className="group cursor-pointer flex flex-col"
     >
       {/* Pure Uncluttered Canvas */}
-      <div className="relative aspect-[1/1.04] rounded-[20px] bg-white overflow-hidden flex items-center justify-center p-8 transition-shadow duration-500 group-hover:shadow-[0_24px_48px_-18px_rgba(13,17,23,0.08)]">
+      <div className="relative aspect-[1/1.04] rounded-[20px] bg-white overflow-hidden flex items-center justify-center p-6 sm:p-8 transition-shadow duration-500 group-hover:shadow-[0_24px_48px_-18px_rgba(13,17,23,0.08)]">
         {/* Whisper-quiet index & lead equivalency */}
-        <span className="absolute top-4 left-4 font-mono text-[10px] text-[#0D1117]/25">
+        <span className="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 font-mono text-[10px] text-[#0D1117]/25">
           {String(index + 1).padStart(2, '0')}
         </span>
 
         {product.leadEquivalency && (
-          <span className="absolute top-4 right-4 font-mono text-[10px] text-[#0D1117]/40">
+          <span className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 font-mono text-[10px] text-[#0D1117]/40 max-w-[60%] truncate">
             {product.leadEquivalency}
           </span>
         )}
@@ -105,10 +105,10 @@ const MinimalGalleryItem: React.FC<{
           }`}
         />
 
-        {/* Minimalist Hover Bar at Bottom of Canvas */}
+        {/* Desktop Floating Quick-Add Bar (Hover on lg+) */}
         <div
           onClick={(e) => e.stopPropagation()}
-          className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-1.5 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300"
+          className="hidden lg:flex absolute inset-x-3 bottom-3 items-center justify-between gap-1.5 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300"
         >
           {hasVariants ? (
             <div className="flex items-center gap-1 bg-[#F7F7F4]/95 backdrop-blur-md px-2 py-1 rounded-full border border-[#0D1117]/[0.06] overflow-x-auto no-scrollbar max-w-[72%]">
@@ -156,6 +156,58 @@ const MinimalGalleryItem: React.FC<{
         </div>
       </div>
 
+      {/* Touch-Friendly Quick-Add & Variant Bar Below Image (Mobile/Tablet < lg) */}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex lg:hidden items-center justify-between gap-2 pt-2.5"
+      >
+        {hasVariants ? (
+          <div className="flex items-center gap-1 bg-white px-2 py-1 rounded-full border border-[#0D1117]/[0.08] overflow-x-auto no-scrollbar min-w-0 flex-1">
+            {product.variants.slice(0, 3).map((v, idx) => (
+              <button
+                key={v.id || v.label}
+                type="button"
+                onClick={() => setVariantIdx(idx)}
+                className={`px-2.5 py-1 rounded-full font-mono text-[10px] shrink-0 transition-colors ${
+                  idx === variantIdx
+                    ? 'bg-[#0D1117] text-white font-semibold'
+                    : 'text-[#0D1117]/60'
+                }`}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#0D1117]/40 truncate">
+            {product.sku ? `SKU ${product.sku}` : 'En Stock'}
+          </span>
+        )}
+
+        <button
+          type="button"
+          onClick={handleQuickAdd}
+          aria-label={`Agregar ${product.name}`}
+          className={`shrink-0 h-8 px-3.5 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] font-semibold inline-flex items-center gap-1 transition-colors shadow-sm ${
+            added
+              ? 'bg-emerald-600 text-white'
+              : 'bg-[#0D1117] text-white active:bg-[#0052FF]'
+          }`}
+        >
+          {added ? (
+            <>
+              <Check className="w-3 h-3" />
+              <span>Listo</span>
+            </>
+          ) : (
+            <>
+              <Plus className="w-3 h-3" />
+              <span>Agregar</span>
+            </>
+          )}
+        </button>
+      </div>
+
       {/* Frameless Caption Below Canvas */}
       <div className="pt-3.5 px-0.5 flex items-baseline justify-between gap-4">
         <div className="min-w-0">
@@ -195,6 +247,12 @@ export const StoreView: React.FC<StoreViewProps> = ({
   onNavigate
 }) => {
   const { products } = useCatalog();
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const activeFiltersCount =
+    (filter.collection !== 'all' ? 1 : 0) +
+    (filter.subcategory ? 1 : 0) +
+    (filter.sector ? 1 : 0);
 
   const activeCollectionObj =
     STORE_COLLECTIONS.find((c) => c.id === filter.collection) ||
@@ -247,12 +305,12 @@ export const StoreView: React.FC<StoreViewProps> = ({
   }, [products, activeCollectionObj, filter]);
 
   return (
-    <div className="min-h-screen bg-[#F7F7F4] text-[#0D1117] pt-10 pb-28">
-      <div className="max-w-[1380px] mx-auto px-6 sm:px-10">
+    <div className="min-h-screen bg-[#F7F7F4] text-[#0D1117] pt-8 sm:pt-10 pb-28">
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-10">
         {/* ===================================================================
             MINIMALIST EDITORIAL HEADER
         =================================================================== */}
-        <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-[#0D1117]/[0.08]">
+        <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 sm:pb-10 border-b border-[#0D1117]/[0.08]">
           <div>
             <div className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#0D1117]/40 mb-3">
               ARCHIVO &amp; TIENDA OFICIAL · NOM-229-SSA1
@@ -267,8 +325,8 @@ export const StoreView: React.FC<StoreViewProps> = ({
           </div>
 
           {/* Minimalist Search & Sort Line */}
-          <div className="flex flex-wrap items-center gap-6">
-            <div className="relative w-64 sm:w-72 border-b border-[#0D1117]/20 focus-within:border-[#0D1117] transition-colors pb-1.5">
+          <div className="w-full lg:w-auto flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+            <div className="relative w-full sm:w-72 border-b border-[#0D1117]/20 focus-within:border-[#0D1117] transition-colors pb-1.5">
               <Search className="w-3.5 h-3.5 text-[#0D1117]/40 absolute left-0 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -290,26 +348,45 @@ export const StoreView: React.FC<StoreViewProps> = ({
               )}
             </div>
 
-            <select
-              value={filter.sort}
-              onChange={(e) =>
-                onFilterChange({ ...filter, sort: e.target.value as StoreSortBy })
-              }
-              className="bg-transparent border-b border-[#0D1117]/20 pb-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#0D1117]/65 focus:outline-none cursor-pointer"
-            >
-              <option value="featured">Orden: Destacados</option>
-              <option value="price-asc">Precio: Menor a Mayor</option>
-              <option value="price-desc">Precio: Mayor a Menor</option>
-            </select>
+            <div className="flex items-center justify-between gap-3">
+              <select
+                value={filter.sort}
+                onChange={(e) =>
+                  onFilterChange({ ...filter, sort: e.target.value as StoreSortBy })
+                }
+                className="bg-transparent border-b border-[#0D1117]/20 pb-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#0D1117]/65 focus:outline-none cursor-pointer"
+              >
+                <option value="featured">Orden: Destacados</option>
+                <option value="price-asc">Precio: Menor a Mayor</option>
+                <option value="price-desc">Precio: Mayor a Menor</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((v) => !v)}
+                className={`lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-full border font-mono text-[10px] uppercase tracking-[0.14em] transition-colors shrink-0 ${
+                  mobileFiltersOpen || activeFiltersCount > 0
+                    ? 'bg-[#0D1117] text-white border-[#0D1117]'
+                    : 'bg-white text-[#0D1117] border-[#0D1117]/15'
+                }`}
+              >
+                <span>{mobileFiltersOpen ? 'Ocultar Filtros' : 'Filtros y Colecciones'}</span>
+                {activeFiltersCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#0052FF] text-white text-[9px]">
+                    {activeFiltersCount}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
         </header>
 
         {/* ===================================================================
             SPLIT SHOWROOM: LEFT STICKY INDEX + RIGHT FRAMELESS GALLERY
         =================================================================== */}
-        <div className="pt-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+        <div className="pt-8 sm:pt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           {/* LEFT COLUMN: STICKY ARCHITECTURAL INDEX (Cols 1-3) */}
-          <aside className="lg:col-span-3 lg:sticky lg:top-24 space-y-10">
+          <aside className={`${mobileFiltersOpen ? 'block rounded-2xl bg-white/80 p-5 border border-[#0D1117]/10' : 'hidden'} lg:block lg:col-span-3 lg:sticky lg:top-24 space-y-8 lg:space-y-10`}>
             {/* Collections List */}
             <div>
               <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#0D1117]/35 mb-4">
