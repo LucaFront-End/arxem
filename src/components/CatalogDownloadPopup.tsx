@@ -5,6 +5,13 @@ import { useCatalog } from '../context/CatalogContext';
 import { saveQuoteToCMS } from '../data/taxonomyData';
 import { syncArxemLeadAndQuote } from '../lib/wixVisitorSession';
 import { downloadArxemCatalogPdf } from '../lib/catalogPdf';
+import {
+  sanitizeNameInput,
+  sanitizeEmailInput,
+  sanitizePhoneInput,
+  sanitizeCityInput,
+  validateLeadContact
+} from '../lib/leadValidation';
 import type { ActiveRoute } from './Navbar';
 
 const DISMISSED_KEY = 'arxem_catalog_dismissed';
@@ -89,8 +96,20 @@ export const CatalogDownloadPopup: React.FC<CatalogDownloadPopupProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim() || !email.trim() || !city.trim()) {
-      setErrorMsg('Por favor completa nombre, teléfono, correo y ciudad.');
+    const { valid, errors, cleaned } = validateLeadContact({
+      name,
+      email,
+      phone,
+      city
+    });
+    if (!valid) {
+      setErrorMsg(
+        errors.name ||
+          errors.email ||
+          errors.phone ||
+          errors.city ||
+          'Por favor completa nombre, correo válido, teléfono de 10 dígitos y ciudad.'
+      );
       return;
     }
 
@@ -106,10 +125,10 @@ export const CatalogDownloadPopup: React.FC<CatalogDownloadPopupProps> = ({
         CALC_LEAD_STORAGE_KEY,
         JSON.stringify({
           ...prev,
-          clientName: name.trim(),
-          clientPhone: phone.trim(),
-          clientEmail: email.trim(),
-          clientCity: city.trim()
+          clientName: cleaned.name,
+          clientPhone: cleaned.phone,
+          clientEmail: cleaned.email,
+          clientCity: cleaned.city
         })
       );
     } catch {
@@ -118,15 +137,15 @@ export const CatalogDownloadPopup: React.FC<CatalogDownloadPopupProps> = ({
 
     const record = saveQuoteToCMS({
       type: 'DESCARGA_CATALOGO',
-      clientName: name.trim(),
-      clientPhone: phone.trim(),
-      clientEmail: email.trim(),
-      clientCity: city.trim(),
+      clientName: cleaned.name,
+      clientPhone: cleaned.phone,
+      clientEmail: cleaned.email,
+      clientCity: cleaned.city,
       clientCompany: 'Descarga Catálogo PDF',
-      summary: `Descarga de Catálogo ARXEM (${city.trim()})`,
+      summary: `Descarga de Catálogo ARXEM (${cleaned.city})`,
       specs: {
         origen: 'popup-descarga-catalogo',
-        ciudad: city.trim(),
+        ciudad: cleaned.city,
         moneda: currency
       },
       estimatedTotalMXN: 0,
@@ -138,17 +157,17 @@ export const CatalogDownloadPopup: React.FC<CatalogDownloadPopupProps> = ({
         action: 'create',
         folio: record.id,
         quoteType: 'DESCARGA_CATALOGO',
-        clientName: name.trim(),
-        clientPhone: phone.trim(),
-        clientEmail: email.trim(),
-        clientCity: city.trim(),
+        clientName: cleaned.name,
+        clientPhone: cleaned.phone,
+        clientEmail: cleaned.email,
+        clientCity: cleaned.city,
         clientCompany: 'Descarga de Catálogo',
-        summary: `Descarga de Catálogo Técnico (${city.trim()})`,
+        summary: `Descarga de Catálogo Técnico (${cleaned.city})`,
         status: 'GUARDADO_EN_CMS',
         estimatedTotalMXN: 0,
         specs: {
           origen: 'popup-descarga-catalogo',
-          ciudad: city.trim()
+          ciudad: cleaned.city
         }
       });
     } catch {
@@ -236,45 +255,47 @@ export const CatalogDownloadPopup: React.FC<CatalogDownloadPopupProps> = ({
                       Recibe al instante nuestro catálogo completo en PDF con vidrios emplomados, láminas de plomo, protección radiológica y equipos médicos.
                     </p>
 
-                    <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+                    <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-3.5">
                       <div>
                         <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-[#0D1117]/55 mb-1">
-                          Nombre *
+                          Nombre completo *
                         </label>
                         <input
                           type="text"
                           required
                           value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder="Nombre completo"
+                          onChange={(e) => setName(sanitizeNameInput(e.target.value))}
+                          placeholder="Nombre completo (solo letras)"
                           className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F7F4] border border-[#0D1117]/15 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117]"
                         />
                       </div>
 
                       <div>
                         <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-[#0D1117]/55 mb-1">
-                          Teléfono *
-                        </label>
-                        <input
-                          type="tel"
-                          required
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          placeholder="WhatsApp o teléfono (10 dígitos)"
-                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F7F4] border border-[#0D1117]/15 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117]"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-[#0D1117]/55 mb-1">
-                          Correo *
+                          Correo electrónico *
                         </label>
                         <input
                           type="email"
                           required
                           value={email}
-                          onChange={(e) => setEmail(e.target.value)}
+                          onChange={(e) => setEmail(sanitizeEmailInput(e.target.value))}
                           placeholder="tu@correo.mx"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F7F4] border border-[#0D1117]/15 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-mono text-[10px] uppercase tracking-[0.14em] text-[#0D1117]/55 mb-1">
+                          Teléfono / WhatsApp (10 dígitos) *
+                        </label>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          maxLength={10}
+                          required
+                          value={phone}
+                          onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
+                          placeholder="5512345678"
                           className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F7F4] border border-[#0D1117]/15 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117]"
                         />
                       </div>
@@ -287,7 +308,7 @@ export const CatalogDownloadPopup: React.FC<CatalogDownloadPopupProps> = ({
                           type="text"
                           required
                           value={city}
-                          onChange={(e) => setCity(e.target.value)}
+                          onChange={(e) => setCity(sanitizeCityInput(e.target.value))}
                           placeholder="Ciudad y Estado"
                           className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F7F4] border border-[#0D1117]/15 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117]"
                         />

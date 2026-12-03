@@ -419,9 +419,21 @@ export function updateQuoteInCMS(
   return updatedRecord;
 }
 
+export function ensureSwPrefix(message: string): string {
+  const trimmed = String(message || '').trim();
+  if (!trimmed) return 'SW- Hola ARXEM®';
+  if (/^SW\s*-/i.test(trimmed)) return trimmed;
+  return `SW- ${trimmed}`;
+}
+
+export function buildArxemWhatsAppUrl(message: string): string {
+  return `https://wa.me/${WHATSAPP_PRIMARY}?text=${encodeURIComponent(
+    ensureSwPrefix(message)
+  )}`;
+}
+
 export function openWhatsAppWithQuote(message: string) {
-  const encoded = encodeURIComponent(message);
-  const url = `https://wa.me/${WHATSAPP_PRIMARY}?text=${encoded}`;
+  const url = buildArxemWhatsAppUrl(message);
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 

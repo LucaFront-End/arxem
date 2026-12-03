@@ -49,6 +49,8 @@ function arxemCatalogFeedPlugin(): Plugin {
       const isFeedEndpoint =
         pathname === '/api/feed' || pathname.startsWith('/catalog-feed/')
       const isTrackingConfigEndpoint = pathname === '/api/tracking-config'
+      const isChatEndpoint = pathname === '/api/chat'
+      const isLeadsEndpoint = pathname === '/api/leads'
 
       if (
         !isSitemapEndpoint &&
@@ -56,13 +58,15 @@ function arxemCatalogFeedPlugin(): Plugin {
         !isOrderEndpoint &&
         !isCatalogEndpoint &&
         !isFeedEndpoint &&
-        !isTrackingConfigEndpoint
+        !isTrackingConfigEndpoint &&
+        !isChatEndpoint &&
+        !isLeadsEndpoint
       ) {
         next()
         return
       }
 
-      if (isTrackingConfigEndpoint) {
+      if (isTrackingConfigEndpoint || isChatEndpoint || isLeadsEndpoint) {
         try {
           let body: Record<string, unknown> | undefined
           if (req.method === 'POST') {
@@ -73,7 +77,11 @@ function arxemCatalogFeedPlugin(): Plugin {
             const bodyStr = Buffer.concat(chunks).toString('utf-8')
             body = bodyStr ? JSON.parse(bodyStr) : {}
           }
-          const { default: trackingHandler } = await import('./api/tracking-config')
+          const mod = isTrackingConfigEndpoint
+            ? await import('./api/tracking-config')
+            : isChatEndpoint
+            ? await import('./api/chat')
+            : await import('./api/leads')
           const apiReq = {
             method: req.method,
             url: req.url,
@@ -81,13 +89,13 @@ function arxemCatalogFeedPlugin(): Plugin {
             query: Object.fromEntries(parsed.searchParams.entries()),
             body
           }
-          await trackingHandler(apiReq, res)
+          await mod.default(apiReq, res)
         } catch (err) {
           res.statusCode = 500
           res.setHeader('Content-Type', 'application/json; charset=utf-8')
           res.end(
             JSON.stringify({
-              error: 'Tracking config handler failed',
+              error: 'API handler failed',
               message: err instanceof Error ? err.message : 'Unknown error'
             })
           )

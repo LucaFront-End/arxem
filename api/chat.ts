@@ -1,6 +1,7 @@
 /**
  * Wix Inbox + CRM Chat API for ARXEM
- * Replicates Kamibi's direct Wix REST integration (/contacts/v4 + /inbox/v2).
+ * Replicates Kamibi's direct Wix REST integration (/contacts/v4 + /inbox/v2)
+ * with guaranteed contact creation, conversation initialization, and automatic session upgrade.
  */
 import { DEFAULT_WIX_SITE_ID } from '../src/lib/wixHeadless.js';
 
@@ -130,6 +131,156 @@ async function wixFetch<T = Record<string, unknown>>(
   return data as T;
 }
 
+async function resolveOrCreateChatContact(params: {
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+}): Promise<string> {
+  const cleanEmail = params.email.trim().toLowerCase();
+  const cleanPhone = params.phone.replace(/\D/g, '').slice(-10);
+  const cleanCity = params.city.trim();
+  const cleanNameParts = (params.name.trim() || 'Visitante ARXEM')
+    .split(/\s+/)
+    .filter(Boolean);
+  const firstName = cleanNameParts[0] || 'Visitante';
+  const lastName = cleanNameParts.slice(1).join(' ') || undefined;
+
+  let contactId: string | null = null;
+
+  // 1. Query existing contacts by primaryInfo.email or info.emails.items.email
+  const filterCandidates: Array<Record<string, unknown>> = [
+    { 'primaryInfo.email': { $eq: cleanEmail } },
+    { 'info.emails.items.email': cleanEmail }
+  ];
+  for (const filter of filterCandidates) {
+    try {
+      const queryRes = await wixFetch<{
+        contacts?: Array<{ id?: string; _id?: string }>;
+      }>('/contacts/v4/contacts/query', {
+        method: 'POST',
+        body: JSON.stringify({
+          query: {
+            filter,
+            paging: { limit: 1 }
+          }
+        })
+      });
+      const items = queryRes.contacts || [];
+      if (items.length > 0) {
+        contactId = items[0].id || items[0]._id || null;
+        if (contactId) break;
+      }
+    } catch {
+      // Try next filter
+    }
+  }
+
+  if (contactId) return contactId;
+
+  // 2. Create contact with rich fields (phones + shipping address)
+  const contactInfo: Record<string, unknown> = {
+    name: {
+      first: firstName,
+      ...(lastName ? { last: lastName } : {})
+    },
+    emails: {
+      items: [{ tag: 'MAIN', email: cleanEmail, primary: true }]
+    }
+  };
+
+  if (cleanPhone.length === 10) {
+    contactInfo.phones = {
+      items: [
+        {
+          tag: 'MOBILE',
+          countryCode: 'MX',
+          phone: cleanPhone,
+          primary: true
+        }
+      ]
+    };
+  }
+
+  if (cleanCity) {
+    contactInfo.addresses = {
+      items: [
+        {
+          tag: 'HOME',
+          address: {
+            city: cleanCity,
+            country: 'MX'
+          }
+        }
+      ]
+    };
+  }
+
+  try {
+    const createRes = await wixFetch<{
+      contact?: { id?: string; _id?: string };
+    }>('/contacts/v4/contacts', {
+      method: 'POST',
+      body: JSON.stringify({
+        info: contactInfo,
+        allowDuplicates: true
+      })
+    });
+    contactId = createRes.contact?.id || createRes.contact?._id || null;
+    if (contactId) return contactId;
+  } catch (err) {
+    const wErr = err as WixApiError;
+    // Retry minimal contact payload if phone/address triggers a 400 validation issue
+    if (wErr.status === 400) {
+      const minimalRes = await wixFetch<{
+        contact?: { id?: string; _id?: string };
+      }>('/contacts/v4/contacts', {
+        method: 'POST',
+        body: JSON.stringify({
+          info: {
+            name: {
+              first: firstName,
+              ...(lastName ? { last: lastName } : {})
+            },
+            emails: {
+              items: [{ tag: 'MAIN', email: cleanEmail }]
+            }
+          },
+          allowDuplicates: true
+        })
+      });
+      contactId = minimalRes.contact?.id || minimalRes.contact?._id || null;
+      if (contactId) return contactId;
+    }
+    throw err;
+  }
+
+  throw new Error('Could not retrieve or create contact ID');
+}
+
+async function getOrCreateInboxConversation(contactId: string): Promise<string> {
+  const convoRes = await wixFetch<{
+    conversation?: { id?: string; _id?: string };
+    conversationId?: string;
+    id?: string;
+  }>('/inbox/v2/conversations', {
+    method: 'POST',
+    body: JSON.stringify({
+      participantId: { contactId }
+    })
+  });
+  const conversationId =
+    convoRes.conversation?.id ||
+    convoRes.conversation?._id ||
+    convoRes.conversationId ||
+    convoRes.id ||
+    '';
+  if (!conversationId) {
+    throw new Error('Wix Inbox did not return a conversationId');
+  }
+  return conversationId;
+}
+
 export default async function handler(req: ChatRequest, res: ChatResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -223,6 +374,7 @@ export default async function handler(req: ChatRequest, res: ChatResponse) {
       const email = typeof body.email === 'string' ? body.email : '';
       const phone = typeof body.phone === 'string' ? body.phone : '';
       const city = typeof body.city === 'string' ? body.city : '';
+      const page = typeof body.page === 'string' ? body.page : '/';
 
       if (!email.trim()) {
         sendJson(res, 400, {
@@ -231,118 +383,52 @@ export default async function handler(req: ChatRequest, res: ChatResponse) {
         return;
       }
 
-      const cleanEmail = email.trim().toLowerCase();
-      const cleanNameParts = (name.trim() || 'Visitante ARXEM')
-        .split(/\s+/)
-        .filter(Boolean);
-      const firstName = cleanNameParts[0] || 'Visitante';
-      const lastName = cleanNameParts.slice(1).join(' ') || undefined;
-
-      let contactId: string | null = null;
-
-      // 1. Query existing contacts by email
       try {
-        const queryRes = await wixFetch<{
-          contacts?: Array<{ id?: string; _id?: string }>;
-        }>('/contacts/v4/contacts/query', {
+        const contactId = await resolveOrCreateChatContact({
+          name,
+          email,
+          phone,
+          city
+        });
+        const conversationId = await getOrCreateInboxConversation(contactId);
+
+        const cleanPhone = phone.replace(/\D/g, '').slice(-10) || phone.trim();
+        const cleanCity = city.trim() || 'México';
+
+        // Register structured pre-chat lead card inside Wix Inbox
+        await wixFetch('/inbox/v2/messages', {
           method: 'POST',
           body: JSON.stringify({
-            query: {
-              filter: { 'primaryInfo.email': { $eq: cleanEmail } },
-              paging: { limit: 1 }
-            }
-          })
-        });
-        const items = queryRes.contacts || [];
-        if (items.length > 0) {
-          contactId = items[0].id || items[0]._id || null;
-        }
-      } catch {
-        // Fall through to create contact
-      }
-
-      // 2. Create contact if not found
-      if (!contactId) {
-        try {
-          const contactInfo: Record<string, unknown> = {
-            name: {
-              first: firstName,
-              ...(lastName ? { last: lastName } : {})
-            },
-            emails: {
-              items: [{ tag: 'MAIN', email: cleanEmail }]
-            }
-          };
-
-          if (phone.trim()) {
-            contactInfo.phones = {
-              items: [{ tag: 'MOBILE', phone: phone.trim() }]
-            };
-          }
-
-          if (city.trim()) {
-            contactInfo.addresses = {
-              items: [
-                {
-                  tag: 'SHIPPING',
-                  address: {
-                    city: city.trim(),
-                    country: 'MX'
-                  }
+            conversationId,
+            conversation_id: conversationId,
+            message: {
+              content: {
+                previewText: `Chat Web: ${name.trim()} · ${cleanPhone} · ${cleanCity}`,
+                form: {
+                  title: 'Datos de Contacto · Chat ARXEM',
+                  description: `Página: ${page}`,
+                  fields: [
+                    { name: 'Nombre', value: name.trim() },
+                    { name: 'Correo electrónico', value: email.trim().toLowerCase() },
+                    { name: 'Teléfono / WhatsApp', value: cleanPhone },
+                    { name: 'Ciudad', value: cleanCity }
+                  ]
                 }
-              ]
-            };
-          }
-
-          const createRes = await wixFetch<{
-            contact?: { id?: string; _id?: string };
-          }>('/contacts/v4/contacts', {
-            method: 'POST',
-            body: JSON.stringify({
-              info: contactInfo,
-              allowDuplicates: true
-            })
-          });
-          contactId =
-            createRes.contact?.id || createRes.contact?._id || null;
-        } catch (err) {
-          const wErr = err as WixApiError;
-          sendJson(res, 500, {
-            error: `Failed to create contact in CRM: ${wErr.message}`,
-            details: wErr.message,
-            wixData: wErr.data
-          });
-          return;
-        }
-      }
-
-      if (!contactId) {
-        sendJson(res, 500, {
-          error: 'Could not retrieve or create contact ID'
-        });
-        return;
-      }
-
-      // 3. Get or create Wix Inbox conversation
-      try {
-        const convoRes = await wixFetch<{
-          conversation?: { id?: string };
-          conversationId?: string;
-          id?: string;
-        }>('/inbox/v2/conversations', {
-          method: 'POST',
-          body: JSON.stringify({
-            participantId: { contactId }
+              },
+              direction: 'PARTICIPANT_TO_BUSINESS',
+              visibility: 'BUSINESS_AND_PARTICIPANT'
+            },
+            sendAs: 'PARTICIPANT',
+            send_as: 'PARTICIPANT'
           })
-        });
-        const conversationId =
-          convoRes.conversation?.id || convoRes.conversationId || convoRes.id;
+        }).catch(() => {});
+
         sendJson(res, 200, { conversationId, contactId });
         return;
       } catch (err) {
         const wErr = err as WixApiError;
         sendJson(res, 500, {
-          error: `Failed to initialize conversation: ${wErr.message}`,
+          error: `Failed to initialize chat: ${wErr.message}`,
           details: wErr.message,
           wixData: wErr.data
         });
@@ -366,14 +452,24 @@ export default async function handler(req: ChatRequest, res: ChatResponse) {
         return;
       }
 
+      if (conversationId.startsWith('local:')) {
+        sendJson(res, 200, { messages: [] });
+        return;
+      }
+
       try {
-        const msgRes = await wixFetch(
+        const msgRes = await wixFetch<{
+          messages?: Array<{ content?: { form?: unknown } }>;
+        }>(
           `/inbox/v2/messages?conversationId=${encodeURIComponent(
             conversationId
           )}&visibility=BUSINESS_AND_PARTICIPANT`,
           { method: 'GET' }
         );
-        sendJson(res, 200, msgRes);
+        const visibleMessages = (msgRes.messages || []).filter(
+          (m) => !m?.content?.form
+        );
+        sendJson(res, 200, { ...msgRes, messages: visibleMessages });
         return;
       } catch (err) {
         const wErr = err as WixApiError;
@@ -387,18 +483,42 @@ export default async function handler(req: ChatRequest, res: ChatResponse) {
 
     // ─── SEND MESSAGE ────────────────────────────────────────────────────────
     if (action === 'send') {
-      const conversationId =
+      let conversationId =
         typeof body.conversationId === 'string' ? body.conversationId : '';
+      let contactId = typeof body.contactId === 'string' ? body.contactId : '';
       const text = typeof body.text === 'string' ? body.text : '';
+      const name = typeof body.name === 'string' ? body.name : '';
+      const email = typeof body.email === 'string' ? body.email : '';
+      const phone = typeof body.phone === 'string' ? body.phone : '';
+      const city = typeof body.city === 'string' ? body.city : '';
 
-      if (!conversationId || !text.trim()) {
+      if (!text.trim()) {
         sendJson(res, 400, {
-          error: 'conversationId and text are required'
+          error: 'text is required'
+        });
+        return;
+      }
+
+      // Auto-upgrade any local fallback session into a real Wix Inbox conversation if email is present
+      if ((!conversationId || conversationId.startsWith('local:')) && email.trim()) {
+        contactId = await resolveOrCreateChatContact({
+          name,
+          email,
+          phone,
+          city
+        });
+        conversationId = await getOrCreateInboxConversation(contactId);
+      }
+
+      if (!conversationId) {
+        sendJson(res, 400, {
+          error: 'conversationId is required'
         });
         return;
       }
 
       try {
+        const cleanText = text.trim();
         const sendRes = await wixFetch('/inbox/v2/messages', {
           method: 'POST',
           body: JSON.stringify({
@@ -406,8 +526,9 @@ export default async function handler(req: ChatRequest, res: ChatResponse) {
             conversation_id: conversationId,
             message: {
               content: {
+                previewText: cleanText.slice(0, 120),
                 basic: {
-                  items: [{ text: text.trim() }]
+                  items: [{ text: cleanText }]
                 }
               },
               direction: 'PARTICIPANT_TO_BUSINESS',
@@ -417,7 +538,12 @@ export default async function handler(req: ChatRequest, res: ChatResponse) {
             send_as: 'PARTICIPANT'
           })
         });
-        sendJson(res, 200, sendRes);
+        sendJson(res, 200, {
+          ok: true,
+          conversationId,
+          contactId: contactId || undefined,
+          response: sendRes
+        });
         return;
       } catch (err) {
         const wErr = err as WixApiError;

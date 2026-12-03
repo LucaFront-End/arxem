@@ -16,6 +16,7 @@ import {
   type WixLeadPayload,
   type WixLeadSyncResult
 } from './wixLeads';
+import { sendFormSubmitEmail } from './formSubmitService';
 import { updateQuoteInCMS } from '../data/taxonomyData';
 
 const WIX_SESSION_STORAGE_KEY = 'arxem_wix_tokens_v1';
@@ -288,15 +289,73 @@ export async function fetchVisitorOrderFallback(
   }
 }
 
+const QUOTE_SECTION_LABELS: Record<WixLeadPayload['quoteType'], string> = {
+  DESCARGA_CATALOGO: 'Descarga de Catálogo PDF',
+  VIDRIO_PERSONALIZADO: 'Calculadora Vidrio Emplomado',
+  BLINDAJE_PERSONALIZADO: 'Calculadora Blindaje en Plomo',
+  CAMPANA_VIDRIO: 'Campaña Vidrio Emplomado',
+  COTIZACION_PRODUCTO: 'Formulario de Contacto / Cotización'
+};
+
 export async function syncArxemLeadAndQuote(
   localRecordId: string,
-  payload: Omit<WixLeadPayload, 'visitorAccessToken'>
+  payload: Omit<WixLeadPayload, 'visitorAccessToken'>,
+  options?: { skipFormSubmit?: boolean }
 ): Promise<WixLeadSyncResult> {
   const visitorAccessToken = await getOrCreateVisitorToken();
   const fullPayload: WixLeadPayload = {
     ...payload,
     visitorAccessToken
   };
+
+  if (!options?.skipFormSubmit) {
+    let seccion =
+      QUOTE_SECTION_LABELS[payload.quoteType] || 'Formulario Sitio Web';
+    if (payload.quoteType === 'VIDRIO_PERSONALIZADO') {
+      seccion =
+        payload.action === 'update'
+          ? 'Cotización Vidrio Emplomado (Paso 2)'
+          : 'Calculadora Vidrio Emplomado — Registro (Paso 1)';
+    } else if (payload.quoteType === 'BLINDAJE_PERSONALIZADO') {
+      seccion =
+        payload.action === 'update'
+          ? 'Cotización Rollo / Placa de Plomo (Paso 2)'
+          : 'Calculadora Blindaje en Plomo — Registro (Paso 1)';
+    }
+
+    const extraSpecs: Record<string, string | number> = {};
+    if (payload.specs) {
+      for (const [k, v] of Object.entries(payload.specs)) {
+        if (v !== undefined && v !== null && String(v).trim() !== '') {
+          extraSpecs[`Detalle (${k})`] = v;
+        }
+      }
+    }
+
+    void sendFormSubmitEmail({
+      seccion,
+      correoRespuesta: payload.clientEmail || '',
+      campos: {
+        Folio: payload.folio,
+        'Nombre Completo': payload.clientName,
+        'Correo Electrónico': payload.clientEmail || 'No proporcionado',
+        'Teléfono / WhatsApp': payload.clientPhone,
+        Ciudad: payload.clientCity,
+        'Empresa / Clínica': payload.clientCompany || '',
+        'Tipo de Sala': payload.roomType || '',
+        Resumen: payload.summary,
+        ...(payload.estimatedTotalMXN && payload.estimatedTotalMXN > 0
+          ? {
+              'Monto Estimado (MXN)': `$${payload.estimatedTotalMXN.toLocaleString(
+                'es-MX',
+                { minimumFractionDigits: 2 }
+              )} MXN`
+            }
+          : {}),
+        ...extraSpecs
+      }
+    });
+  }
 
   let result: WixLeadSyncResult | null = null;
 

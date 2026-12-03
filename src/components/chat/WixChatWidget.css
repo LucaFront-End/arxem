@@ -580,6 +580,54 @@
   margin: 0;
 }
 
+.arxem-field-error {
+  color: #dc2626;
+  font-size: 0.72rem;
+  font-weight: 600;
+  margin: 4px 0 0 4px;
+}
+
+.arxem-condition-hint {
+  font-size: 0.72rem;
+  color: var(--arxem-chat-muted);
+  margin: 0;
+  line-height: 1.35;
+}
+
+.arxem-session-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #f7f7f4;
+  border-bottom: 1px solid rgba(13, 17, 23, 0.08);
+  font-size: 0.74rem;
+  color: rgba(13, 17, 23, 0.72);
+  flex-shrink: 0;
+}
+
+.arxem-session-meta {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arxem-session-reset {
+  border: none;
+  background: transparent;
+  color: var(--arxem-chat-accent);
+  font-weight: 700;
+  font-size: 0.72rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 2px 4px;
+}
+
+.arxem-session-reset:hover {
+  text-decoration: underline;
+}
+
 /* Quick Prompts */
 .arxem-quick-prompts {
   padding: 8px 18px 16px;

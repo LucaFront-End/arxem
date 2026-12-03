@@ -14,6 +14,7 @@ import {
 import { ArxemLogo } from './ArxemLogo';
 import { StorePillar, SectorSlug } from '../data/catalogData';
 import { INDUSTRY_SECTORS } from '../data/taxonomyData';
+import { buildArxemWhatsAppUrl } from '../data/taxonomyData';
 import { useCatalog } from '../context/CatalogContext';
 
 export type ActiveRoute =
@@ -116,7 +117,9 @@ export const Navbar: React.FC<NavbarProps> = ({
               </>
             )}
             <a
-              href="https://wa.me/525513135860?text=Hola%20ARXEM,%20solicito%20asesor%C3%ADa%20t%C3%A9cnica%20en%20protecci%C3%B3n%20radiol%C3%B3gica"
+              href={buildArxemWhatsAppUrl(
+                'Hola ARXEM®, solicito asesoría técnica en protección radiológica.'
+              )}
               target="_blank"
               rel="noopener noreferrer"
               className="hidden sm:inline-flex items-center gap-1.5 text-white hover:text-[#60A5FA] transition-colors"

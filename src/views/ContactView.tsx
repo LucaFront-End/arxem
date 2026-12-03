@@ -9,28 +9,56 @@ import {
 } from 'lucide-react';
 import { saveQuoteToCMS, openWhatsAppWithQuote } from '../data/taxonomyData';
 import { syncArxemLeadAndQuote } from '../lib/wixVisitorSession';
+import {
+  sanitizeNameInput,
+  sanitizeEmailInput,
+  sanitizePhoneInput,
+  sanitizeCityInput,
+  validateLeadContact
+} from '../lib/leadValidation';
 
 export const ContactView: React.FC = () => {
   const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
   const [topic, setTopic] = useState('Cotización de Vidrio Emplomado / Blindaje');
   const [message, setMessage] = useState('');
+  const [formError, setFormError] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const { valid, errors, cleaned } = validateLeadContact({
+      name,
+      email,
+      phone,
+      city
+    });
+    if (!valid || !message.trim()) {
+      setFormError(
+        errors.name ||
+          errors.email ||
+          errors.phone ||
+          errors.city ||
+          'Describe brevemente tu requerimiento para continuar.'
+      );
+      return;
+    }
+
+    setFormError('');
     const record = saveQuoteToCMS({
       type: 'COTIZACION_PRODUCTO',
-      clientName: name,
-      clientCompany: company || 'Particular / Clínica',
-      clientPhone: phone,
-      clientCity: city,
+      clientName: cleaned.name,
+      clientEmail: cleaned.email,
+      clientCompany: company.trim() || 'Particular / Clínica',
+      clientPhone: cleaned.phone,
+      clientCity: cleaned.city,
       summary: `Contacto Directo (${topic}): ${message.slice(0, 80)}`,
       specs: {
         tema: topic,
-        mensaje: message
+        mensaje: message.trim()
       },
       estimatedTotalMXN: 0,
       status: 'ENVIADO_WHATSAPP'
@@ -40,16 +68,17 @@ export const ContactView: React.FC = () => {
       action: 'create',
       folio: record.id,
       quoteType: 'COTIZACION_PRODUCTO',
-      clientName: name,
-      clientCompany: company || 'Particular / Clínica',
-      clientPhone: phone,
-      clientCity: city,
+      clientName: cleaned.name,
+      clientEmail: cleaned.email,
+      clientCompany: company.trim() || 'Particular / Clínica',
+      clientPhone: cleaned.phone,
+      clientCity: cleaned.city,
       summary: `Contacto Directo (${topic}): ${message.slice(0, 120)}`,
       status: 'ENVIADO_WHATSAPP',
       estimatedTotalMXN: 0,
       specs: {
         tema: topic,
-        mensaje: message
+        mensaje: message.trim()
       }
     });
 
@@ -58,12 +87,13 @@ export const ContactView: React.FC = () => {
     const waText = [
       `Hola *ARXEM®*, solicito atención desde su sitio web:`,
       ``,
-      `• *Nombre:* ${name}`,
-      `• *Empresa / Clínica:* ${company || 'N/A'}`,
-      `• *Ciudad:* ${city}`,
-      `• *Teléfono:* ${phone}`,
+      `• *Nombre:* ${cleaned.name}`,
+      `• *Correo:* ${cleaned.email}`,
+      `• *Empresa / Clínica:* ${company.trim() || 'N/A'}`,
+      `• *Ciudad:* ${cleaned.city}`,
+      `• *Teléfono:* ${cleaned.phone}`,
       `• *Motivo:* ${topic}`,
-      `• *Mensaje:* ${message}`
+      `• *Mensaje:* ${message.trim()}`
     ].join('\n');
 
     openWhatsAppWithQuote(waText);
@@ -149,6 +179,7 @@ export const ContactView: React.FC = () => {
           <div className="lg:col-span-7">
             <form
               onSubmit={handleSubmit}
+              noValidate
               className="rounded-[32px] bg-white border border-[#0D1117]/12 p-8 sm:p-10 shadow-sm space-y-5"
             >
               <div className="flex items-center justify-between border-b border-[#0D1117]/10 pb-4">
@@ -167,32 +198,42 @@ export const ContactView: React.FC = () => {
                   type="text"
                   required
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => setName(sanitizeNameInput(e.target.value))}
                   placeholder="Nombre completo *"
                   className="px-4 py-3 rounded-xl bg-[#F7F7F4] border border-[#0D1117]/15 text-sm"
                 />
                 <input
-                  type="text"
-                  value={company}
-                  onChange={(e) => setCompany(e.target.value)}
-                  placeholder="Clínica, Hospital, Laboratorio o Constructora"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(sanitizeEmailInput(e.target.value))}
+                  placeholder="Correo electrónico *"
                   className="px-4 py-3 rounded-xl bg-[#F7F7F4] border border-[#0D1117]/15 text-sm"
                 />
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
                   required
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Teléfono / WhatsApp *"
+                  onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
+                  placeholder="Teléfono / WhatsApp (10 dígitos) *"
                   className="px-4 py-3 rounded-xl bg-[#F7F7F4] border border-[#0D1117]/15 text-sm"
                 />
                 <input
                   type="text"
                   required
                   value={city}
-                  onChange={(e) => setCity(e.target.value)}
+                  onChange={(e) => setCity(sanitizeCityInput(e.target.value))}
                   placeholder="Ciudad y Estado *"
                   className="px-4 py-3 rounded-xl bg-[#F7F7F4] border border-[#0D1117]/15 text-sm"
+                />
+                <input
+                  type="text"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  placeholder="Clínica, Hospital, Laboratorio o Constructora (opcional)"
+                  className="sm:col-span-2 px-4 py-3 rounded-xl bg-[#F7F7F4] border border-[#0D1117]/15 text-sm"
                 />
               </div>
 
@@ -228,6 +269,12 @@ export const ContactView: React.FC = () => {
                 placeholder="Describe los productos, medidas de vidrio emplomado o cantidad de láminas de plomo que necesitas..."
                 className="w-full px-4 py-3 rounded-xl bg-[#F7F7F4] border border-[#0D1117]/15 text-sm"
               />
+
+              {formError && (
+                <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/25 text-red-700 text-xs font-medium">
+                  {formError}
+                </div>
+              )}
 
               <button
                 type="submit"

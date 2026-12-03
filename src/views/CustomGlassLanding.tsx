@@ -19,6 +19,13 @@ import {
   openWhatsAppWithQuote
 } from '../data/taxonomyData';
 import { syncArxemLeadAndQuote } from '../lib/wixVisitorSession';
+import {
+  sanitizeNameInput,
+  sanitizeEmailInput,
+  sanitizePhoneInput,
+  sanitizeCityInput,
+  validateLeadContact
+} from '../lib/leadValidation';
 
 interface CustomGlassLandingProps {
   onSelectProduct: (product: CatalogProduct) => void;
@@ -782,6 +789,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
   }>({});
   const [savedRecordId, setSavedRecordId] = useState<string | null>(null);
   const [isSyncingQuote, setIsSyncingQuote] = useState<boolean>(false);
+  const [leadStepError, setLeadStepError] = useState<string>('');
 
   useEffect(() => {
     try {
@@ -919,11 +927,27 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
   // STEP 1 SUBMIT: Save to Local CMS + Wix CRM Contacts + Wix Data CMS
   const handleLeadStepSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanName = clientName.trim();
-    const cleanPhone = clientPhone.trim();
-    const cleanCity = clientCity.trim();
-    const cleanEmail = clientEmail.trim();
-    if (!cleanName || !cleanPhone || !cleanCity) return;
+    const { valid, errors, cleaned } = validateLeadContact({
+      name: clientName,
+      email: clientEmail,
+      phone: clientPhone,
+      city: clientCity
+    });
+    if (!valid) {
+      setLeadStepError(
+        errors.name ||
+          errors.email ||
+          errors.phone ||
+          errors.city ||
+          'Completa nombre, correo válido, teléfono de 10 dígitos y ciudad.'
+      );
+      return;
+    }
+    setLeadStepError('');
+    const cleanName = cleaned.name;
+    const cleanPhone = cleaned.phone;
+    const cleanCity = cleaned.city;
+    const cleanEmail = cleaned.email;
 
     try {
       window.sessionStorage.setItem(
@@ -1388,6 +1412,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
               =============================================================== */
               <form
                 onSubmit={handleLeadStepSubmit}
+                noValidate
                 className="p-7 sm:p-9 rounded-[28px] bg-white border border-[#0D1117]/[0.07] space-y-7"
               >
                 <div className="space-y-2 border-b border-[#0D1117]/[0.08] pb-5">
@@ -1401,7 +1426,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                     Ingresa tus datos para ver medidas estándar y personalizadas.
                   </h2>
                   <p className="text-xs sm:text-sm text-[#0D1117]/55 font-light leading-relaxed">
-                    En el Paso 02 podrás elegir entre nuestras medidas estándar en 8 mm, 10 mm y 12 mm o configurar un corte personalizado al milímetro.
+                    En el Paso 02 podrás elegir entre nuestras medidas estándar en 0.5 mm, 0.8 mm, 8 mm, 10 mm y 12 mm o configurar un corte personalizado al milímetro.
                   </p>
                 </div>
 
@@ -1414,7 +1439,10 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                       type="text"
                       required
                       value={clientName}
-                      onChange={(e) => setClientName(e.target.value)}
+                      onChange={(e) => {
+                        setClientName(sanitizeNameInput(e.target.value));
+                        if (leadStepError) setLeadStepError('');
+                      }}
                       placeholder="Ej. Dra. Sofía Ramírez"
                       className="w-full py-3 bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/30"
                     />
@@ -1426,22 +1454,31 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                     </label>
                     <input
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
                       required
                       value={clientPhone}
-                      onChange={(e) => setClientPhone(e.target.value)}
-                      placeholder="Ej. 55 1234 5678"
+                      onChange={(e) => {
+                        setClientPhone(sanitizePhoneInput(e.target.value));
+                        if (leadStepError) setLeadStepError('');
+                      }}
+                      placeholder="Ej. 5512345678"
                       className="w-full py-3 bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/30"
                     />
                   </div>
 
                   <div className="space-y-1.5">
                     <label className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/50 block">
-                      Correo Electrónico
+                      Correo Electrónico *
                     </label>
                     <input
                       type="email"
+                      required
                       value={clientEmail}
-                      onChange={(e) => setClientEmail(e.target.value)}
+                      onChange={(e) => {
+                        setClientEmail(sanitizeEmailInput(e.target.value));
+                        if (leadStepError) setLeadStepError('');
+                      }}
                       placeholder="Ej. compras@clinica.mx"
                       className="w-full py-3 bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/30"
                     />
@@ -1468,7 +1505,10 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                       type="text"
                       required
                       value={clientCity}
-                      onChange={(e) => setClientCity(e.target.value)}
+                      onChange={(e) => {
+                        setClientCity(sanitizeCityInput(e.target.value));
+                        if (leadStepError) setLeadStepError('');
+                      }}
                       placeholder="Ej. Guadalajara, Jal."
                       className="w-full py-3 bg-transparent border-b border-[#0D1117]/20 focus:border-[#0052FF] focus:outline-none text-sm text-[#0D1117] placeholder:text-[#0D1117]/30"
                     />
@@ -1492,6 +1532,12 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                     <option value="Clínica Veterinaria">Sala Radiológica Veterinaria</option>
                   </select>
                 </div>
+
+                {leadStepError && (
+                  <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/25 text-red-700 text-xs font-medium">
+                    {leadStepError}
+                  </div>
+                )}
 
                 <button
                   type="submit"

@@ -10,6 +10,83 @@ export const WIX_QUOTES_COLLECTION_CANDIDATES = [
   'CustomQuotes'
 ] as const;
 
+let cotizacionesCollectionChecked = false;
+
+/**
+ * Garantiza condición de escritura abierta (insert/update ANYONE) en la colección CMS `cotizaciones`
+ * para almacenar Nombre, Correo, Teléfono, Ciudad y cotizaciones desde el sitio web.
+ */
+async function ensureCotizacionesCollection(
+  apiKey: string,
+  siteId: string
+): Promise<void> {
+  if (!apiKey || !siteId || cotizacionesCollectionChecked) return;
+  cotizacionesCollectionChecked = true;
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: apiKey,
+    'wix-site-id': siteId
+  };
+
+  try {
+    const check = await fetchJsonSafe(
+      'https://www.wixapis.com/wix-data/v2/collections/cotizaciones',
+      { method: 'GET', headers },
+      3500
+    );
+    if (check.status !== 404) return;
+
+    await fetchJsonSafe(
+      'https://www.wixapis.com/wix-data/v2/collections',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          collection: {
+            id: 'cotizaciones',
+            displayName: 'Cotizaciones Sitio Web',
+            permissions: {
+              insert: 'ANYONE',
+              update: 'ANYONE',
+              remove: 'ADMIN',
+              read: 'ADMIN'
+            },
+            fields: [
+              { key: 'title', displayName: 'Título', type: 'TEXT' },
+              { key: 'folio', displayName: 'Folio', type: 'TEXT' },
+              { key: 'tipo', displayName: 'Tipo', type: 'TEXT' },
+              { key: 'nombre', displayName: 'Nombre', type: 'TEXT' },
+              { key: 'correo', displayName: 'Correo', type: 'TEXT' },
+              { key: 'email', displayName: 'Email', type: 'TEXT' },
+              { key: 'telefono', displayName: 'Teléfono', type: 'TEXT' },
+              { key: 'ciudad', displayName: 'Ciudad', type: 'TEXT' },
+              { key: 'empresa', displayName: 'Empresa', type: 'TEXT' },
+              { key: 'tipoSala', displayName: 'Tipo de Sala', type: 'TEXT' },
+              { key: 'estado', displayName: 'Estado', type: 'TEXT' },
+              { key: 'resumen', displayName: 'Resumen', type: 'TEXT' },
+              {
+                key: 'precioAproximadoMxn',
+                displayName: 'Precio Aprox MXN',
+                type: 'NUMBER'
+              },
+              { key: 'detallesJson', displayName: 'Detalles JSON', type: 'TEXT' },
+              { key: 'fechaRegistro', displayName: 'Fecha Registro', type: 'TEXT' },
+              {
+                key: 'fechaActualizacion',
+                displayName: 'Fecha Actualización',
+                type: 'TEXT'
+              }
+            ]
+          }
+        })
+      },
+      4500
+    );
+  } catch {
+    cotizacionesCollectionChecked = false;
+  }
+}
+
 export interface WixLeadPayload {
   action: 'create' | 'update';
   folio: string;
@@ -220,7 +297,11 @@ export async function syncLeadWithWix(
     }
   }
 
-  // 2. Insert or Update Item in Wix Data CMS
+  // 2. Insert or Update Item in Wix Data CMS (ensuring open write collection)
+  if (apiKey) {
+    await ensureCotizacionesCollection(apiKey, siteId);
+  }
+
   const specs = payload.specs ?? {};
   const nowIso = new Date().toISOString();
   const cmsData: Record<string, unknown> = {
@@ -230,6 +311,7 @@ export async function syncLeadWithWix(
     nombre: payload.clientName,
     empresa: payload.clientCompany || '',
     telefono: payload.clientPhone,
+    correo: payload.clientEmail || '',
     email: payload.clientEmail || '',
     ciudad: payload.clientCity,
     tipoSala: payload.roomType || String(specs.tipoSala ?? ''),
@@ -372,6 +454,32 @@ export async function syncLeadWithWix(
           cmsSaved = true;
           break;
         }
+      }
+    }
+
+    // Final CMS safety fallback into `lightboxContact02` (insert: ANYONE) so Ciudad & Teléfono always persist
+    if (!cmsSaved) {
+      const fbRes = await fetchJsonSafe<{
+        dataItem?: { id?: string };
+      }>('https://www.wixapis.com/wix-data/v2/items', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          dataCollectionId: 'lightboxContact02',
+          dataItem: {
+            data: {
+              name: `${payload.clientName} · ${payload.clientCity}`,
+              email: payload.clientEmail || '',
+              message: `[${payload.folio} · ${payload.quoteType}] ${payload.summary} | Tel: ${payload.clientPhone} | Ciudad: ${payload.clientCity}`,
+              submissionTime: nowIso
+            }
+          }
+        })
+      });
+      if (fbRes.ok && fbRes.data?.dataItem?.id) {
+        wixItemId = fbRes.data.dataItem.id;
+        wixCollectionId = 'lightboxContact02';
+        cmsSaved = true;
       }
     }
   }
