@@ -1,13 +1,34 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+const DEFAULT_SUPABASE_URL = 'https://bitcvzphlosgdkvzdsew.supabase.co';
+const DEFAULT_SUPABASE_PUBLISHABLE_KEY =
+  'sb_publishable_Rus8EpxHMbTZOOnKY90eMA_QHa2EC3z';
+const DEFAULT_TABLE_NAME = 'LANDING SEO';
+
 const env =
   (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 
-const supabaseUrl = (env.VITE_SUPABASE_URL ?? '').trim();
-const supabaseAnonKey = (env.VITE_SUPABASE_ANON_KEY ?? '').trim();
+const supabaseUrl = (
+  env.NEXT_PUBLIC_SUPABASE_URL ||
+  env.VITE_SUPABASE_URL ||
+  DEFAULT_SUPABASE_URL
+).trim();
 
-export const DEFAULT_LANDINGS_TABLE =
-  (env.VITE_SUPABASE_LANDINGS_TABLE ?? '').trim() || 'arxem_seo_landings';
+const supabaseAnonKey = (
+  env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+  env.VITE_SUPABASE_ANON_KEY ||
+  DEFAULT_SUPABASE_PUBLISHABLE_KEY
+).trim();
+
+export const DEFAULT_LANDINGS_TABLE = (
+  env.NEXT_PUBLIC_SUPABASE_LANDINGS_TABLE ||
+  env.VITE_SUPABASE_LANDINGS_TABLE ||
+  DEFAULT_TABLE_NAME
+)
+  .replace(/^"|"$/g, '')
+  .trim();
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 

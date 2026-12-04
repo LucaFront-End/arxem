@@ -40,7 +40,7 @@ export interface LandingsHubResult {
 }
 
 export const POPULAR_STATES: string[] = [
-  'CDMX',
+  'Ciudad de México',
   'Jalisco',
   'Nuevo León',
   'Estado de México',
@@ -142,18 +142,29 @@ export function normalizeLandingData(raw: Record<string, unknown>): DynamicLandi
   if (!activo) return null;
 
   const rawTitle = pickField(raw, [
+    'Titulo',
+    'Título',
     'title',
     'Title',
-    'titulo',
-    'Título',
+    'Título de página',
+    'Titulo de pagina',
     'nombre',
     'Nombre',
     'h1',
     'H1',
   ]);
-  const rawSlug = pickField(raw, ['slug', 'Slug', 'url', 'URL', 'ruta', 'Ruta']);
-  const rawCiudad = pickField(raw, ['ciudad', 'Ciudad', 'city', 'City', 'municipio', 'Municipio']);
-  const rawEstado = pickField(raw, ['estado', 'Estado', 'state', 'State', 'entidad', 'Entidad']);
+  const rawSlug = pickField(raw, ['Slug', 'slug', 'url', 'URL', 'ruta', 'Ruta']);
+  const rawCiudad = pickField(raw, [
+    'Ciudad o Zona',
+    'ciudad_o_zona',
+    'ciudad',
+    'Ciudad',
+    'city',
+    'City',
+    'municipio',
+    'Municipio',
+  ]);
+  const rawEstado = pickField(raw, ['Estado', 'estado', 'state', 'State', 'entidad', 'Entidad']);
 
   const ciudad =
     rawCiudad || inferCityFromTitleOrSlug(rawTitle, rawSlug);
@@ -175,32 +186,33 @@ export function normalizeLandingData(raw: Record<string, unknown>): DynamicLandi
   const rawHook = pickField(raw, [
     'hook',
     'Hook',
+    'Título de página',
+    'Titulo de pagina',
+    'titulo_de_pagina',
+    'titulo_pagina',
     'hero_hook',
     'hero_h1',
     'Hero H1',
-    'gancho',
-    'Gancho',
-    'subtitulo',
-    'Subtitulo',
-    'Subtítulo',
+    'Titulo',
+    'Título',
   ]);
   const hook = replaceCityToken(rawHook || defaultHook, ciudad);
 
   const defaultExcerpt = `Protección radiológica certificada NOM-229-SSA1-2002 con entrega asegurada en caja de madera para hospitales, clínicas y consultorios en ${ciudad}, ${estado}.`;
   const rawExcerpt = pickField(raw, [
-    'excerpt',
     'Excerpt',
+    'excerpt',
+    'Excerpt de página',
+    'Excerpt de pagina',
     'hero_excerpt',
     'extracto',
     'Extracto',
     'resumen',
     'Resumen',
-    'intro',
-    'Intro',
   ]);
   const excerpt = replaceCityToken(rawExcerpt || defaultExcerpt, ciudad);
 
-  const defaultFaqHook = `Resolvemos tus dudas técnicas y comerciales en ${ciudad}`;
+  const defaultFaqHook = `Preguntas frecuentes sobre vidrios emplomados en ${ciudad}`;
   const rawFaqHook = pickField(raw, [
     'faq_hook',
     'FAQ Hook',
@@ -215,42 +227,60 @@ export function normalizeLandingData(raw: Record<string, unknown>): DynamicLandi
     'faq_excerpt',
     'FAQ Excerpt',
     'faqExcerpt',
-    'excerpt_faq',
-    'Excerpt FAQ',
+    'Metadescripción',
+    'Metadescripcion',
+    'metadescripcion',
   ]);
   const faqExcerpt = replaceCityToken(rawFaqExcerpt || defaultFaqExcerpt, ciudad);
 
   const rawParrafoSeo = pickField(raw, [
+    'Párrafo SEO amplio',
+    'Parrafo SEO amplio',
+    'parrafo_seo_amplio',
     'parrafo_seo',
     'Parrafo SEO',
     'Párrafo SEO',
     'parrafoSeo',
-    'seo_paragraph',
     'contenido_seo',
-    'Contenido SEO',
   ]);
   const parrafoSeo = replaceCityToken(rawParrafoSeo, ciudad);
 
-  const rawMetaTitle = pickField(raw, ['meta_title', 'Meta Title', 'seo_title', 'SEO Title']);
+  const rawMetaTitle = pickField(raw, [
+    'Titulo de SEO',
+    'Título de SEO',
+    'titulo_de_seo',
+    'titulo_seo',
+    'meta_title',
+    'Meta Title',
+    'seo_title',
+  ]);
   const metaTitle = replaceCityToken(
     rawMetaTitle || `${title} | ARXEM Protección contra Rayos X`,
     ciudad
   );
 
   const rawMetaDescription = pickField(raw, [
+    'Metadescripción',
+    'Metadescripcion',
+    'metadescripcion',
     'meta_description',
     'Meta Description',
     'seo_description',
-    'SEO Description',
-    'descripcion',
-    'Descripción',
   ]);
   const metaDescription = replaceCityToken(
     rawMetaDescription || excerpt,
     ciudad
   );
 
-  const rawKeywords = pickField(raw, ['keywords', 'Keywords', 'palabras_clave']);
+  const rawKeywords = pickField(raw, [
+    'Frase de búsqueda',
+    'Frase de busqueda',
+    'frase_de_busqueda',
+    'frase_busqueda',
+    'keywords',
+    'Keywords',
+    'palabras_clave',
+  ]);
   const keywords = replaceCityToken(
     rawKeywords ||
       `vidrio emplomado ${ciudad}, blindaje rayos x ${ciudad}, mirilla emplomada ${estado}, arxem ${ciudad}, proteccion radiologica ${ciudad}`,
@@ -314,16 +344,44 @@ interface SchemaColumnMap {
   estadoCol: string;
   titleCol: string;
   ciudadCol: string;
+  pageTitleCol: string;
 }
 
 const CANDIDATE_SCHEMAS: SchemaColumnMap[] = [
-  { slugCol: 'slug', estadoCol: 'estado', titleCol: 'title', ciudadCol: 'ciudad' },
-  { slugCol: 'Slug', estadoCol: 'Estado', titleCol: 'Título', ciudadCol: 'Ciudad' },
-  { slugCol: 'url', estadoCol: 'estado', titleCol: 'titulo', ciudadCol: 'ciudad' },
-  { slugCol: 'URL', estadoCol: 'Estado', titleCol: 'Title', ciudadCol: 'City' },
+  {
+    slugCol: 'Slug',
+    estadoCol: 'Estado',
+    titleCol: 'Titulo',
+    ciudadCol: 'Ciudad o Zona',
+    pageTitleCol: 'Título de página',
+  },
+  {
+    slugCol: 'slug',
+    estadoCol: 'estado',
+    titleCol: 'title',
+    ciudadCol: 'ciudad',
+    pageTitleCol: 'hook',
+  },
+  {
+    slugCol: 'Slug',
+    estadoCol: 'Estado',
+    titleCol: 'Título',
+    ciudadCol: 'Ciudad',
+    pageTitleCol: 'Hook',
+  },
 ];
 
 let resolvedSchemaCache: SchemaColumnMap | null = null;
+
+function formatSupabaseError(
+  err: { code?: string; message?: string } | null | undefined
+): string {
+  if (!err) return 'Error al consultar Supabase';
+  if (err.code === '42501') {
+    return `Permiso denegado en Supabase (código 42501): ejecuta GRANT SELECT y política RLS de lectura pública para el rol anon sobre la tabla "${DEFAULT_LANDINGS_TABLE}".`;
+  }
+  return err.message || 'Error al consultar Supabase';
+}
 
 async function detectSchemaColumns(): Promise<SchemaColumnMap> {
   if (resolvedSchemaCache || !supabase) {
@@ -339,6 +397,10 @@ async function detectSchemaColumns(): Promise<SchemaColumnMap> {
     if (!error) {
       resolvedSchemaCache = candidate;
       return candidate;
+    }
+
+    if (error.code === '42501') {
+      return CANDIDATE_SCHEMAS[0];
     }
   }
 
@@ -411,6 +473,10 @@ export async function getLandingBySlug(
       .eq(schema.slugCol, cleanSlug)
       .limit(1);
 
+    if (error && error.code === '42501') {
+      return { entry: null, isDemo: false, error: formatSupabaseError(error) };
+    }
+
     if (!error && Array.isArray(data) && data.length > 0) {
       const normalized = normalizeLandingData(data[0] as Record<string, unknown>);
       return { entry: normalized, isDemo: false };
@@ -424,7 +490,7 @@ export async function getLandingBySlug(
       .limit(5);
 
     if (ilikeError) {
-      return { entry: null, isDemo: false, error: ilikeError.message };
+      return { entry: null, isDemo: false, error: formatSupabaseError(ilikeError) };
     }
 
     if (Array.isArray(ilikeData)) {
@@ -485,12 +551,18 @@ export async function getLandingsHub({
 
     const q = search.trim();
     if (q) {
+      const words = q.split(/[\s\-_/]+/).filter(Boolean);
+      const wildcard = words.length > 1 ? words.join('%') : q;
+      const slugPattern = words.length > 1 ? words.join('-') : q;
       query = query.or(
-        `${schema.titleCol}.ilike.%${q}%,${schema.ciudadCol}.ilike.%${q}%,${schema.estadoCol}.ilike.%${q}%`
+        `"${schema.ciudadCol}".ilike.%${q}%,"${schema.estadoCol}".ilike.%${q}%,"${schema.pageTitleCol}".ilike.%${wildcard}%,"${schema.titleCol}".ilike.%${wildcard}%,"${schema.slugCol}".ilike.%${slugPattern}%`
       );
     }
 
-    query = query.order(schema.titleCol, { ascending: true }).range(from, to);
+    query = query
+      .order(schema.estadoCol, { ascending: true })
+      .order(schema.titleCol, { ascending: true })
+      .range(from, to);
 
     const { data, count, error } = await query;
 
@@ -501,7 +573,7 @@ export async function getLandingsHub({
         page,
         pageSize,
         isDemo: false,
-        error: error.message,
+        error: formatSupabaseError(error),
       };
     }
 

@@ -242,20 +242,27 @@ export async function generateZonasSitemapXml(siteUrl: string): Promise<string> 
       .process?.env || {};
 
   const supabaseUrl = (
+    procEnv.NEXT_PUBLIC_SUPABASE_URL ||
     procEnv.VITE_SUPABASE_URL ||
     procEnv.SUPABASE_URL ||
-    ''
+    'https://bitcvzphlosgdkvzdsew.supabase.co'
   ).trim();
   const supabaseKey = (
+    procEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    procEnv.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    procEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     procEnv.VITE_SUPABASE_ANON_KEY ||
     procEnv.SUPABASE_ANON_KEY ||
-    ''
+    'sb_publishable_Rus8EpxHMbTZOOnKY90eMA_QHa2EC3z'
   ).trim();
   const tableName = (
+    procEnv.NEXT_PUBLIC_SUPABASE_LANDINGS_TABLE ||
     procEnv.VITE_SUPABASE_LANDINGS_TABLE ||
     procEnv.SUPABASE_LANDINGS_TABLE ||
-    'arxem_seo_landings'
-  ).trim();
+    'LANDING SEO'
+  )
+    .replace(/^"|"$/g, '')
+    .trim();
 
   const entries: string[] = [
     buildUrlEntry(`${cleanSite}/zonas`, lastmod, 'daily', '0.8')
@@ -269,13 +276,14 @@ export async function generateZonasSitemapXml(siteUrl: string): Promise<string> 
     const endpoint = `${supabaseUrl.replace(/\/+$/, '')}/rest/v1/${encodeURIComponent(
       tableName
     )}?select=*&limit=2000`;
-    const res = await fetch(endpoint, {
-      headers: {
-        apikey: supabaseKey,
-        Authorization: `Bearer ${supabaseKey}`,
-        Accept: 'application/json'
-      }
-    });
+    const reqHeaders: Record<string, string> = {
+      apikey: supabaseKey,
+      Accept: 'application/json'
+    };
+    if (!supabaseKey.startsWith('sb_publishable_')) {
+      reqHeaders.Authorization = `Bearer ${supabaseKey}`;
+    }
+    const res = await fetch(endpoint, { headers: reqHeaders });
     if (!res.ok) {
       return wrapUrlset(entries);
     }
