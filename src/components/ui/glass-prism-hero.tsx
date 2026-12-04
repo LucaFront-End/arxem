@@ -485,6 +485,9 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
 
     React.useImperativeHandle(ref, () => ({ replay: () => restartRef.current() }), []);
 
+    const hasEyebrow = Boolean(eyebrow);
+    const hasDescription = Boolean(description);
+
     React.useEffect(() => {
       const stage = stageRef.current!,
         cv = canvasRef.current!;
@@ -615,11 +618,11 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
         const font = (px: number) => `${fontWeight} ${px}px ${fontFamily}`;
         const words = headline.split(/\s+/);
         const isMobile = W < 640;
-        const maxLines = isMobile ? 3 : 2;
+        const maxLines = isMobile || hasEyebrow ? 3 : 2;
         const maxWidthRatio = isMobile ? 0.9 : 0.88;
         let size = isMobile
             ? Math.min(W * 0.112, H * 0.082, 50)
-            : Math.min(W * 0.08, H * 0.135, 118),
+            : Math.min(W * (hasEyebrow ? 0.068 : 0.08), H * (hasEyebrow ? 0.115 : 0.135), hasEyebrow ? 92 : 118),
           lines: string[] = [];
         for (; ;) {
           g.font = font(size);
@@ -651,7 +654,15 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
           (g as any).letterSpacing = `${-size * (isMobile ? 0.035 : 0.045)}px`;
         } catch { }
         const lh = size * 1.04,
-          top = (isMobile ? H * 0.175 : H * 0.26) - ((lines.length - 1) * lh) / 2;
+          top =
+            (isMobile
+              ? hasEyebrow
+                ? H * 0.21
+                : H * 0.175
+              : hasEyebrow
+                ? H * 0.275
+                : H * 0.26) -
+            ((lines.length - 1) * lh) / 2;
         lines.forEach((l, i) => g.fillText(l, W / 2, top + i * lh));
         textBottom = top + (lines.length - 1) * lh + size * 0.36;
         gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -702,11 +713,11 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
         const C: V2 = isMobile
           ? [
               W * 0.5,
-              Math.min(H * 0.49, Math.max(H * 0.40, textBottom + R * 0.7)),
+              Math.min(H * (hasDescription ? 0.45 : 0.49), Math.max(H * 0.39, textBottom + R * 0.65)),
             ]
           : [
               W * 0.5,
-              Math.min(H * 0.54, Math.max(H * 0.44, textBottom + R * 0.66)),
+              Math.min(H * (hasDescription ? 0.49 : 0.54), Math.max(H * 0.43, textBottom + R * 0.62)),
             ];
 
         if (isSlab) {
@@ -984,7 +995,7 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
         gl.deleteShader(fsh);
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [headline, fontFamily, fontWeight, effectiveScrollRotate]);
+    }, [headline, fontFamily, fontWeight, effectiveScrollRotate, hasEyebrow, hasDescription]);
 
     const isDarkStage = stageTheme === "dark";
     const fade = `transition-[opacity,transform] duration-1000 [transition-timing-function:cubic-bezier(.2,.9,.25,1)] ${ready ? "translate-y-0 opacity-100" : "translate-y-2.5 opacity-0"
@@ -1023,17 +1034,17 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
               </div>
             )}
 
-            <div className="absolute inset-0 flex flex-col items-center justify-end px-4 sm:px-5 pb-[max(96px,12vh)] sm:pb-[max(9vh,76px)] text-center">
-              {telemetryBar && (
-                <div className={`pointer-events-auto mb-3 ${fade}`}>{telemetryBar}</div>
-              )}
+            <div className="absolute inset-0 flex flex-col items-center justify-end px-4 sm:px-5 pb-[max(84px,11vh)] sm:pb-[max(8vh,68px)] text-center">
               {description && (
                 <div
-                  className={`m-0 max-w-[600px] text-[15px] leading-[24px] tracking-[-0.015em] ${isDarkStage ? "text-white/70" : "text-muted-foreground"
+                  className={`pointer-events-auto m-0 mb-3.5 max-w-[660px] text-[13px] sm:text-[15px] leading-[20px] sm:leading-[24px] tracking-[-0.015em] ${isDarkStage ? "text-white/75" : "text-muted-foreground"
                     } ${fade} delay-100`}
                 >
                   {description}
                 </div>
+              )}
+              {telemetryBar && (
+                <div className={`pointer-events-auto mb-2 sm:mb-3 ${fade}`}>{telemetryBar}</div>
               )}
               {actions && (
                 <div

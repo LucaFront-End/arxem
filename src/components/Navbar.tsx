@@ -29,7 +29,9 @@ export type ActiveRoute =
   | 'contacto'
   | 'producto'
   | 'thank-you'
-  | 'admin-meta';
+  | 'admin-meta'
+  | 'zonas'
+  | 'ciudad-landing';
 
 interface NavbarProps {
   activeRoute: ActiveRoute;
@@ -43,6 +45,7 @@ interface NavbarProps {
       sector?: SectorSlug;
       industrySlug?: SectorSlug;
       productId?: string;
+      citySlug?: string;
     }
   ) => void;
   cartCount: number;

@@ -2,6 +2,7 @@ import type { ActiveRoute } from '../components/Navbar.js';
 import type { CatalogProduct, SectorSlug } from '../data/catalogData.js';
 import { slugifyProduct } from './catalogFeed.js';
 import type { StoreCollectionId, StoreFilterState } from './storeUrl.js';
+import { buildCityFaqItems, type DynamicLandingEntry } from './landingService.js';
 
 export const BRAND_SUFFIX = 'ARXEM PROTECCIÓN CONTRA RAYOS X';
 export const PRODUCT_BRAND_SUFFIX = 'ARXEM Protección contra Rayos X';
@@ -261,10 +262,19 @@ export function resolveSeoMetadata(params: {
   storeFilter: StoreFilterState;
   selectedIndustry: SectorSlug;
   selectedProduct: CatalogProduct;
+  citySlug?: string;
+  cityLanding?: DynamicLandingEntry | null;
   origin?: string;
 }): SeoMetadataEntry {
   const origin = (params.origin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
-  const { activeRoute, storeFilter, selectedIndustry, selectedProduct } = params;
+  const {
+    activeRoute,
+    storeFilter,
+    selectedIndustry,
+    selectedProduct,
+    citySlug,
+    cityLanding
+  } = params;
 
   if (activeRoute === 'tienda') {
     const colId = storeFilter.collection || 'all';
@@ -354,6 +364,92 @@ export function resolveSeoMetadata(params: {
             : 'https://schema.org/OutOfStock',
           itemCondition: 'https://schema.org/NewCondition'
         }
+      }
+    };
+  }
+
+  if (activeRoute === 'zonas') {
+    const title = `Zonas de Cobertura y Envíos en México | ${BRAND_SUFFIX}`;
+    const description =
+      'Directorio nacional de cobertura ARXEM: venta y envío asegurado en caja de madera de vidrio emplomado y blindaje contra rayos X en los 32 estados de México.';
+    return {
+      title,
+      description,
+      primaryKeyword: 'vidrios emplomados cobertura mexico',
+      secondaryKeywords: [
+        'envios vidrio emplomado mexico',
+        'distribuidor blindaje rayos x estados',
+        'arxem cobertura nacional'
+      ],
+      canonicalPath: '/zonas',
+      robots: 'index, follow',
+      ogType: 'website',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: title,
+        description,
+        url: `${origin}/zonas`,
+        isPartOf: {
+          '@type': 'WebSite',
+          name: BRAND_SUFFIX,
+          url: origin
+        }
+      }
+    };
+  }
+
+  if (activeRoute === 'ciudad-landing') {
+    const cleanSlug = cityLanding?.slug || citySlug || 'mexico';
+    const canonicalPath = `/ciudades/${cleanSlug}`;
+    const cityName = cityLanding?.ciudad || 'México';
+    const stateName = cityLanding?.estado || 'México';
+    const title =
+      cityLanding?.metaTitle ||
+      `Vidrios Emplomados para Rayos X en ${cityName} | ${PRODUCT_BRAND_SUFFIX}`;
+    const description =
+      cityLanding?.metaDescription ||
+      `Venta de vidrios emplomados certificados NOM-229-SSA1-2002 y blindaje contra rayos X en ${cityName}, ${stateName}. Envío asegurado en caja de madera.`;
+    const faqItems = buildCityFaqItems(cityName);
+
+    return {
+      title,
+      description,
+      primaryKeyword: `vidrios emplomados en ${cityName.toLowerCase()}`,
+      secondaryKeywords: cityLanding?.keywords
+        ? cityLanding.keywords
+            .split(',')
+            .map((k) => k.trim())
+            .filter(Boolean)
+        : [
+            `vidrio emplomado ${cityName}`,
+            `blindaje radiologico ${stateName}`,
+            'proteccion contra rayos x arxem'
+          ],
+      canonicalPath,
+      robots: cityLanding ? 'index, follow' : 'noindex, follow',
+      ogType: 'website',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'WebPage',
+            name: title,
+            description,
+            url: `${origin}${canonicalPath}`
+          },
+          {
+            '@type': 'FAQPage',
+            mainEntity: faqItems.map((item) => ({
+              '@type': 'Question',
+              name: item.question,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: item.answer
+              }
+            }))
+          }
+        ]
       }
     };
   }

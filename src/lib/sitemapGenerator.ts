@@ -13,6 +13,7 @@ export type SitemapGroupType =
   | 'index'
   | 'pages'
   | 'landings'
+  | 'zonas'
   | 'categorias'
   | 'industrias'
   | 'productos';
@@ -61,6 +62,7 @@ export function generateSitemapIndexXml(siteUrl: string): string {
   const subSitemaps = [
     'sitemap-pages.xml',
     'sitemap-landings.xml',
+    'sitemap-zonas.xml',
     'sitemap-categorias.xml',
     'sitemap-industrias.xml',
     'sitemap-productos.xml'
@@ -93,6 +95,7 @@ export function generatePagesSitemapXml(siteUrl: string): string {
   }> = [
     { path: '/', changefreq: 'daily', priority: '1.0' },
     { path: '/tienda', changefreq: 'daily', priority: '0.9' },
+    { path: '/zonas', changefreq: 'daily', priority: '0.8' },
     { path: '/nosotros', changefreq: 'monthly', priority: '0.7' },
     { path: '/contacto', changefreq: 'monthly', priority: '0.7' }
   ];
@@ -231,6 +234,120 @@ export async function generateProductosSitemapXml(options: {
   ].join('\n');
 }
 
+export async function generateZonasSitemapXml(siteUrl: string): Promise<string> {
+  const cleanSite = siteUrl.replace(/\/+$/, '');
+  const lastmod = todayIsoDate();
+  const procEnv =
+    (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } })
+      .process?.env || {};
+
+  const supabaseUrl = (
+    procEnv.VITE_SUPABASE_URL ||
+    procEnv.SUPABASE_URL ||
+    ''
+  ).trim();
+  const supabaseKey = (
+    procEnv.VITE_SUPABASE_ANON_KEY ||
+    procEnv.SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
+  const tableName = (
+    procEnv.VITE_SUPABASE_LANDINGS_TABLE ||
+    procEnv.SUPABASE_LANDINGS_TABLE ||
+    'arxem_seo_landings'
+  ).trim();
+
+  const entries: string[] = [
+    buildUrlEntry(`${cleanSite}/zonas`, lastmod, 'daily', '0.8')
+  ];
+
+  if (!supabaseUrl || !supabaseKey) {
+    return wrapUrlset(entries);
+  }
+
+  try {
+    const endpoint = `${supabaseUrl.replace(/\/+$/, '')}/rest/v1/${encodeURIComponent(
+      tableName
+    )}?select=*&limit=2000`;
+    const res = await fetch(endpoint, {
+      headers: {
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`,
+        Accept: 'application/json'
+      }
+    });
+    if (!res.ok) {
+      return wrapUrlset(entries);
+    }
+
+    const rows = (await res.json()) as Array<Record<string, unknown>>;
+    if (!Array.isArray(rows)) {
+      return wrapUrlset(entries);
+    }
+
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const status = String(
+        row.status ?? row.estado_publicacion ?? row.Status ?? ''
+      )
+        .trim()
+        .toLowerCase();
+      if (
+        status === 'draft' ||
+        status === 'borrador' ||
+        status === 'inactive' ||
+        status === 'inactivo' ||
+        status === 'archived'
+      ) {
+        continue;
+      }
+
+      const rawActive = row.activo ?? row.Activo ?? row.is_active ?? row.published;
+      if (
+        rawActive === false ||
+        String(rawActive ?? '')
+          .trim()
+          .toLowerCase() === 'false' ||
+        String(rawActive ?? '').trim() === '0'
+      ) {
+        continue;
+      }
+
+      const rawSlug = String(
+        row.slug ?? row.Slug ?? row.url ?? row.URL ?? row.ruta ?? ''
+      ).trim();
+      const cleanSlug = rawSlug
+        .replace(/^https?:\/\/[^/]+/i, '')
+        .replace(/^\/?(ciudades|zonas|landing)\//i, '')
+        .replace(/^\/+|\/+$/g, '')
+        .toLowerCase();
+
+      if (!cleanSlug || seen.has(cleanSlug)) continue;
+      seen.add(cleanSlug);
+
+      const rawUpdated = String(
+        row.updated_at ?? row['Updated At'] ?? row.created_at ?? ''
+      ).trim();
+      const rowDate = /^\d{4}-\d{2}-\d{2}/.test(rawUpdated)
+        ? rawUpdated.slice(0, 10)
+        : lastmod;
+
+      entries.push(
+        buildUrlEntry(
+          `${cleanSite}/ciudades/${cleanSlug}`,
+          rowDate,
+          'weekly',
+          '0.8'
+        )
+      );
+    }
+  } catch {
+    // Return base /zonas hub entry if Supabase REST is temporarily unreachable
+  }
+
+  return wrapUrlset(entries);
+}
+
 export async function generateArxemSitemapXml(options: {
   type?: string;
   siteUrl?: string;
@@ -250,6 +367,9 @@ export async function generateArxemSitemapXml(options: {
       return generatePagesSitemapXml(siteUrl);
     case 'landings':
       return generateLandingsSitemapXml(siteUrl);
+    case 'zonas':
+    case 'ciudades':
+      return generateZonasSitemapXml(siteUrl);
     case 'categorias':
     case 'categories':
       return generateCategoriasSitemapXml(siteUrl);

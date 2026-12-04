@@ -1,0 +1,553 @@
+import { DEFAULT_LANDINGS_TABLE, isSupabaseConfigured, supabase } from './supabase';
+
+export interface DynamicFaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface DynamicLandingEntry {
+  id: string;
+  slug: string;
+  title: string;
+  ciudad: string;
+  estado: string;
+  hook: string;
+  excerpt: string;
+  faqHook: string;
+  faqExcerpt: string;
+  parrafoSeo: string;
+  metaTitle: string;
+  metaDescription: string;
+  keywords: string;
+  activo: boolean;
+  updatedAt?: string;
+}
+
+export interface LandingsHubQuery {
+  page?: number;
+  pageSize?: number;
+  stateFilter?: string;
+  search?: string;
+}
+
+export interface LandingsHubResult {
+  items: DynamicLandingEntry[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  isDemo: boolean;
+  error?: string;
+}
+
+export const POPULAR_STATES: string[] = [
+  'CDMX',
+  'Jalisco',
+  'Nuevo León',
+  'Estado de México',
+  'Puebla',
+  'Querétaro',
+  'Guanajuato',
+  'Baja California',
+  'Yucatán',
+  'Sonora',
+  'Chihuahua',
+  'Coahuila',
+  'Veracruz',
+  'Sinaloa',
+  'Quintana Roo',
+  'San Luis Potosí',
+  'Aguascalientes',
+  'Michoacán',
+  'Tamaulipas',
+];
+
+export function slugifyLandingText(value: string): string {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)+/g, '');
+}
+
+export function replaceCityToken(text: string, ciudad: string): string {
+  if (!text) return '';
+  const city = ciudad || 'México';
+  return text
+    .replace(/\[\s*ciudad\s*\]/gi, city)
+    .replace(/\{\{\s*ciudad\s*\}\}/gi, city);
+}
+
+function pickField(
+  raw: Record<string, unknown>,
+  keys: string[],
+  fallback = ''
+): string {
+  for (const key of keys) {
+    const val = raw[key];
+    if (typeof val === 'string' && val.trim().length > 0) {
+      return val.trim();
+    }
+    if (typeof val === 'number') {
+      return String(val);
+    }
+  }
+  return fallback;
+}
+
+function parseBooleanField(raw: Record<string, unknown>): boolean {
+  const status = pickField(raw, ['status', 'estado_publicacion', 'Status']).toLowerCase();
+  if (status === 'draft' || status === 'borrador' || status === 'inactive' || status === 'inactivo' || status === 'archived') {
+    return false;
+  }
+
+  for (const key of ['activo', 'Activo', 'is_active', 'published', 'publicado']) {
+    const val = raw[key];
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'string') {
+      const lower = val.trim().toLowerCase();
+      if (lower === 'false' || lower === '0' || lower === 'no' || lower === 'inactivo') {
+        return false;
+      }
+      if (lower === 'true' || lower === '1' || lower === 'si' || lower === 'sí' || lower === 'activo') {
+        return true;
+      }
+    }
+  }
+
+  return true;
+}
+
+function inferCityFromTitleOrSlug(rawTitle: string, rawSlug: string): string {
+  const titleMatch = rawTitle.match(/\ben\s+([^|–—-]+?)(?:\s*[|–—-]|$)/i);
+  if (titleMatch?.[1]) {
+    return titleMatch[1].trim();
+  }
+  const slugParts = rawSlug.split('-en-');
+  if (slugParts.length > 1) {
+    return slugParts[slugParts.length - 1]
+      .split('-')
+      .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+      .join(' ')
+      .trim();
+  }
+  return 'México';
+}
+
+export function normalizeLandingData(raw: Record<string, unknown>): DynamicLandingEntry | null {
+  if (!raw || typeof raw !== 'object') return null;
+
+  const activo = parseBooleanField(raw);
+  if (!activo) return null;
+
+  const rawTitle = pickField(raw, [
+    'title',
+    'Title',
+    'titulo',
+    'Título',
+    'nombre',
+    'Nombre',
+    'h1',
+    'H1',
+  ]);
+  const rawSlug = pickField(raw, ['slug', 'Slug', 'url', 'URL', 'ruta', 'Ruta']);
+  const rawCiudad = pickField(raw, ['ciudad', 'Ciudad', 'city', 'City', 'municipio', 'Municipio']);
+  const rawEstado = pickField(raw, ['estado', 'Estado', 'state', 'State', 'entidad', 'Entidad']);
+
+  const ciudad =
+    rawCiudad || inferCityFromTitleOrSlug(rawTitle, rawSlug);
+
+  const rawComputedSlug = rawSlug || (rawTitle ? slugifyLandingText(rawTitle) : `vidrios-emplomados-en-${slugifyLandingText(ciudad)}`);
+  const cleanSlug = rawComputedSlug
+    .replace(/^https?:\/\/[^/]+/i, '')
+    .replace(/^\/?(ciudades|zonas|landing)\//i, '')
+    .replace(/^\/+|\/+$/g, '')
+    .toLowerCase();
+
+  if (!cleanSlug) return null;
+
+  const estado = rawEstado || 'México';
+  const defaultTitle = `Vidrios Emplomados en ${ciudad}`;
+  const title = replaceCityToken(rawTitle || defaultTitle, ciudad);
+
+  const defaultHook = `Vidrio emplomado certificado para rayos X en ${ciudad}.`;
+  const rawHook = pickField(raw, [
+    'hook',
+    'Hook',
+    'hero_hook',
+    'hero_h1',
+    'Hero H1',
+    'gancho',
+    'Gancho',
+    'subtitulo',
+    'Subtitulo',
+    'Subtítulo',
+  ]);
+  const hook = replaceCityToken(rawHook || defaultHook, ciudad);
+
+  const defaultExcerpt = `Protección radiológica certificada NOM-229-SSA1-2002 con entrega asegurada en caja de madera para hospitales, clínicas y consultorios en ${ciudad}, ${estado}.`;
+  const rawExcerpt = pickField(raw, [
+    'excerpt',
+    'Excerpt',
+    'hero_excerpt',
+    'extracto',
+    'Extracto',
+    'resumen',
+    'Resumen',
+    'intro',
+    'Intro',
+  ]);
+  const excerpt = replaceCityToken(rawExcerpt || defaultExcerpt, ciudad);
+
+  const defaultFaqHook = `Resolvemos tus dudas técnicas y comerciales en ${ciudad}`;
+  const rawFaqHook = pickField(raw, [
+    'faq_hook',
+    'FAQ Hook',
+    'faqHook',
+    'hook_faq',
+    'Hook FAQ',
+  ]);
+  const faqHook = replaceCityToken(rawFaqHook || defaultFaqHook, ciudad);
+
+  const defaultFaqExcerpt = `Información clave sobre equivalencias en plomo (mm Pb), medidas a la orden, certificación sanitaria y logística asegurada para salas de diagnóstico en ${ciudad}, ${estado}.`;
+  const rawFaqExcerpt = pickField(raw, [
+    'faq_excerpt',
+    'FAQ Excerpt',
+    'faqExcerpt',
+    'excerpt_faq',
+    'Excerpt FAQ',
+  ]);
+  const faqExcerpt = replaceCityToken(rawFaqExcerpt || defaultFaqExcerpt, ciudad);
+
+  const rawParrafoSeo = pickField(raw, [
+    'parrafo_seo',
+    'Parrafo SEO',
+    'Párrafo SEO',
+    'parrafoSeo',
+    'seo_paragraph',
+    'contenido_seo',
+    'Contenido SEO',
+  ]);
+  const parrafoSeo = replaceCityToken(rawParrafoSeo, ciudad);
+
+  const rawMetaTitle = pickField(raw, ['meta_title', 'Meta Title', 'seo_title', 'SEO Title']);
+  const metaTitle = replaceCityToken(
+    rawMetaTitle || `${title} | ARXEM Protección contra Rayos X`,
+    ciudad
+  );
+
+  const rawMetaDescription = pickField(raw, [
+    'meta_description',
+    'Meta Description',
+    'seo_description',
+    'SEO Description',
+    'descripcion',
+    'Descripción',
+  ]);
+  const metaDescription = replaceCityToken(
+    rawMetaDescription || excerpt,
+    ciudad
+  );
+
+  const rawKeywords = pickField(raw, ['keywords', 'Keywords', 'palabras_clave']);
+  const keywords = replaceCityToken(
+    rawKeywords ||
+      `vidrio emplomado ${ciudad}, blindaje rayos x ${ciudad}, mirilla emplomada ${estado}, arxem ${ciudad}, proteccion radiologica ${ciudad}`,
+    ciudad
+  );
+
+  const id = pickField(raw, ['id', 'ID', 'uuid'], cleanSlug);
+  const updatedAt = pickField(raw, ['updated_at', 'Updated At', 'created_at', 'Created At'], undefined);
+
+  return {
+    id,
+    slug: cleanSlug,
+    title,
+    ciudad,
+    estado,
+    hook,
+    excerpt,
+    faqHook,
+    faqExcerpt,
+    parrafoSeo,
+    metaTitle,
+    metaDescription,
+    keywords,
+    activo: true,
+    updatedAt: updatedAt || undefined,
+  };
+}
+
+export function buildCityFaqItems(ciudad: string): DynamicFaqItem[] {
+  const c = (ciudad || 'México').trim();
+  return [
+    {
+      question: `¿Dónde comprar vidrios emplomados para rayos X en ${c}?`,
+      answer: `En ARXEM Protección Contra Rayos X somos especialistas en la distribución de vidrios emplomados para protección radiológica en ${c}. Contamos con diferentes dimensiones, espesores y equivalencias de plomo para hospitales, clínicas, consultorios dentales y centros de diagnóstico por imagen.`,
+    },
+    {
+      question: `¿Cuál es el precio de un vidrio emplomado en ${c}?`,
+      answer: `El precio de los vidrios emplomados en ${c} depende de sus dimensiones, espesor y equivalencia de protección en plomo. En ARXEM puedes consultar nuestros precios directamente en nuestra tienda en línea o solicitar una cotización personalizada para tu proyecto de blindaje radiológico.`,
+    },
+    {
+      question: `¿Realizan envíos de vidrios emplomados a ${c}?`,
+      answer: `Sí, en ARXEM realizamos envíos de vidrios emplomados a ${c} y a toda la República Mexicana. Nuestros productos se empacan en cajas de madera especializadas y cuentan con seguro de envío, sujeto a las condiciones de cobertura, para brindar mayor protección durante su traslado.`,
+    },
+    {
+      question: `¿Puedo comprar vidrios emplomados con medidas personalizadas en ${c}?`,
+      answer: `Sí, ofrecemos opciones de vidrios emplomados con medidas personalizadas para proyectos de protección radiológica en ${c}. Atendemos las necesidades de constructoras, arquitectos, hospitales, clínicas, veterinarias y consultorios dentales.`,
+    },
+    {
+      question: `¿Qué tipo de vidrio emplomado necesito para una sala de rayos X en ${c}?`,
+      answer: `La elección del vidrio emplomado depende del equipo radiológico, las características de la instalación y la equivalencia de plomo requerida por el cálculo de blindaje. En ARXEM ofrecemos asesoría comercial especializada para ayudarte a seleccionar el producto adecuado para tu proyecto en ${c}, conforme a las especificaciones de tu responsable de protección radiológica.`,
+    },
+  ];
+}
+
+// ============================================================================
+// DETECCIÓN AUTOMÁTICA DE COLUMNAS SUPABASE (snake_case vs CSV importado)
+// ============================================================================
+
+interface SchemaColumnMap {
+  slugCol: string;
+  estadoCol: string;
+  titleCol: string;
+  ciudadCol: string;
+}
+
+const CANDIDATE_SCHEMAS: SchemaColumnMap[] = [
+  { slugCol: 'slug', estadoCol: 'estado', titleCol: 'title', ciudadCol: 'ciudad' },
+  { slugCol: 'Slug', estadoCol: 'Estado', titleCol: 'Título', ciudadCol: 'Ciudad' },
+  { slugCol: 'url', estadoCol: 'estado', titleCol: 'titulo', ciudadCol: 'ciudad' },
+  { slugCol: 'URL', estadoCol: 'Estado', titleCol: 'Title', ciudadCol: 'City' },
+];
+
+let resolvedSchemaCache: SchemaColumnMap | null = null;
+
+async function detectSchemaColumns(): Promise<SchemaColumnMap> {
+  if (resolvedSchemaCache || !supabase) {
+    return resolvedSchemaCache ?? CANDIDATE_SCHEMAS[0];
+  }
+
+  for (const candidate of CANDIDATE_SCHEMAS) {
+    const { error } = await supabase
+      .from(DEFAULT_LANDINGS_TABLE)
+      .select(candidate.slugCol)
+      .limit(1);
+
+    if (!error) {
+      resolvedSchemaCache = candidate;
+      return candidate;
+    }
+  }
+
+  return CANDIDATE_SCHEMAS[0];
+}
+
+// ============================================================================
+// PREVIEW FALLBACK (SOLO CUANDO SUPABASE NO ESTÁ CONFIGURADO TODAVÍA)
+// ============================================================================
+
+const PREVIEW_CITIES: Array<{ ciudad: string; estado: string }> = [
+  { ciudad: 'Guadalajara', estado: 'Jalisco' },
+  { ciudad: 'Monterrey', estado: 'Nuevo León' },
+  { ciudad: 'Ciudad de México', estado: 'CDMX' },
+  { ciudad: 'Puebla', estado: 'Puebla' },
+  { ciudad: 'Querétaro', estado: 'Querétaro' },
+  { ciudad: 'Tijuana', estado: 'Baja California' },
+  { ciudad: 'Mérida', estado: 'Yucatán' },
+  { ciudad: 'León', estado: 'Guanajuato' },
+  { ciudad: 'Hermosillo', estado: 'Sonora' },
+  { ciudad: 'Cancún', estado: 'Quintana Roo' },
+];
+
+function getPreviewFallbackEntries(): DynamicLandingEntry[] {
+  return PREVIEW_CITIES.map(({ ciudad, estado }) => {
+    const slug = `vidrios-emplomados-en-${slugifyLandingText(ciudad)}`;
+    return normalizeLandingData({
+      id: `preview-${slug}`,
+      slug,
+      title: `Vidrios Emplomados en ${ciudad}`,
+      ciudad,
+      estado,
+      hook: `Claridad óptica que detiene la radiación en ${ciudad}.`,
+      excerpt: `Suministro certificado NOM-229-SSA1-2002 de vidrio emplomado (1.6 – 3.2 mm Pb) y blindaje con envío asegurado en caja de madera hasta ${ciudad}, ${estado}.`,
+      faq_hook: `Preguntas frecuentes sobre blindaje y envíos en ${ciudad}`,
+      faq_excerpt: `Todo lo que hospitales, arquitectos y responsables de protección radiológica en ${ciudad} necesitan saber sobre costos, equivalencias en plomo, cortes a medida y envíos asegurados.`,
+      activo: true,
+    })!;
+  });
+}
+
+// ============================================================================
+// LECTURA EN TIEMPO REAL DESDE SUPABASE
+// ============================================================================
+
+export async function getLandingBySlug(
+  slug: string
+): Promise<{ entry: DynamicLandingEntry | null; isDemo: boolean; error?: string }> {
+  const cleanSlug = decodeURIComponent(slug || '')
+    .replace(/^\/?(ciudades|zonas|landing)\//i, '')
+    .replace(/^\/+|\/+$/g, '')
+    .toLowerCase();
+
+  if (!cleanSlug) {
+    return { entry: null, isDemo: false };
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    const match = getPreviewFallbackEntries().find(
+      (item) => item.slug.toLowerCase() === cleanSlug
+    );
+    return { entry: match ?? null, isDemo: true };
+  }
+
+  try {
+    const schema = await detectSchemaColumns();
+    const { data, error } = await supabase
+      .from(DEFAULT_LANDINGS_TABLE)
+      .select('*')
+      .eq(schema.slugCol, cleanSlug)
+      .limit(1);
+
+    if (!error && Array.isArray(data) && data.length > 0) {
+      const normalized = normalizeLandingData(data[0] as Record<string, unknown>);
+      return { entry: normalized, isDemo: false };
+    }
+
+    // Fallback por si el slug tiene variaciones de mayúsculas o acentos en la columna
+    const { data: ilikeData, error: ilikeError } = await supabase
+      .from(DEFAULT_LANDINGS_TABLE)
+      .select('*')
+      .ilike(schema.slugCol, `%${cleanSlug}%`)
+      .limit(5);
+
+    if (ilikeError) {
+      return { entry: null, isDemo: false, error: ilikeError.message };
+    }
+
+    if (Array.isArray(ilikeData)) {
+      const exact = ilikeData
+        .map((row) => normalizeLandingData(row as Record<string, unknown>))
+        .find((item) => item && item.slug.toLowerCase() === cleanSlug);
+      return { entry: exact ?? null, isDemo: false };
+    }
+
+    return { entry: null, isDemo: false };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Error al consultar Supabase';
+    return { entry: null, isDemo: false, error: message };
+  }
+}
+
+export async function getLandingsHub({
+  page = 1,
+  pageSize = 24,
+  stateFilter = '',
+  search = '',
+}: LandingsHubQuery = {}): Promise<LandingsHubResult> {
+  if (!isSupabaseConfigured || !supabase) {
+    const all = getPreviewFallbackEntries();
+    const normalizedSearch = search.trim().toLowerCase();
+    const filtered = all.filter((item) => {
+      if (stateFilter && !item.estado.toLowerCase().includes(stateFilter.toLowerCase())) {
+        return false;
+      }
+      if (normalizedSearch) {
+        const hay = `${item.title} ${item.ciudad} ${item.estado} ${item.hook}`.toLowerCase();
+        if (!hay.includes(normalizedSearch)) return false;
+      }
+      return true;
+    });
+    const from = (page - 1) * pageSize;
+    return {
+      items: filtered.slice(from, from + pageSize),
+      totalCount: filtered.length,
+      page,
+      pageSize,
+      isDemo: true,
+    };
+  }
+
+  try {
+    const schema = await detectSchemaColumns();
+    const from = (page - 1) * pageSize;
+    const to = from + pageSize - 1;
+
+    let query = supabase
+      .from(DEFAULT_LANDINGS_TABLE)
+      .select('*', { count: 'exact' });
+
+    if (stateFilter.trim()) {
+      query = query.ilike(schema.estadoCol, `%${stateFilter.trim()}%`);
+    }
+
+    const q = search.trim();
+    if (q) {
+      query = query.or(
+        `${schema.titleCol}.ilike.%${q}%,${schema.ciudadCol}.ilike.%${q}%,${schema.estadoCol}.ilike.%${q}%`
+      );
+    }
+
+    query = query.order(schema.titleCol, { ascending: true }).range(from, to);
+
+    const { data, count, error } = await query;
+
+    if (error) {
+      return {
+        items: [],
+        totalCount: 0,
+        page,
+        pageSize,
+        isDemo: false,
+        error: error.message,
+      };
+    }
+
+    const items = (data ?? [])
+      .map((row) => normalizeLandingData(row as Record<string, unknown>))
+      .filter((entry): entry is DynamicLandingEntry => Boolean(entry));
+
+    return {
+      items,
+      totalCount: typeof count === 'number' ? count : items.length,
+      page,
+      pageSize,
+      isDemo: false,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Error al consultar Supabase';
+    return {
+      items: [],
+      totalCount: 0,
+      page,
+      pageSize,
+      isDemo: false,
+      error: message,
+    };
+  }
+}
+
+export async function getAllLandingsForSitemap(): Promise<DynamicLandingEntry[]> {
+  if (!isSupabaseConfigured || !supabase) {
+    return getPreviewFallbackEntries();
+  }
+
+  try {
+    const schema = await detectSchemaColumns();
+    const { data, error } = await supabase
+      .from(DEFAULT_LANDINGS_TABLE)
+      .select('*')
+      .order(schema.titleCol, { ascending: true })
+      .limit(2000);
+
+    if (error || !Array.isArray(data)) return [];
+
+    return data
+      .map((row) => normalizeLandingData(row as Record<string, unknown>))
+      .filter((entry): entry is DynamicLandingEntry => Boolean(entry));
+  } catch {
+    return [];
+  }
+}

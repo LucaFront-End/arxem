@@ -7,6 +7,8 @@ import { ArrowUpRight } from "lucide-react";
 export interface AboutStickyScrollProps {
   onContactSpecialist?: () => void;
   onExploreCatalog?: () => void;
+  city?: string;
+  stateName?: string;
 }
 
 interface StoryChapter {
@@ -205,6 +207,8 @@ const MinimalBackgroundSvg: React.FC<{
 
 export const AboutStickyScroll: React.FC<AboutStickyScrollProps> = ({
   onContactSpecialist,
+  city,
+  stateName,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -358,7 +362,9 @@ export const AboutStickyScroll: React.FC<AboutStickyScrollProps> = ({
                     style={{ fontFamily: "'Outfit', sans-serif" }}
                     className="text-base sm:text-lg font-light text-[#0D1117]/60 leading-relaxed max-w-lg"
                   >
-                    {activeChapter.description}
+                    {city && activeChapter.id === "logistica"
+                      ? `Empacamos en caja de madera especializada de alta densidad y enviamos con rastreo y seguro de carga hasta ${city}${stateName ? `, ${stateName}` : ""}. Cada pieza llega intacta y lista para instalarse en obra o clínica.`
+                      : activeChapter.description}
                   </p>
 
                   {/* Single Minimalist Typographic Figure + Subtle Action */}

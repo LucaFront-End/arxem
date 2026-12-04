@@ -60,6 +60,8 @@ import {
   openWhatsAppWithQuote
 } from '../data/taxonomyData';
 import { ActiveRoute } from '../components/Navbar';
+import { type DynamicLandingEntry } from '../lib/landingService';
+import { CityDynamicFaqSection } from '../components/CityDynamicFaqSection';
 
 interface HomeViewProps {
   onNavigate: (
@@ -71,16 +73,19 @@ interface HomeViewProps {
       sector?: SectorSlug;
       industrySlug?: SectorSlug;
       productId?: string;
+      citySlug?: string;
     }
   ) => void;
   onSelectProduct: (product: CatalogProduct) => void;
   onAddToCart: (product: CatalogProduct, variantLabel?: string, price?: number) => void;
+  landing?: DynamicLandingEntry | null;
 }
 
 export const HomeView: React.FC<HomeViewProps> = ({
   onNavigate,
   onSelectProduct,
-  onAddToCart
+  onAddToCart,
+  landing = null,
 }) => {
   const { products, formatPrice } = useCatalog();
   // 1. WebGL Glass Prism / Lead Glass Hero State
@@ -374,7 +379,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
       ===================================================================== */}
       <GlassPrismHero
         ref={prismHeroRef}
-        headline="Claridad que detiene la radiación."
+        headline={landing?.hook || 'Claridad que detiene la radiación.'}
+        eyebrow={
+          landing ? (
+            <button
+              type="button"
+              onClick={() => onNavigate('zonas')}
+              className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/90 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#0D1117] shadow-xs backdrop-blur-md hover:border-[#0052FF]/40 transition-colors"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#0052FF]" />
+              <span>
+                {landing.ciudad}, {landing.estado} · Cobertura México
+              </span>
+            </button>
+          ) : undefined
+        }
+        description={landing?.excerpt || undefined}
         accent="#0052FF"
         glassPreset={glassPreset}
         shapeMode={shapeMode}
@@ -474,7 +494,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
           SECTION 03: ESPECIALIDADES & SÍNTESIS RADIOLÓGICA (COFFEE POUR MENU ADAPTATION)
       ===================================================================== */}
       <CoffeePourMenu
-        title="Diseñado para tu Entorno Clínico"
+        title={
+          landing
+            ? `Diseñado para tu Entorno Clínico en ${landing.ciudad}`
+            : 'Diseñado para tu Entorno Clínico'
+        }
         eyebrow="03 — ESPECIALIDADES & ENTORNOS"
         theme="light"
         className="border-b border-[#0D1117]/10"
@@ -530,9 +554,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
           SECTION 07: SOBRE NOSOTROS (STICKY SCROLL + MORPHING BACKGROUND SVGs)
       ===================================================================== */}
       <AboutStickyScroll
+        city={landing?.ciudad}
+        stateName={landing?.estado}
         onContactSpecialist={() =>
           openWhatsAppWithQuote(
-            'Hola ARXEM, busco asesoría directa para cotizar insumos de protección radiológica / blindaje.'
+            landing
+              ? `Hola ARXEM, busco asesoría directa para cotizar vidrio emplomado y blindaje radiológico en ${landing.ciudad}, ${landing.estado}.`
+              : 'Hola ARXEM, busco asesoría directa para cotizar insumos de protección radiológica / blindaje.'
           )
         }
         onExploreCatalog={() => onNavigate('tienda')}
@@ -546,7 +574,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
         eyebrow="08 — CONFIANZA CLÍNICA E INGENIERÍA"
         headingLight="Especialistas que confían"
         heading="en nuestra precisión radiológica."
-        caption="Médicos radiólogos, físicos médicos, dentistas y arquitectos hospitalarios que equipan sus salas con certeza certificada."
+        caption={
+          landing
+            ? `Médicos radiólogos, físicos médicos, dentistas y arquitectos hospitalarios en ${landing.ciudad} y todo México que equipan sus salas con certeza certificada.`
+            : 'Médicos radiólogos, físicos médicos, dentistas y arquitectos hospitalarios que equipan sus salas con certeza certificada.'
+        }
         autoplay={true}
         interval={4200}
         action={
@@ -554,7 +586,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
             type="button"
             onClick={() =>
               openWhatsAppWithQuote(
-                'Hola ARXEM, quiero cotizar equipamiento / blindaje radiológico para mi clínica.'
+                landing
+                  ? `Hola ARXEM, quiero cotizar equipamiento / blindaje radiológico para mi proyecto en ${landing.ciudad}.`
+                  : 'Hola ARXEM, quiero cotizar equipamiento / blindaje radiológico para mi clínica.'
               )
             }
             style={{ fontFamily: "'Outfit', sans-serif" }}
@@ -565,6 +599,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </button>
         }
       />
+
+      {/* =====================================================================
+          SECTION 09: PREGUNTAS FRECUENTES DINÁMICAS (SOLO EN LANDINGS /ciudades)
+      ===================================================================== */}
+      {landing && (
+        <CityDynamicFaqSection
+          landing={landing}
+          onOpenCustomGlass={() => onNavigate('vidrio-personalizado')}
+          onOpenZonas={() => onNavigate('zonas')}
+        />
+      )}
     </div>
   );
 };

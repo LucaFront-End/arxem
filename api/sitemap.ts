@@ -56,6 +56,7 @@ export default async function handler(
       const p = parsedUrl.pathname.toLowerCase();
       if (p.includes('sitemap-pages')) type = 'pages';
       else if (p.includes('sitemap-landings')) type = 'landings';
+      else if (p.includes('sitemap-zonas')) type = 'zonas';
       else if (p.includes('sitemap-categorias')) type = 'categorias';
       else if (p.includes('sitemap-industrias')) type = 'industrias';
       else if (p.includes('sitemap-productos')) type = 'productos';

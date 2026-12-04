@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import type { ActiveRoute } from './Navbar';
 import type { CatalogProduct, SectorSlug } from '../data/catalogData';
 import type { StoreFilterState } from '../lib/storeUrl';
+import type { DynamicLandingEntry } from '../lib/landingService';
 import {
   BRAND_SUFFIX,
   DEFAULT_SITE_ORIGIN,
@@ -13,6 +14,8 @@ interface SeoManagerProps {
   storeFilter: StoreFilterState;
   selectedIndustry: SectorSlug;
   selectedProduct: CatalogProduct;
+  citySlug?: string;
+  cityLanding?: DynamicLandingEntry | null;
 }
 
 function upsertMetaTag(
@@ -66,7 +69,9 @@ export const SeoManager: React.FC<SeoManagerProps> = ({
   activeRoute,
   storeFilter,
   selectedIndustry,
-  selectedProduct
+  selectedProduct,
+  citySlug,
+  cityLanding
 }) => {
   useEffect(() => {
     const origin =
@@ -80,6 +85,8 @@ export const SeoManager: React.FC<SeoManagerProps> = ({
       storeFilter,
       selectedIndustry,
       selectedProduct,
+      citySlug,
+      cityLanding,
       origin
     });
 
@@ -111,7 +118,7 @@ export const SeoManager: React.FC<SeoManagerProps> = ({
 
     upsertCanonical(canonicalUrl);
     upsertJsonLd(seo.jsonLd);
-  }, [activeRoute, storeFilter, selectedIndustry, selectedProduct]);
+  }, [activeRoute, storeFilter, selectedIndustry, selectedProduct, citySlug, cityLanding]);
 
   return null;
 };

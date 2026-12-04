@@ -12,6 +12,7 @@ interface FooterProps {
       category?: string;
       subcategory?: string;
       sector?: SectorSlug;
+      citySlug?: string;
     }
   ) => void;
 }
@@ -49,6 +50,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           onClick: () => onNavigate('blindaje-personalizado'),
         },
         {
+          title: 'Zonas y Cobertura en México',
+          onClick: () => onNavigate('zonas'),
+        },
+        {
           title: 'Catálogo General & Equipos',
           onClick: () => onNavigate('tienda', { pillar: 'catalogo-general' }),
         },
@@ -69,7 +74,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
         'Lun – Vie · 9:00 a 18:00 hrs',
       ]}
       mapLabel="Cobertura Nacional Garantizada"
-      onMapClick={() => onNavigate('contacto')}
+      onMapClick={() => onNavigate('zonas')}
       contactLabel="03 // CONTACTO DIRECTO"
       email="ventas@arxem.mx"
       copiedLabel="¡Correo copiado al portapapeles! ✓"
