@@ -43,7 +43,7 @@ export const DynamicHomeLandingView: React.FC<DynamicHomeLandingViewProps> = ({
         setLoading(true);
         lastSerializedRef.current = '';
         if (typeof window !== 'undefined') {
-          window.scrollTo(0, 0);
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
         }
       }
       setErrorMsg(null);
