@@ -7,10 +7,11 @@ import {
   Check,
   X
 } from 'lucide-react';
-import { CatalogProduct } from '../data/catalogData';
+import { CatalogProduct, SectorSlug, StorePillar } from '../data/catalogData';
 import { useCatalog } from '../context/CatalogContext';
-import { INDUSTRY_SECTORS } from '../data/taxonomyData';
+import { INDUSTRY_SECTORS, openWhatsAppWithQuote } from '../data/taxonomyData';
 import { ActiveRoute } from '../components/Navbar';
+import type { DynamicLandingEntry } from '../lib/landingService';
 import {
   DEFAULT_STORE_FILTER,
   STORE_COLLECTIONS,
@@ -24,7 +25,20 @@ interface StoreViewProps {
   onFilterChange: (next: StoreFilterState, opts?: { replace?: boolean }) => void;
   onSelectProduct: (product: CatalogProduct) => void;
   onAddToCart: (product: CatalogProduct, variantLabel?: string, price?: number) => void;
-  onNavigate: (route: ActiveRoute) => void;
+  onNavigate: (
+    route: ActiveRoute,
+    options?: {
+      pillar?: StorePillar;
+      category?: string;
+      subcategory?: string;
+      sector?: SectorSlug;
+      industrySlug?: SectorSlug;
+      productId?: string;
+      citySlug?: string;
+      tiendaSlug?: string;
+    }
+  ) => void;
+  landing?: DynamicLandingEntry | null;
 }
 
 /** Maps known products to studio transparent cutouts when available */
@@ -244,7 +258,8 @@ export const StoreView: React.FC<StoreViewProps> = ({
   onFilterChange,
   onSelectProduct,
   onAddToCart,
-  onNavigate
+  onNavigate,
+  landing = null
 }) => {
   const { products } = useCatalog();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -312,16 +327,42 @@ export const StoreView: React.FC<StoreViewProps> = ({
         =================================================================== */}
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 sm:pb-10 border-b border-[#0D1117]/[0.08]">
           <div>
-            <div className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#0D1117]/40 mb-3">
-              ARCHIVO &amp; TIENDA OFICIAL · NOM-229-SSA1
-            </div>
-            <h1
-              style={{ fontFamily: "'Outfit', sans-serif" }}
-              className="text-4xl sm:text-5xl tracking-[-0.035em] text-[#0D1117] leading-none"
-            >
-              <span className="font-extralight text-[#0D1117]/55">Catálogo </span>
-              <span className="font-extrabold">Clínico.</span>
-            </h1>
+            {landing ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('zonas')}
+                  className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.24em] text-[#0D1117]/55 hover:text-[#0052FF] transition-colors mb-3 text-left"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#0052FF]" />
+                  <span>
+                    ARCHIVO &amp; TIENDA OFICIAL · {landing.ciudad}, {landing.estado} · NOM-229-SSA1
+                  </span>
+                </button>
+                <h1
+                  style={{ fontFamily: "'Outfit', sans-serif" }}
+                  className="text-3xl sm:text-5xl font-extrabold tracking-[-0.035em] text-[#0D1117] leading-[1.06] max-w-3xl"
+                >
+                  {landing.hook}
+                </h1>
+                <p className="mt-3 text-sm sm:text-base text-[#0D1117]/65 leading-relaxed max-w-2xl">
+                  {landing.excerpt}
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#0D1117]/40 mb-3">
+                  ARCHIVO &amp; TIENDA OFICIAL · NOM-229-SSA1
+                </div>
+                <h1
+                  style={{ fontFamily: "'Outfit', sans-serif" }}
+                  className="text-4xl sm:text-5xl tracking-[-0.035em] text-[#0D1117] leading-none"
+                >
+                  <span className="font-extralight text-[#0D1117]/55">Catálogo </span>
+                  <span className="font-extrabold">Clínico.</span>
+                </h1>
+              </>
+            )}
           </div>
 
           {/* Minimalist Search & Sort Line */}
@@ -606,6 +647,63 @@ export const StoreView: React.FC<StoreViewProps> = ({
             )}
           </div>
         </div>
+
+        {/* Dynamic Regional SEO Block for /tiendas/:slug */}
+        {landing && (
+          <section className="mt-16 sm:mt-24 pt-12 border-t border-[#0D1117]/[0.08]">
+            <div className="rounded-3xl bg-white border border-[#0D1117]/[0.08] p-7 sm:p-10 shadow-xs">
+              <div className="max-w-4xl">
+                <div className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#0052FF] font-semibold mb-3">
+                  COBERTURA COMERCIAL Y ENVÍOS ASEGURADOS · {landing.ciudad}, {landing.estado}
+                </div>
+                <h2
+                  style={{ fontFamily: "'Outfit', sans-serif" }}
+                  className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0D1117] leading-tight"
+                >
+                  {landing.title}
+                </h2>
+                <p className="mt-3 text-sm sm:text-base text-[#0D1117]/70 leading-relaxed">
+                  {landing.faqExcerpt || landing.excerpt}
+                </p>
+                {landing.parrafoSeo && (
+                  <p className="mt-4 text-sm sm:text-base text-[#0D1117]/65 leading-relaxed">
+                    {landing.parrafoSeo}
+                  </p>
+                )}
+
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openWhatsAppWithQuote(
+                        `Hola ARXEM, busco cotizar equipos e insumos para rayos X en ${landing.ciudad}, ${landing.estado}.`
+                      )
+                    }
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#0D1117] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#0052FF] transition-colors"
+                  >
+                    <span>Cotizar por WhatsApp</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('vidrio-personalizado')}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-[#0D1117]/15 text-[#0D1117] text-xs font-bold uppercase tracking-wider hover:bg-[#0D1117]/5 transition-colors"
+                  >
+                    <span>Vidrio a Medida</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('zonas')}
+                    className="inline-flex items-center gap-1.5 px-4 py-3 text-xs font-medium text-[#0D1117]/65 hover:text-[#0052FF] transition-colors"
+                  >
+                    <span>Ver todas las zonas y tiendas</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

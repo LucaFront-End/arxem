@@ -31,7 +31,8 @@ export type ActiveRoute =
   | 'thank-you'
   | 'admin-meta'
   | 'zonas'
-  | 'ciudad-landing';
+  | 'ciudad-landing'
+  | 'tienda-landing';
 
 interface NavbarProps {
   activeRoute: ActiveRoute;
@@ -46,6 +47,7 @@ interface NavbarProps {
       industrySlug?: SectorSlug;
       productId?: string;
       citySlug?: string;
+      tiendaSlug?: string;
     }
   ) => void;
   cartCount: number;
@@ -185,7 +187,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               onClick={() => onNavigate('tienda', { pillar: 'catalogo-general' })}
-              className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 ${activeRoute === 'tienda' || activeRoute === 'producto'
+              className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 ${activeRoute === 'tienda' || activeRoute === 'producto' || activeRoute === 'tienda-landing'
                 ? 'bg-[#0D1117] text-white shadow-sm'
                 : 'text-[#0D1117]/75 hover:text-[#0D1117] hover:bg-[#0D1117]/5'
                 }`}

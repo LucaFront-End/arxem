@@ -1,4 +1,11 @@
-import { DEFAULT_LANDINGS_TABLE, isSupabaseConfigured, supabase } from './supabase';
+import {
+  DEFAULT_LANDINGS_TABLE,
+  DEFAULT_TIENDAS_TABLE,
+  isSupabaseConfigured,
+  supabase,
+} from './supabase';
+
+export type DynamicLandingKind = 'ciudad' | 'tienda';
 
 export interface DynamicFaqItem {
   question: string;
@@ -21,6 +28,7 @@ export interface DynamicLandingEntry {
   keywords: string;
   activo: boolean;
   updatedAt?: string;
+  kind?: DynamicLandingKind;
 }
 
 export interface LandingsHubQuery {
@@ -28,6 +36,7 @@ export interface LandingsHubQuery {
   pageSize?: number;
   stateFilter?: string;
   search?: string;
+  kind?: DynamicLandingKind;
 }
 
 export interface LandingsHubResult {
@@ -135,7 +144,10 @@ function inferCityFromTitleOrSlug(rawTitle: string, rawSlug: string): string {
   return 'México';
 }
 
-export function normalizeLandingData(raw: Record<string, unknown>): DynamicLandingEntry | null {
+export function normalizeLandingData(
+  raw: Record<string, unknown>,
+  kind: DynamicLandingKind = 'ciudad'
+): DynamicLandingEntry | null {
   if (!raw || typeof raw !== 'object') return null;
 
   const activo = parseBooleanField(raw);
@@ -169,20 +181,29 @@ export function normalizeLandingData(raw: Record<string, unknown>): DynamicLandi
   const ciudad =
     rawCiudad || inferCityFromTitleOrSlug(rawTitle, rawSlug);
 
-  const rawComputedSlug = rawSlug || (rawTitle ? slugifyLandingText(rawTitle) : `vidrios-emplomados-en-${slugifyLandingText(ciudad)}`);
+  const isTienda = kind === 'tienda';
+  const rawComputedSlug =
+    rawSlug ||
+    (rawTitle
+      ? slugifyLandingText(rawTitle)
+      : `${isTienda ? 'tienda-de-equipo-para-rayos-x-en' : 'vidrios-emplomados-en'}-${slugifyLandingText(ciudad)}`);
   const cleanSlug = rawComputedSlug
     .replace(/^https?:\/\/[^/]+/i, '')
-    .replace(/^\/?(ciudades|zonas|landing)\//i, '')
+    .replace(/^\/?(ciudades|tiendas|tienda|zonas|landing)\//i, '')
     .replace(/^\/+|\/+$/g, '')
     .toLowerCase();
 
   if (!cleanSlug) return null;
 
   const estado = rawEstado || 'México';
-  const defaultTitle = `Vidrios Emplomados en ${ciudad}`;
+  const defaultTitle = isTienda
+    ? `Tienda de Equipo para Rayos X en ${ciudad}`
+    : `Vidrios Emplomados en ${ciudad}`;
   const title = replaceCityToken(rawTitle || defaultTitle, ciudad);
 
-  const defaultHook = `Vidrio emplomado certificado para rayos X en ${ciudad}.`;
+  const defaultHook = isTienda
+    ? `Tienda de Equipo para Rayos X en ${ciudad}.`
+    : `Vidrio emplomado certificado para rayos X en ${ciudad}.`;
   const rawHook = pickField(raw, [
     'hook',
     'Hook',
@@ -198,7 +219,9 @@ export function normalizeLandingData(raw: Record<string, unknown>): DynamicLandi
   ]);
   const hook = replaceCityToken(rawHook || defaultHook, ciudad);
 
-  const defaultExcerpt = `Protección radiológica certificada NOM-229-SSA1-2002 con entrega asegurada en caja de madera para hospitales, clínicas y consultorios en ${ciudad}, ${estado}.`;
+  const defaultExcerpt = isTienda
+    ? `Catálogo clínico y equipamiento de protección radiológica certificado NOM-229-SSA1 con envío asegurado a ${ciudad}, ${estado}.`
+    : `Protección radiológica certificada NOM-229-SSA1-2002 con entrega asegurada en caja de madera para hospitales, clínicas y consultorios en ${ciudad}, ${estado}.`;
   const rawExcerpt = pickField(raw, [
     'Excerpt',
     'excerpt',
@@ -306,6 +329,7 @@ export function normalizeLandingData(raw: Record<string, unknown>): DynamicLandi
     keywords,
     activo: true,
     updatedAt: updatedAt || undefined,
+    kind,
   };
 }
 
@@ -371,31 +395,39 @@ const CANDIDATE_SCHEMAS: SchemaColumnMap[] = [
   },
 ];
 
-let resolvedSchemaCache: SchemaColumnMap | null = null;
+const resolvedSchemaCache = new Map<string, SchemaColumnMap>();
+
+function resolveTableForKind(kind: DynamicLandingKind = 'ciudad'): string {
+  return kind === 'tienda' ? DEFAULT_TIENDAS_TABLE : DEFAULT_LANDINGS_TABLE;
+}
 
 function formatSupabaseError(
-  err: { code?: string; message?: string } | null | undefined
+  err: { code?: string; message?: string } | null | undefined,
+  tableName: string = DEFAULT_LANDINGS_TABLE
 ): string {
   if (!err) return 'Error al consultar Supabase';
   if (err.code === '42501') {
-    return `Permiso denegado en Supabase (código 42501): ejecuta GRANT SELECT y política RLS de lectura pública para el rol anon sobre la tabla "${DEFAULT_LANDINGS_TABLE}".`;
+    return `Permiso denegado en Supabase (código 42501): ejecuta GRANT SELECT y política RLS de lectura pública para el rol anon sobre la tabla "${tableName}".`;
   }
   return err.message || 'Error al consultar Supabase';
 }
 
-async function detectSchemaColumns(): Promise<SchemaColumnMap> {
-  if (resolvedSchemaCache || !supabase) {
-    return resolvedSchemaCache ?? CANDIDATE_SCHEMAS[0];
+async function detectSchemaColumns(
+  tableName: string = DEFAULT_LANDINGS_TABLE
+): Promise<SchemaColumnMap> {
+  const cached = resolvedSchemaCache.get(tableName);
+  if (cached || !supabase) {
+    return cached ?? CANDIDATE_SCHEMAS[0];
   }
 
   for (const candidate of CANDIDATE_SCHEMAS) {
     const { error } = await supabase
-      .from(DEFAULT_LANDINGS_TABLE)
+      .from(tableName)
       .select(candidate.slugCol)
       .limit(1);
 
     if (!error) {
-      resolvedSchemaCache = candidate;
+      resolvedSchemaCache.set(tableName, candidate);
       return candidate;
     }
 
@@ -442,15 +474,35 @@ function getPreviewFallbackEntries(): DynamicLandingEntry[] {
   });
 }
 
+function getPreviewTiendaFallbackEntries(): DynamicLandingEntry[] {
+  return PREVIEW_CITIES.map(({ ciudad, estado }) => {
+    const slug = `tienda-de-equipo-para-rayos-x-en-${slugifyLandingText(ciudad)}`;
+    return normalizeLandingData(
+      {
+        id: `preview-tienda-${slug}`,
+        slug,
+        title: `Tienda de Equipo para Rayos X en ${ciudad}`,
+        ciudad,
+        estado,
+        hook: `Tienda de Equipo para Rayos X en ${ciudad}`,
+        excerpt: `Catálogo clínico y equipamiento de protección radiológica certificado NOM-229-SSA1 con envío asegurado a ${ciudad}, ${estado}.`,
+        activo: true,
+      },
+      'tienda'
+    )!;
+  });
+}
+
 // ============================================================================
 // LECTURA EN TIEMPO REAL DESDE SUPABASE
 // ============================================================================
 
 export async function getLandingBySlug(
-  slug: string
+  slug: string,
+  kind: DynamicLandingKind = 'ciudad'
 ): Promise<{ entry: DynamicLandingEntry | null; isDemo: boolean; error?: string }> {
   const cleanSlug = decodeURIComponent(slug || '')
-    .replace(/^\/?(ciudades|zonas|landing)\//i, '')
+    .replace(/^\/?(ciudades|tiendas|tienda|zonas|landing)\//i, '')
     .replace(/^\/+|\/+$/g, '')
     .toLowerCase();
 
@@ -459,43 +511,45 @@ export async function getLandingBySlug(
   }
 
   if (!isSupabaseConfigured || !supabase) {
-    const match = getPreviewFallbackEntries().find(
-      (item) => item.slug.toLowerCase() === cleanSlug
-    );
+    const source =
+      kind === 'tienda' ? getPreviewTiendaFallbackEntries() : getPreviewFallbackEntries();
+    const match = source.find((item) => item.slug.toLowerCase() === cleanSlug);
     return { entry: match ?? null, isDemo: true };
   }
 
+  const tableName = resolveTableForKind(kind);
+
   try {
-    const schema = await detectSchemaColumns();
+    const schema = await detectSchemaColumns(tableName);
     const { data, error } = await supabase
-      .from(DEFAULT_LANDINGS_TABLE)
+      .from(tableName)
       .select('*')
       .eq(schema.slugCol, cleanSlug)
       .limit(1);
 
     if (error && error.code === '42501') {
-      return { entry: null, isDemo: false, error: formatSupabaseError(error) };
+      return { entry: null, isDemo: false, error: formatSupabaseError(error, tableName) };
     }
 
     if (!error && Array.isArray(data) && data.length > 0) {
-      const normalized = normalizeLandingData(data[0] as Record<string, unknown>);
+      const normalized = normalizeLandingData(data[0] as Record<string, unknown>, kind);
       return { entry: normalized, isDemo: false };
     }
 
     // Fallback por si el slug tiene variaciones de mayúsculas o acentos en la columna
     const { data: ilikeData, error: ilikeError } = await supabase
-      .from(DEFAULT_LANDINGS_TABLE)
+      .from(tableName)
       .select('*')
       .ilike(schema.slugCol, `%${cleanSlug}%`)
       .limit(5);
 
     if (ilikeError) {
-      return { entry: null, isDemo: false, error: formatSupabaseError(ilikeError) };
+      return { entry: null, isDemo: false, error: formatSupabaseError(ilikeError, tableName) };
     }
 
     if (Array.isArray(ilikeData)) {
       const exact = ilikeData
-        .map((row) => normalizeLandingData(row as Record<string, unknown>))
+        .map((row) => normalizeLandingData(row as Record<string, unknown>, kind))
         .find((item) => item && item.slug.toLowerCase() === cleanSlug);
       return { entry: exact ?? null, isDemo: false };
     }
@@ -507,14 +561,20 @@ export async function getLandingBySlug(
   }
 }
 
+export function getTiendaBySlug(slug: string) {
+  return getLandingBySlug(slug, 'tienda');
+}
+
 export async function getLandingsHub({
   page = 1,
   pageSize = 24,
   stateFilter = '',
   search = '',
+  kind = 'ciudad',
 }: LandingsHubQuery = {}): Promise<LandingsHubResult> {
   if (!isSupabaseConfigured || !supabase) {
-    const all = getPreviewFallbackEntries();
+    const all =
+      kind === 'tienda' ? getPreviewTiendaFallbackEntries() : getPreviewFallbackEntries();
     const normalizedSearch = search.trim().toLowerCase();
     const filtered = all.filter((item) => {
       if (stateFilter && !item.estado.toLowerCase().includes(stateFilter.toLowerCase())) {
@@ -536,13 +596,15 @@ export async function getLandingsHub({
     };
   }
 
+  const tableName = resolveTableForKind(kind);
+
   try {
-    const schema = await detectSchemaColumns();
+    const schema = await detectSchemaColumns(tableName);
     const from = (page - 1) * pageSize;
     const to = from + pageSize - 1;
 
     let query = supabase
-      .from(DEFAULT_LANDINGS_TABLE)
+      .from(tableName)
       .select('*', { count: 'exact' });
 
     if (stateFilter.trim()) {
@@ -573,12 +635,12 @@ export async function getLandingsHub({
         page,
         pageSize,
         isDemo: false,
-        error: formatSupabaseError(error),
+        error: formatSupabaseError(error, tableName),
       };
     }
 
     const items = (data ?? [])
-      .map((row) => normalizeLandingData(row as Record<string, unknown>))
+      .map((row) => normalizeLandingData(row as Record<string, unknown>, kind))
       .filter((entry): entry is DynamicLandingEntry => Boolean(entry));
 
     return {
@@ -601,15 +663,21 @@ export async function getLandingsHub({
   }
 }
 
-export async function getAllLandingsForSitemap(): Promise<DynamicLandingEntry[]> {
+export async function getAllLandingsForSitemap(
+  kind: DynamicLandingKind = 'ciudad'
+): Promise<DynamicLandingEntry[]> {
   if (!isSupabaseConfigured || !supabase) {
-    return getPreviewFallbackEntries();
+    return kind === 'tienda'
+      ? getPreviewTiendaFallbackEntries()
+      : getPreviewFallbackEntries();
   }
 
+  const tableName = resolveTableForKind(kind);
+
   try {
-    const schema = await detectSchemaColumns();
+    const schema = await detectSchemaColumns(tableName);
     const { data, error } = await supabase
-      .from(DEFAULT_LANDINGS_TABLE)
+      .from(tableName)
       .select('*')
       .order(schema.titleCol, { ascending: true })
       .limit(2000);
@@ -617,7 +685,7 @@ export async function getAllLandingsForSitemap(): Promise<DynamicLandingEntry[]>
     if (error || !Array.isArray(data)) return [];
 
     return data
-      .map((row) => normalizeLandingData(row as Record<string, unknown>))
+      .map((row) => normalizeLandingData(row as Record<string, unknown>, kind))
       .filter((entry): entry is DynamicLandingEntry => Boolean(entry));
   } catch {
     return [];

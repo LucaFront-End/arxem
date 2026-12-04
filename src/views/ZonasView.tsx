@@ -14,8 +14,13 @@ import {
   getLandingsHub,
   POPULAR_STATES,
   type DynamicLandingEntry,
+  type DynamicLandingKind,
 } from '../lib/landingService';
-import { DEFAULT_LANDINGS_TABLE, isSupabaseConfigured } from '../lib/supabase';
+import {
+  DEFAULT_LANDINGS_TABLE,
+  DEFAULT_TIENDAS_TABLE,
+  isSupabaseConfigured,
+} from '../lib/supabase';
 import { type ActiveRoute } from '../components/Navbar';
 import { type SectorSlug, type StorePillar } from '../data/catalogData';
 
@@ -30,6 +35,7 @@ interface ZonasViewProps {
       industrySlug?: SectorSlug;
       productId?: string;
       citySlug?: string;
+      tiendaSlug?: string;
     }
   ) => void;
 }
@@ -37,6 +43,14 @@ interface ZonasViewProps {
 const PAGE_SIZE = 24;
 
 export const ZonasView: React.FC<ZonasViewProps> = ({ onNavigate }) => {
+  const [hubKind, setHubKind] = useState<DynamicLandingKind>(() => {
+    if (typeof window === 'undefined') return 'ciudad';
+    const params = new URLSearchParams(window.location.search);
+    if (window.location.pathname.replace(/\/+$/, '') === '/tiendas') {
+      return 'tienda';
+    }
+    return params.get('tab') === 'tiendas' ? 'tienda' : 'ciudad';
+  });
   const [items, setItems] = useState<DynamicLandingEntry[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -57,6 +71,7 @@ export const ZonasView: React.FC<ZonasViewProps> = ({ onNavigate }) => {
         pageSize: PAGE_SIZE,
         stateFilter,
         search: searchQuery,
+        kind: hubKind,
       });
       setItems(res.items);
       setTotalCount(res.totalCount);
@@ -64,8 +79,14 @@ export const ZonasView: React.FC<ZonasViewProps> = ({ onNavigate }) => {
       setErrorMsg(res.error ?? null);
       setLoading(false);
     },
-    [page, stateFilter, searchQuery]
+    [page, stateFilter, searchQuery, hubKind]
   );
+
+  const handleTabSwitch = (nextKind: DynamicLandingKind) => {
+    if (nextKind === hubKind) return;
+    setPage(1);
+    setHubKind(nextKind);
+  };
 
   useEffect(() => {
     void fetchHub(false);
@@ -117,8 +138,34 @@ export const ZonasView: React.FC<ZonasViewProps> = ({ onNavigate }) => {
           </h1>
 
           <p className="mt-4 text-base sm:text-lg text-black/65 leading-relaxed">
-            Directorio dinámico de ciudades y estados donde distribuimos vidrios emplomados certificados (1.6 – 3.2 mm Pb) y blindaje radiológico con entrega asegurada a hospitales, clínicas y constructoras.
+            Directorio dinámico de ciudades y estados donde distribuimos vidrios emplomados certificados (1.6 – 3.2 mm Pb), equipos de rayos X y blindaje radiológico con entrega asegurada en todo México.
           </p>
+
+          {/* Repeater Hub Switcher: Landings Home vs Tiendas */}
+          <div className="mt-6 inline-flex flex-wrap gap-2 p-1.5 rounded-full bg-white border border-black/10 shadow-xs">
+            <button
+              type="button"
+              onClick={() => handleTabSwitch('ciudad')}
+              className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
+                hubKind === 'ciudad'
+                  ? 'bg-[#0D1117] text-white shadow-xs'
+                  : 'text-black/65 hover:text-[#0D1117]'
+              }`}
+            >
+              Landings Regionales (Vidrios y Blindaje)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTabSwitch('tienda')}
+              className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
+                hubKind === 'tienda'
+                  ? 'bg-[#0052FF] text-white shadow-xs'
+                  : 'text-black/65 hover:text-[#0D1117]'
+              }`}
+            >
+              Tiendas Regionales (Equipos y Rayos X)
+            </button>
+          </div>
         </div>
 
         {/* Setup Banner ONLY when Supabase env vars are not yet connected */}
@@ -133,9 +180,12 @@ export const ZonasView: React.FC<ZonasViewProps> = ({ onNavigate }) => {
                   Modo vista previa local (10 ciudades de ejemplo)
                 </p>
                 <p className="text-xs text-white/70 mt-1 leading-relaxed">
-                  Conecta <code className="text-blue-300">VITE_SUPABASE_URL</code> y{' '}
-                  <code className="text-blue-300">VITE_SUPABASE_ANON_KEY</code> en Vercel / <code className="text-blue-300">.env</code> apuntando a tu tabla{' '}
-                  <code className="text-blue-300">{DEFAULT_LANDINGS_TABLE}</code> para sincronizar en tiempo real cada fila agregada, editada o eliminada.
+                  Conecta <code className="text-blue-300">NEXT_PUBLIC_SUPABASE_URL</code> y{' '}
+                  <code className="text-blue-300">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> apuntando a tus tablas{' '}
+                  <code className="text-blue-300">
+                    {hubKind === 'tienda' ? DEFAULT_TIENDAS_TABLE : DEFAULT_LANDINGS_TABLE}
+                  </code>{' '}
+                  para sincronizar en tiempo real cada fila agregada, editada o eliminada.
                 </p>
               </div>
             </div>
@@ -287,50 +337,65 @@ export const ZonasView: React.FC<ZonasViewProps> = ({ onNavigate }) => {
         ) : (
           /* Repeater Grid */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            {items.map((item) => (
-              <a
-                key={item.slug}
-                href={`/ciudades/${item.slug}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  onNavigate('ciudad-landing', { citySlug: item.slug });
-                }}
-                className="group rounded-3xl bg-white border border-black/[0.08] p-6 flex flex-col justify-between hover:border-[#0052FF]/45 hover:shadow-lg hover:shadow-black/[0.04] transition-all duration-200"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F5F5F4] text-[11px] font-bold uppercase tracking-wider text-black/65">
-                      <MapPin className="w-3 h-3 text-[#0052FF]" />
-                      {item.estado}
-                    </span>
-                    <span className="text-[11px] font-mono text-black/35 group-hover:text-[#0052FF] transition-colors">
-                      /ciudades/{item.slug.slice(0, 18)}
-                      {item.slug.length > 18 ? '…' : ''}
-                    </span>
+            {items.map((item) => {
+              const isTienda = hubKind === 'tienda';
+              const targetPath = isTienda
+                ? `/tiendas/${item.slug}`
+                : `/ciudades/${item.slug}`;
+              return (
+                <a
+                  key={item.slug}
+                  href={targetPath}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (isTienda) {
+                      onNavigate('tienda-landing', { tiendaSlug: item.slug });
+                    } else {
+                      onNavigate('ciudad-landing', { citySlug: item.slug });
+                    }
+                  }}
+                  className="group rounded-3xl bg-white border border-black/[0.08] p-6 flex flex-col justify-between hover:border-[#0052FF]/45 hover:shadow-lg hover:shadow-black/[0.04] transition-all duration-200"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F5F5F4] text-[11px] font-bold uppercase tracking-wider text-black/65">
+                        <MapPin className="w-3 h-3 text-[#0052FF]" />
+                        {item.estado}
+                      </span>
+                      <span className="text-[11px] font-mono text-black/35 group-hover:text-[#0052FF] transition-colors">
+                        {isTienda ? '/tiendas/' : '/ciudades/'}
+                        {item.slug.slice(0, 16)}
+                        {item.slug.length > 16 ? '…' : ''}
+                      </span>
+                    </div>
+
+                    <h2
+                      style={{ fontFamily: "'Outfit', sans-serif" }}
+                      className="text-xl font-extrabold text-[#0D1117] group-hover:text-[#0052FF] transition-colors leading-snug"
+                    >
+                      {item.title}
+                    </h2>
+
+                    <p className="mt-2 text-sm font-medium text-[#0D1117]/80 line-clamp-2">
+                      {item.hook}
+                    </p>
+
+                    <p className="mt-2 text-xs text-black/55 line-clamp-2 leading-relaxed">
+                      {item.excerpt}
+                    </p>
                   </div>
 
-                  <h2
-                    style={{ fontFamily: "'Outfit', sans-serif" }}
-                    className="text-xl font-extrabold text-[#0D1117] group-hover:text-[#0052FF] transition-colors leading-snug"
-                  >
-                    {item.title}
-                  </h2>
-
-                  <p className="mt-2 text-sm font-medium text-[#0D1117]/80 line-clamp-2">
-                    {item.hook}
-                  </p>
-
-                  <p className="mt-2 text-xs text-black/55 line-clamp-2 leading-relaxed">
-                    {item.excerpt}
-                  </p>
-                </div>
-
-                <div className="mt-5 pt-4 border-t border-black/[0.06] flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#0D1117] group-hover:text-[#0052FF] transition-colors">
-                  <span>Ver landing de {item.ciudad}</span>
-                  <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </div>
-              </a>
-            ))}
+                  <div className="mt-5 pt-4 border-t border-black/[0.06] flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#0D1117] group-hover:text-[#0052FF] transition-colors">
+                    <span>
+                      {isTienda
+                        ? `Abrir tienda en ${item.ciudad}`
+                        : `Ver landing de ${item.ciudad}`}
+                    </span>
+                    <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </div>
+                </a>
+              );
+            })}
           </div>
         )}
 

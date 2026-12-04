@@ -264,6 +264,8 @@ export function resolveSeoMetadata(params: {
   selectedProduct: CatalogProduct;
   citySlug?: string;
   cityLanding?: DynamicLandingEntry | null;
+  tiendaSlug?: string;
+  tiendaLanding?: DynamicLandingEntry | null;
   origin?: string;
 }): SeoMetadataEntry {
   const origin = (params.origin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
@@ -273,7 +275,9 @@ export function resolveSeoMetadata(params: {
     selectedIndustry,
     selectedProduct,
     citySlug,
-    cityLanding
+    cityLanding,
+    tiendaSlug,
+    tiendaLanding
   } = params;
 
   if (activeRoute === 'tienda') {
@@ -450,6 +454,50 @@ export function resolveSeoMetadata(params: {
             }))
           }
         ]
+      }
+    };
+  }
+
+  if (activeRoute === 'tienda-landing') {
+    const cleanSlug = tiendaLanding?.slug || tiendaSlug || 'mexico';
+    const canonicalPath = `/tiendas/${cleanSlug}`;
+    const cityName = tiendaLanding?.ciudad || 'México';
+    const stateName = tiendaLanding?.estado || 'México';
+    const title =
+      tiendaLanding?.metaTitle ||
+      `Tienda de Equipo para Rayos X en ${cityName} | ${PRODUCT_BRAND_SUFFIX}`;
+    const description =
+      tiendaLanding?.metaDescription ||
+      `Catálogo clínico de equipos de protección radiológica, vidrios emplomados y lámina de plomo en ${cityName}, ${stateName} con envío asegurado.`;
+
+    return {
+      title,
+      description,
+      primaryKeyword: `tienda equipo rayos x ${cityName.toLowerCase()}`,
+      secondaryKeywords: tiendaLanding?.keywords
+        ? tiendaLanding.keywords
+            .split(',')
+            .map((k) => k.trim())
+            .filter(Boolean)
+        : [
+            `equipo para rayos x ${cityName}`,
+            `tienda proteccion radiologica ${stateName}`,
+            'insumos radiologia arxem mexico'
+          ],
+      canonicalPath,
+      robots: tiendaLanding ? 'index, follow' : 'noindex, follow',
+      ogType: 'website',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: title,
+        description,
+        url: `${origin}${canonicalPath}`,
+        isPartOf: {
+          '@type': 'WebSite',
+          name: BRAND_SUFFIX,
+          url: origin
+        }
       }
     };
   }

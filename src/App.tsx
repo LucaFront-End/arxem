@@ -33,6 +33,7 @@ import {
   buildStoreUrl,
   parseStoreUrl,
   resolveStoreFilterFromNavOptions,
+  isKnownStoreCollectionSegment,
   type StoreFilterState
 } from './lib/storeUrl';
 import { trackAddToCart } from './lib/metaPixel';
@@ -40,6 +41,7 @@ import { TrackingScriptsManager } from './components/TrackingScriptsManager';
 import { MetaAdminView } from './views/MetaAdminView';
 import { ZonasView } from './views/ZonasView';
 import { DynamicHomeLandingView } from './views/DynamicHomeLandingView';
+import { DynamicStoreLandingView } from './views/DynamicStoreLandingView';
 import type { DynamicLandingEntry } from './lib/landingService';
 
 const DEFAULT_PRODUCT =
@@ -78,6 +80,7 @@ function parsePathname(
   product: CatalogProduct;
   industrySlug?: SectorSlug;
   citySlug?: string;
+  tiendaSlug?: string;
 } {
   const defaultProd =
     catalogList.find((p) => p.id.includes('b2c5150a')) ||
@@ -88,7 +91,30 @@ function parsePathname(
   if (clean === '/' || clean === '/home') {
     return { route: 'home', product: defaultProd };
   }
+  if (clean === '/tiendas') {
+    return { route: 'zonas', product: defaultProd };
+  }
+  if (clean.startsWith('/tiendas/')) {
+    const tiendaSlug = decodeURIComponent(clean.replace(/^\/tiendas\/?/, ''))
+      .replace(/^\/+|\/+$/g, '')
+      .toLowerCase();
+    if (tiendaSlug) {
+      return { route: 'tienda-landing', product: defaultProd, tiendaSlug };
+    }
+    return { route: 'zonas', product: defaultProd };
+  }
   if (clean === '/tienda' || clean.startsWith('/tienda/')) {
+    if (clean.startsWith('/tienda/')) {
+      const seg = decodeURIComponent(clean.replace(/^\/tienda\/?/, ''))
+        .replace(/^\/+|\/+$/g, '');
+      if (seg && !isKnownStoreCollectionSegment(seg)) {
+        return {
+          route: 'tienda-landing',
+          product: defaultProd,
+          tiendaSlug: seg.toLowerCase()
+        };
+      }
+    }
     return { route: 'tienda', product: defaultProd };
   }
   if (clean === '/industrias') {
@@ -172,7 +198,8 @@ function buildUrlForRoute(
   route: ActiveRoute,
   product?: CatalogProduct,
   industrySlug?: SectorSlug,
-  citySlug?: string
+  citySlug?: string,
+  tiendaSlug?: string
 ): string {
   switch (route) {
     case 'home':
@@ -201,6 +228,8 @@ function buildUrlForRoute(
       return '/zonas';
     case 'ciudad-landing':
       return `/ciudades/${citySlug || ''}`;
+    case 'tienda-landing':
+      return `/tiendas/${tiendaSlug || ''}`;
     case 'producto':
       return `/producto/${slugifyProduct(product || DEFAULT_PRODUCT)}`;
     default:
@@ -223,6 +252,11 @@ export function App() {
     initialLocation.citySlug || ''
   );
   const [resolvedCityLanding, setResolvedCityLanding] =
+    useState<DynamicLandingEntry | null>(null);
+  const [selectedTiendaSlug, setSelectedTiendaSlug] = useState<string>(
+    initialLocation.tiendaSlug || ''
+  );
+  const [resolvedTiendaLanding, setResolvedTiendaLanding] =
     useState<DynamicLandingEntry | null>(null);
   const [storeFilter, setStoreFilter] = useState<StoreFilterState>(() =>
     typeof window !== 'undefined' &&
@@ -301,7 +335,7 @@ export function App() {
     });
   }, [products, activeRoute, selectedProduct.id]);
 
-  const trackingRouteKey = `${activeRoute}:${selectedIndustry}:${selectedCitySlug}:${selectedProduct.id}:${storeFilter.collection}:${storeFilter.subcategory || ''}:${storeFilter.sector || ''}`;
+  const trackingRouteKey = `${activeRoute}:${selectedIndustry}:${selectedCitySlug}:${selectedTiendaSlug}:${selectedProduct.id}:${storeFilter.collection}:${storeFilter.subcategory || ''}:${storeFilter.sector || ''}`;
 
   // Sync browser Back / Forward navigation (popstate)
   useEffect(() => {
@@ -321,6 +355,12 @@ export function App() {
       } else {
         setSelectedCitySlug('');
         setResolvedCityLanding(null);
+      }
+      if (parsed.route === 'tienda-landing') {
+        setSelectedTiendaSlug(parsed.tiendaSlug || '');
+      } else {
+        setSelectedTiendaSlug('');
+        setResolvedTiendaLanding(null);
       }
       if (parsed.route === 'producto') {
         setSelectedProduct(parsed.product);
@@ -359,6 +399,7 @@ export function App() {
         industrySlug?: SectorSlug;
         productId?: string;
         citySlug?: string;
+        tiendaSlug?: string;
       }
     ) => {
       let nextStoreFilter = storeFilter;
@@ -386,6 +427,17 @@ export function App() {
         setResolvedCityLanding(null);
       }
 
+      let targetTiendaSlug = selectedTiendaSlug;
+      if (route === 'tienda-landing') {
+        targetTiendaSlug = (options?.tiendaSlug || selectedTiendaSlug).toLowerCase();
+        setSelectedTiendaSlug(targetTiendaSlug);
+        setResolvedTiendaLanding(null);
+      } else {
+        targetTiendaSlug = '';
+        setSelectedTiendaSlug('');
+        setResolvedTiendaLanding(null);
+      }
+
       let targetProd = selectedProduct;
       if (options?.productId) {
         const found = products.find((p) => p.id === options.productId);
@@ -399,14 +451,27 @@ export function App() {
       const nextUrl =
         route === 'tienda'
           ? buildStoreUrl(nextStoreFilter)
-          : buildUrlForRoute(route, targetProd, targetIndustry, targetCitySlug);
+          : buildUrlForRoute(
+              route,
+              targetProd,
+              targetIndustry,
+              targetCitySlug,
+              targetTiendaSlug
+            );
       const currentFullUrl = `${window.location.pathname}${window.location.search}`;
       if (currentFullUrl !== nextUrl) {
         window.history.pushState({ route }, '', nextUrl);
       }
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     },
-    [selectedProduct, products, storeFilter, selectedIndustry, selectedCitySlug]
+    [
+      selectedProduct,
+      products,
+      storeFilter,
+      selectedIndustry,
+      selectedCitySlug,
+      selectedTiendaSlug
+    ]
   );
 
   const handleSelectProduct = useCallback((product: CatalogProduct) => {
@@ -505,6 +570,8 @@ export function App() {
         selectedProduct={selectedProduct}
         citySlug={selectedCitySlug}
         cityLanding={resolvedCityLanding}
+        tiendaSlug={selectedTiendaSlug}
+        tiendaLanding={resolvedTiendaLanding}
       />
       <TrackingScriptsManager routeKey={trackingRouteKey} />
       <Navbar
@@ -624,6 +691,16 @@ export function App() {
             onSelectProduct={handleSelectProduct}
             onAddToCart={handleAddToCart}
             onLandingResolved={setResolvedCityLanding}
+          />
+        )}
+
+        {activeRoute === 'tienda-landing' && (
+          <DynamicStoreLandingView
+            slug={selectedTiendaSlug}
+            onNavigate={handleNavigate}
+            onSelectProduct={handleSelectProduct}
+            onAddToCart={handleAddToCart}
+            onLandingResolved={setResolvedTiendaLanding}
           />
         )}
 

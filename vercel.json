@@ -13,6 +13,10 @@
       "destination": "/api/sitemap?type=landings"
     },
     {
+      "source": "/sitemap-tiendas.xml",
+      "destination": "/api/sitemap?type=tiendas"
+    },
+    {
       "source": "/sitemap-zonas.xml",
       "destination": "/api/sitemap?type=zonas"
     },

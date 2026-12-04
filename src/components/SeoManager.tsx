@@ -16,6 +16,8 @@ interface SeoManagerProps {
   selectedProduct: CatalogProduct;
   citySlug?: string;
   cityLanding?: DynamicLandingEntry | null;
+  tiendaSlug?: string;
+  tiendaLanding?: DynamicLandingEntry | null;
 }
 
 function upsertMetaTag(
@@ -71,7 +73,9 @@ export const SeoManager: React.FC<SeoManagerProps> = ({
   selectedIndustry,
   selectedProduct,
   citySlug,
-  cityLanding
+  cityLanding,
+  tiendaSlug,
+  tiendaLanding
 }) => {
   useEffect(() => {
     const origin =
@@ -87,6 +91,8 @@ export const SeoManager: React.FC<SeoManagerProps> = ({
       selectedProduct,
       citySlug,
       cityLanding,
+      tiendaSlug,
+      tiendaLanding,
       origin
     });
 
@@ -118,7 +124,7 @@ export const SeoManager: React.FC<SeoManagerProps> = ({
 
     upsertCanonical(canonicalUrl);
     upsertJsonLd(seo.jsonLd);
-  }, [activeRoute, storeFilter, selectedIndustry, selectedProduct, citySlug, cityLanding]);
+  }, [activeRoute, storeFilter, selectedIndustry, selectedProduct, citySlug, cityLanding, tiendaSlug, tiendaLanding]);
 
   return null;
 };

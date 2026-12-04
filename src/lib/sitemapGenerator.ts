@@ -14,6 +14,7 @@ export type SitemapGroupType =
   | 'pages'
   | 'landings'
   | 'zonas'
+  | 'tiendas'
   | 'categorias'
   | 'industrias'
   | 'productos';
@@ -63,6 +64,7 @@ export function generateSitemapIndexXml(siteUrl: string): string {
     'sitemap-pages.xml',
     'sitemap-landings.xml',
     'sitemap-zonas.xml',
+    'sitemap-tiendas.xml',
     'sitemap-categorias.xml',
     'sitemap-industrias.xml',
     'sitemap-productos.xml'
@@ -234,8 +236,13 @@ export async function generateProductosSitemapXml(options: {
   ].join('\n');
 }
 
-export async function generateZonasSitemapXml(siteUrl: string): Promise<string> {
-  const cleanSite = siteUrl.replace(/\/+$/, '');
+async function generateSupabaseDynamicSitemapXml(options: {
+  siteUrl: string;
+  tableName: string;
+  routePrefix: 'ciudades' | 'tiendas';
+  baseEntryPath: string;
+}): Promise<string> {
+  const cleanSite = options.siteUrl.replace(/\/+$/, '');
   const lastmod = todayIsoDate();
   const procEnv =
     (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } })
@@ -255,17 +262,9 @@ export async function generateZonasSitemapXml(siteUrl: string): Promise<string> 
     procEnv.SUPABASE_ANON_KEY ||
     'sb_publishable_Rus8EpxHMbTZOOnKY90eMA_QHa2EC3z'
   ).trim();
-  const tableName = (
-    procEnv.NEXT_PUBLIC_SUPABASE_LANDINGS_TABLE ||
-    procEnv.VITE_SUPABASE_LANDINGS_TABLE ||
-    procEnv.SUPABASE_LANDINGS_TABLE ||
-    'LANDING SEO'
-  )
-    .replace(/^"|"$/g, '')
-    .trim();
 
   const entries: string[] = [
-    buildUrlEntry(`${cleanSite}/zonas`, lastmod, 'daily', '0.8')
+    buildUrlEntry(`${cleanSite}${options.baseEntryPath}`, lastmod, 'daily', '0.8')
   ];
 
   if (!supabaseUrl || !supabaseKey) {
@@ -274,7 +273,7 @@ export async function generateZonasSitemapXml(siteUrl: string): Promise<string> 
 
   try {
     const endpoint = `${supabaseUrl.replace(/\/+$/, '')}/rest/v1/${encodeURIComponent(
-      tableName
+      options.tableName
     )}?select=*&limit=2000`;
     const reqHeaders: Record<string, string> = {
       apikey: supabaseKey,
@@ -326,7 +325,7 @@ export async function generateZonasSitemapXml(siteUrl: string): Promise<string> 
       ).trim();
       const cleanSlug = rawSlug
         .replace(/^https?:\/\/[^/]+/i, '')
-        .replace(/^\/?(ciudades|zonas|landing)\//i, '')
+        .replace(/^\/?(ciudades|tiendas|tienda|zonas|landing)\//i, '')
         .replace(/^\/+|\/+$/g, '')
         .toLowerCase();
 
@@ -342,7 +341,7 @@ export async function generateZonasSitemapXml(siteUrl: string): Promise<string> 
 
       entries.push(
         buildUrlEntry(
-          `${cleanSite}/ciudades/${cleanSlug}`,
+          `${cleanSite}/${options.routePrefix}/${cleanSlug}`,
           rowDate,
           'weekly',
           '0.8'
@@ -350,10 +349,52 @@ export async function generateZonasSitemapXml(siteUrl: string): Promise<string> 
       );
     }
   } catch {
-    // Return base /zonas hub entry if Supabase REST is temporarily unreachable
+    // Return base hub entry if Supabase REST is temporarily unreachable
   }
 
   return wrapUrlset(entries);
+}
+
+export async function generateZonasSitemapXml(siteUrl: string): Promise<string> {
+  const procEnv =
+    (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } })
+      .process?.env || {};
+  const tableName = (
+    procEnv.NEXT_PUBLIC_SUPABASE_LANDINGS_TABLE ||
+    procEnv.VITE_SUPABASE_LANDINGS_TABLE ||
+    procEnv.SUPABASE_LANDINGS_TABLE ||
+    'LANDING SEO'
+  )
+    .replace(/^"|"$/g, '')
+    .trim();
+
+  return generateSupabaseDynamicSitemapXml({
+    siteUrl,
+    tableName,
+    routePrefix: 'ciudades',
+    baseEntryPath: '/zonas'
+  });
+}
+
+export async function generateTiendasSitemapXml(siteUrl: string): Promise<string> {
+  const procEnv =
+    (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } })
+      .process?.env || {};
+  const tableName = (
+    procEnv.NEXT_PUBLIC_SUPABASE_TIENDAS_TABLE ||
+    procEnv.VITE_SUPABASE_TIENDAS_TABLE ||
+    procEnv.SUPABASE_TIENDAS_TABLE ||
+    'Tienda Dinamicas'
+  )
+    .replace(/^"|"$/g, '')
+    .trim();
+
+  return generateSupabaseDynamicSitemapXml({
+    siteUrl,
+    tableName,
+    routePrefix: 'tiendas',
+    baseEntryPath: '/zonas?tab=tiendas'
+  });
 }
 
 export async function generateArxemSitemapXml(options: {
@@ -378,6 +419,9 @@ export async function generateArxemSitemapXml(options: {
     case 'zonas':
     case 'ciudades':
       return generateZonasSitemapXml(siteUrl);
+    case 'tiendas':
+    case 'tienda':
+      return generateTiendasSitemapXml(siteUrl);
     case 'categorias':
     case 'categories':
       return generateCategoriasSitemapXml(siteUrl);

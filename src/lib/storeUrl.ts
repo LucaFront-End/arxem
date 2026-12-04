@@ -125,6 +125,14 @@ export function findCollectionBySegment(segment: string): StoreCollectionId {
   return hit ? hit.id : 'all';
 }
 
+export function isKnownStoreCollectionSegment(segment: string): boolean {
+  const clean = slugifyStoreSegment(segment);
+  if (!clean) return true;
+  return STORE_COLLECTIONS.some(
+    (c) => c.id === clean || c.aliases.includes(clean)
+  );
+}
+
 export function resolveStoreFilterFromNavOptions(options?: {
   pillar?: StorePillar;
   category?: string;

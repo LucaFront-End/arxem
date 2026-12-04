@@ -13,6 +13,7 @@ interface FooterProps {
       subcategory?: string;
       sector?: SectorSlug;
       citySlug?: string;
+      tiendaSlug?: string;
     }
   ) => void;
 }

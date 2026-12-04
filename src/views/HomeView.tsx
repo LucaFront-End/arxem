@@ -74,6 +74,7 @@ interface HomeViewProps {
       industrySlug?: SectorSlug;
       productId?: string;
       citySlug?: string;
+      tiendaSlug?: string;
     }
   ) => void;
   onSelectProduct: (product: CatalogProduct) => void;
