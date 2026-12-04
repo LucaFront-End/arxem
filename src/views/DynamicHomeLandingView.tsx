@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowLeft, MapPin, ShieldAlert } from 'lucide-react';
 import { HomeView } from './HomeView';
 import { getLandingBySlug, type DynamicLandingEntry } from '../lib/landingService';
@@ -34,18 +35,31 @@ export const DynamicHomeLandingView: React.FC<DynamicHomeLandingViewProps> = ({
   const [loading, setLoading] = useState(true);
   const [landing, setLanding] = useState<DynamicLandingEntry | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const lastSerializedRef = useRef<string>('');
 
   const loadLanding = useCallback(
     async (silent = false) => {
       if (!silent) {
         setLoading(true);
+        lastSerializedRef.current = '';
+        if (typeof window !== 'undefined') {
+          window.scrollTo(0, 0);
+        }
       }
       setErrorMsg(null);
       const { entry, error } = await getLandingBySlug(slug);
-      setLanding(entry);
+      const serialized = entry ? JSON.stringify(entry) : 'null';
+
+      if (!silent || serialized !== lastSerializedRef.current) {
+        lastSerializedRef.current = serialized;
+        setLanding(entry);
+        onLandingResolved?.(entry);
+      }
+
       setErrorMsg(error ?? null);
-      onLandingResolved?.(entry);
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     },
     [slug, onLandingResolved]
   );
@@ -62,6 +76,20 @@ export const DynamicHomeLandingView: React.FC<DynamicHomeLandingViewProps> = ({
       onLandingResolved?.(null);
     };
   }, [loadLanding, onLandingResolved]);
+
+  useEffect(() => {
+    if (loading || !landing) return;
+    const rafId = window.requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+    const timerId = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 250);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timerId);
+    };
+  }, [loading, landing?.slug]);
 
   if (loading) {
     return (

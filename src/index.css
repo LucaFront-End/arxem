@@ -34,8 +34,7 @@
     --ring: #38BDF8;
   }
 
-  html,
-  body {
+  html {
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
   }
@@ -44,6 +43,7 @@
     background-color: var(--background);
     color: var(--foreground);
     font-family: 'Geist', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-tap-highlight-color: transparent;
   }
 
   @media (max-width: 639px) {

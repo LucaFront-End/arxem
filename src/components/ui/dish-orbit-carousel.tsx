@@ -544,8 +544,13 @@ export function DishOrbitCarousel({
     }
     window.addEventListener("wheel", onWheel, { passive: true })
     stRef.current = trigger
+    const refreshTimer1 = window.setTimeout(() => ScrollTrigger.refresh(), 80)
+    const refreshTimer2 = window.setTimeout(() => ScrollTrigger.refresh(), 350)
+    document.fonts?.ready?.then(() => ScrollTrigger.refresh()).catch(() => {})
     return () => {
       cancelAnimationFrame(raf)
+      window.clearTimeout(refreshTimer1)
+      window.clearTimeout(refreshTimer2)
       window.removeEventListener("wheel", onWheel)
       trigger.kill()
       stRef.current = null

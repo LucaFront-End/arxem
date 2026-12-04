@@ -487,6 +487,7 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
 
     const hasEyebrow = Boolean(eyebrow);
     const hasDescription = Boolean(description);
+    const isContextualHero = hasEyebrow || hasDescription;
 
     React.useEffect(() => {
       const stage = stageRef.current!,
@@ -618,11 +619,15 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
         const font = (px: number) => `${fontWeight} ${px}px ${fontFamily}`;
         const words = headline.split(/\s+/);
         const isMobile = W < 640;
-        const maxLines = isMobile || hasEyebrow ? 3 : 2;
+        const maxLines = isMobile ? 3 : 2;
         const maxWidthRatio = isMobile ? 0.9 : 0.88;
         let size = isMobile
-            ? Math.min(W * 0.112, H * 0.082, 50)
-            : Math.min(W * (hasEyebrow ? 0.068 : 0.08), H * (hasEyebrow ? 0.115 : 0.135), hasEyebrow ? 92 : 118),
+            ? isContextualHero
+              ? Math.min(W * 0.092, H * 0.068, 38)
+              : Math.min(W * 0.112, H * 0.082, 50)
+            : isContextualHero
+              ? Math.min(W * 0.056, H * 0.095, 72)
+              : Math.min(W * 0.08, H * 0.135, 118),
           lines: string[] = [];
         for (; ;) {
           g.font = font(size);
@@ -641,7 +646,7 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
           lines.push(cur);
           if (
             (lines.length <= maxLines && lines.every((l) => g.measureText(l).width <= W * 0.92)) ||
-            size < 26
+            size < (isContextualHero ? 20 : 26)
           )
             break;
           size *= 0.92;
@@ -655,12 +660,10 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
         } catch { }
         const lh = size * 1.04,
           top =
-            (isMobile
-              ? hasEyebrow
-                ? H * 0.21
-                : H * 0.175
-              : hasEyebrow
-                ? H * 0.275
+            (isContextualHero
+              ? H * 0.195
+              : isMobile
+                ? H * 0.175
                 : H * 0.26) -
             ((lines.length - 1) * lh) / 2;
         lines.forEach((l, i) => g.fillText(l, W / 2, top + i * lh));
@@ -707,18 +710,24 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
         const presetMeta = smoothPreset;
         const isSlab = cfg.shapeMode === "slab";
         const isMobile = W < 640;
-        const R = isMobile
-          ? Math.min(W * 0.245, H * 0.17, 128)
-          : Math.min(W * 0.155, H * 0.22, 205);
-        const C: V2 = isMobile
-          ? [
-              W * 0.5,
-              Math.min(H * (hasDescription ? 0.45 : 0.49), Math.max(H * 0.39, textBottom + R * 0.65)),
-            ]
-          : [
-              W * 0.5,
-              Math.min(H * (hasDescription ? 0.49 : 0.54), Math.max(H * 0.43, textBottom + R * 0.62)),
-            ];
+        const R = isContextualHero
+          ? isMobile
+            ? Math.min(W * 0.195, H * 0.13, 96)
+            : Math.min(W * 0.115, H * 0.155, 142)
+          : isMobile
+            ? Math.min(W * 0.245, H * 0.17, 128)
+            : Math.min(W * 0.155, H * 0.22, 205);
+        const C: V2 = isContextualHero
+          ? [W * 0.5, (textBottom + H * (isMobile ? 0.68 : 0.73)) * 0.5]
+          : isMobile
+            ? [
+                W * 0.5,
+                Math.min(H * 0.49, Math.max(H * 0.40, textBottom + R * 0.7)),
+              ]
+            : [
+                W * 0.5,
+                Math.min(H * 0.54, Math.max(H * 0.44, textBottom + R * 0.66)),
+              ];
 
         if (isSlab) {
           // Rectangular Lead Glass Window Pane (morphs thickness, width & tilt per glass preset)
@@ -847,8 +856,9 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
       };
       const onScroll = () => {
         if (!effectiveScrollRotate) return;
+        const stickyOffset = isContextualHero ? (window.innerWidth < 640 ? 64 : 72) : 0;
         const r = outerRef.current!.getBoundingClientRect();
-        SCR = Math.min(1, Math.max(0, -r.top / (window.innerHeight * 0.7)));
+        SCR = Math.min(1, Math.max(0, (stickyOffset - r.top) / (window.innerHeight * 0.7)));
         setCopy();
       };
 
@@ -1011,7 +1021,11 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
       >
         <div
           ref={stageRef}
-          className={`sticky top-0 h-[calc(100svh-84px)] sm:h-[100svh] min-h-[560px] sm:min-h-[640px] w-full overflow-hidden ${isDarkStage ? "bg-[#0A0E14] text-white" : "bg-background text-foreground"
+          className={`sticky ${
+            isContextualHero
+              ? "top-[64px] sm:top-[72px] h-[calc(100svh-64px)] sm:h-[calc(100svh-72px)] min-h-[520px] sm:min-h-[600px]"
+              : "top-0 h-[calc(100svh-84px)] sm:h-[100svh] min-h-[560px] sm:min-h-[640px]"
+          } w-full overflow-hidden ${isDarkStage ? "bg-[#0A0E14] text-white" : "bg-background text-foreground"
             }`}
           style={{ fontFamily }}
         >
@@ -1029,15 +1043,29 @@ export const GlassPrismHero = React.forwardRef<GlassPrismHeroHandle, GlassPrismH
 
           <div ref={copyRef} className="pointer-events-none absolute inset-0">
             {eyebrow && (
-              <div className={`pointer-events-auto absolute inset-x-0 top-[4.5vh] flex justify-center px-4 ${fade}`}>
+              <div
+                className={`pointer-events-auto absolute inset-x-0 ${
+                  isContextualHero ? "top-3 sm:top-4 z-10" : "top-[4.5vh]"
+                } flex justify-center px-4 ${fade}`}
+              >
                 {eyebrow}
               </div>
             )}
 
-            <div className="absolute inset-0 flex flex-col items-center justify-end px-4 sm:px-5 pb-[max(84px,11vh)] sm:pb-[max(8vh,68px)] text-center">
+            <div
+              className={`absolute inset-0 flex flex-col items-center justify-end px-4 sm:px-5 ${
+                isContextualHero
+                  ? "pb-5 sm:pb-7"
+                  : "pb-[max(84px,11vh)] sm:pb-[max(8vh,68px)]"
+              } text-center`}
+            >
               {description && (
                 <div
-                  className={`pointer-events-auto m-0 mb-3.5 max-w-[660px] text-[13px] sm:text-[15px] leading-[20px] sm:leading-[24px] tracking-[-0.015em] ${isDarkStage ? "text-white/75" : "text-muted-foreground"
+                  className={`pointer-events-auto m-0 ${
+                    isContextualHero
+                      ? "mb-2.5 max-w-[640px] text-[12.5px] sm:text-[14px] leading-[18px] sm:leading-[21px] line-clamp-2"
+                      : "mb-3.5 max-w-[660px] text-[13px] sm:text-[15px] leading-[20px] sm:leading-[24px]"
+                  } tracking-[-0.015em] ${isDarkStage ? "text-white/75" : "text-muted-foreground"
                     } ${fade} delay-100`}
                 >
                   {description}

@@ -239,8 +239,12 @@ export const AboutStickyScroll: React.FC<AboutStickyScrollProps> = ({
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleScroll, { passive: true });
     handleScroll();
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+    };
   }, []);
 
   const scrollToChapter = (index: number) => {
@@ -276,7 +280,7 @@ export const AboutStickyScroll: React.FC<AboutStickyScrollProps> = ({
       ref={containerRef}
       className="relative bg-[#F7F7F4] border-t border-[#0D1117]/[0.06] lg:h-[230vh]"
     >
-      <div className="lg:sticky lg:top-0 lg:h-screen w-full overflow-hidden flex items-center py-16 lg:py-0">
+      <div className="lg:sticky lg:top-0 lg:h-screen lg:pt-14 w-full overflow-hidden flex items-center py-16 lg:py-0">
         {/* Whisper-quiet geometric SVG background */}
         <MinimalBackgroundSvg
           chapterIndex={activeIndex}

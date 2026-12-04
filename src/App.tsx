@@ -325,7 +325,7 @@ export function App() {
       if (parsed.route === 'producto') {
         setSelectedProduct(parsed.product);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -404,9 +404,9 @@ export function App() {
       if (currentFullUrl !== nextUrl) {
         window.history.pushState({ route }, '', nextUrl);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
     },
-    [selectedProduct, products, storeFilter, selectedIndustry]
+    [selectedProduct, products, storeFilter, selectedIndustry, selectedCitySlug]
   );
 
   const handleSelectProduct = useCallback((product: CatalogProduct) => {
@@ -417,7 +417,7 @@ export function App() {
     if (currentFullUrl !== nextUrl) {
       window.history.pushState({ route: 'producto', productId: product.id }, '', nextUrl);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }, []);
 
   const handleAddToCart = (
