@@ -14,6 +14,8 @@ interface FooterProps {
       sector?: SectorSlug;
       citySlug?: string;
       tiendaSlug?: string;
+      vidrioSlug?: string;
+      laminaSlug?: string;
     }
   ) => void;
 }

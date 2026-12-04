@@ -419,11 +419,31 @@ export function updateQuoteInCMS(
   return updatedRecord;
 }
 
+let activeWhatsAppPageHook = '';
+
+export function setActivePageWhatsAppHook(hook: string | null | undefined) {
+  const clean = String(hook || '').replace(/\s+/g, ' ').trim();
+  if (clean === activeWhatsAppPageHook) return;
+  activeWhatsAppPageHook = clean;
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('arxem-wa-hook-updated'));
+  }
+}
+
+export function getActivePageWhatsAppHook(): string {
+  return activeWhatsAppPageHook;
+}
+
 export function ensureSwPrefix(message: string): string {
   const trimmed = String(message || '').trim();
-  if (!trimmed) return 'SW- Hola ARXEM®';
-  if (/^SW\s*-/i.test(trimmed)) return trimmed;
-  return `SW- ${trimmed}`;
+  const body = trimmed.replace(/^SW\s*-\s*/i, '').trim() || 'Hola ARXEM®';
+  if (
+    activeWhatsAppPageHook &&
+    !body.toLowerCase().includes(activeWhatsAppPageHook.toLowerCase())
+  ) {
+    return `SW- [${activeWhatsAppPageHook}] ${body}`;
+  }
+  return `SW- ${body}`;
 }
 
 export function buildArxemWhatsAppUrl(message: string): string {

@@ -1,11 +1,13 @@
 import {
   DEFAULT_LANDINGS_TABLE,
   DEFAULT_TIENDAS_TABLE,
+  DEFAULT_VIDRIOS_TABLE,
+  DEFAULT_LAMINAS_TABLE,
   isSupabaseConfigured,
   supabase,
 } from './supabase';
 
-export type DynamicLandingKind = 'ciudad' | 'tienda';
+export type DynamicLandingKind = 'ciudad' | 'tienda' | 'vidrio' | 'lamina';
 
 export interface DynamicFaqItem {
   question: string;
@@ -26,6 +28,7 @@ export interface DynamicLandingEntry {
   metaTitle: string;
   metaDescription: string;
   keywords: string;
+  fraseBusqueda: string;
   activo: boolean;
   updatedAt?: string;
   kind?: DynamicLandingKind;
@@ -182,14 +185,26 @@ export function normalizeLandingData(
     rawCiudad || inferCityFromTitleOrSlug(rawTitle, rawSlug);
 
   const isTienda = kind === 'tienda';
+  const isVidrio = kind === 'vidrio';
+  const isLamina = kind === 'lamina';
+  const defaultSlugPrefix = isTienda
+    ? 'tienda-de-equipo-para-rayos-x-en'
+    : isVidrio
+      ? 'cotizacion-de-vidrios-emplomados-en'
+      : isLamina
+        ? 'cotizacion-de-laminas-de-plomo-en'
+        : 'vidrios-emplomados-en';
   const rawComputedSlug =
     rawSlug ||
     (rawTitle
       ? slugifyLandingText(rawTitle)
-      : `${isTienda ? 'tienda-de-equipo-para-rayos-x-en' : 'vidrios-emplomados-en'}-${slugifyLandingText(ciudad)}`);
+      : `${defaultSlugPrefix}-${slugifyLandingText(ciudad)}`);
   const cleanSlug = rawComputedSlug
     .replace(/^https?:\/\/[^/]+/i, '')
-    .replace(/^\/?(ciudades|tiendas|tienda|zonas|landing)\//i, '')
+    .replace(
+      /^\/?(ciudades|tiendas|tienda|vidrios|vidrio-personalizado|laminas|blindaje-personalizado|zonas|landing)\//i,
+      ''
+    )
     .replace(/^\/+|\/+$/g, '')
     .toLowerCase();
 
@@ -198,12 +213,20 @@ export function normalizeLandingData(
   const estado = rawEstado || 'México';
   const defaultTitle = isTienda
     ? `Tienda de Equipo para Rayos X en ${ciudad}`
-    : `Vidrios Emplomados en ${ciudad}`;
+    : isVidrio
+      ? `Cotización de Vidrios Emplomados en ${ciudad}`
+      : isLamina
+        ? `Cotización de Láminas de Plomo en ${ciudad}`
+        : `Vidrios Emplomados en ${ciudad}`;
   const title = replaceCityToken(rawTitle || defaultTitle, ciudad);
 
   const defaultHook = isTienda
     ? `Tienda de Equipo para Rayos X en ${ciudad}.`
-    : `Vidrio emplomado certificado para rayos X en ${ciudad}.`;
+    : isVidrio
+      ? `Cotización de Vidrios Emplomados para Rayos X en ${ciudad}.`
+      : isLamina
+        ? `Cotización de Láminas de Plomo para Rayos X en ${ciudad}.`
+        : `Vidrio emplomado certificado para rayos X en ${ciudad}.`;
   const rawHook = pickField(raw, [
     'hook',
     'Hook',
@@ -221,7 +244,11 @@ export function normalizeLandingData(
 
   const defaultExcerpt = isTienda
     ? `Catálogo clínico y equipamiento de protección radiológica certificado NOM-229-SSA1 con envío asegurado a ${ciudad}, ${estado}.`
-    : `Protección radiológica certificada NOM-229-SSA1-2002 con entrega asegurada en caja de madera para hospitales, clínicas y consultorios en ${ciudad}, ${estado}.`;
+    : isVidrio
+      ? `Cotiza vidrios emplomados de 0.5 mm, 0.8 mm, 8 mm, 10 mm y 12 mm a medida o estándar con entrega en caja de madera en ${ciudad}, ${estado}.`
+      : isLamina
+        ? `Calcula e integra láminas y rollos de plomo al 99.9% de pureza para blindaje radiológico bajo norma NOM-229-SSA1 en ${ciudad}, ${estado}.`
+        : `Protección radiológica certificada NOM-229-SSA1-2002 con entrega asegurada en caja de madera para hospitales, clínicas y consultorios en ${ciudad}, ${estado}.`;
   const rawExcerpt = pickField(raw, [
     'Excerpt',
     'excerpt',
@@ -304,6 +331,15 @@ export function normalizeLandingData(
     'Keywords',
     'palabras_clave',
   ]);
+  const defaultFrase = isLamina
+    ? 'láminas de plomo para rayos X'
+    : isVidrio
+      ? 'vidrios emplomados para rayos X'
+      : isTienda
+        ? 'equipo de protección radiológica'
+        : 'vidrios emplomados';
+  const fraseBusqueda = replaceCityToken(rawKeywords || defaultFrase, ciudad);
+
   const keywords = replaceCityToken(
     rawKeywords ||
       `vidrio emplomado ${ciudad}, blindaje rayos x ${ciudad}, mirilla emplomada ${estado}, arxem ${ciudad}, proteccion radiologica ${ciudad}`,
@@ -327,10 +363,95 @@ export function normalizeLandingData(
     metaTitle,
     metaDescription,
     keywords,
+    fraseBusqueda,
     activo: true,
     updatedAt: updatedAt || undefined,
     kind,
   };
+}
+
+export function formatLandingUbicacion(ciudad: string, estado: string): string {
+  const c = (ciudad || '').trim();
+  const e = (estado || '').trim();
+  if (!c) return e || 'México';
+  if (!e || c.toLowerCase().includes(e.toLowerCase())) return c;
+  return `${c}, ${e}`;
+}
+
+export function buildGlassFaqItems(
+  entry: Pick<DynamicLandingEntry, 'ciudad' | 'estado' | 'fraseBusqueda'>
+): DynamicFaqItem[] {
+  const c = (entry.ciudad || 'México').trim();
+  const ubicacion = formatLandingUbicacion(c, entry.estado);
+  const frase = (entry.fraseBusqueda || 'vidrios emplomados para rayos X').trim();
+
+  return [
+    {
+      question: `¿Dónde comprar vidrios emplomados para rayos X en ${ubicacion}?`,
+      answer: `Si buscas ${frase} en ${ubicacion}, en ARXEM Protección Contra Rayos X contamos con diferentes formatos y dimensiones de cristales emplomados para hospitales, clínicas, consultorios dentales y proyectos de blindaje radiológico.`,
+    },
+    {
+      question: `¿Cuánto cuesta un vidrio emplomado en ${c}?`,
+      answer: `El precio de los vidrios emplomados depende de sus dimensiones, espesor y equivalencia en plomo. En ARXEM puedes consultar nuestros precios en línea y solicitar una cotización personalizada con entrega en ${ubicacion}.`,
+    },
+    {
+      question: `¿Puedo solicitar vidrios emplomados a medida en ${c}?`,
+      answer: `Sí, contamos con opciones de medidas personalizadas de vidrios emplomados para ventanas de observación, salas de rayos X y cabinas de control. Atendemos proyectos de protección radiológica en ${ubicacion} y todo México.`,
+    },
+    {
+      question: `¿Cómo se realiza el envío de vidrios emplomados a ${ubicacion}?`,
+      answer: `En ARXEM realizamos envíos de cristales emplomados a ${c} mediante embalajes especializados en cajas de madera y con seguro de transporte, sujeto a las condiciones de cobertura, para proteger tu producto durante el traslado.`,
+    },
+    {
+      question: `¿ARXEM suministra vidrios emplomados para empresas y hospitales en ${c}?`,
+      answer: `Sí, somos especialistas en el suministro de vidrios emplomados para constructoras, arquitectos, distribuidores, hospitales, clínicas y centros de diagnóstico en ${ubicacion}. Ofrecemos atención especializada y cotizaciones para proyectos individuales y compras por volumen.`,
+    },
+  ];
+}
+
+export function buildLeadSheetFaqItems(
+  entry: Pick<DynamicLandingEntry, 'ciudad' | 'estado' | 'fraseBusqueda'>
+): DynamicFaqItem[] {
+  const c = (entry.ciudad || 'México').trim();
+  const e = (entry.estado || '').trim();
+  const ubicacion = formatLandingUbicacion(c, e);
+  const cityAndState = e && !c.toLowerCase().includes(e.toLowerCase()) ? `${c}, ${e}` : ubicacion;
+  const frase = (entry.fraseBusqueda || 'láminas de plomo para rayos X').trim();
+
+  return [
+    {
+      question: `¿Dónde comprar láminas de plomo para rayos X en ${ubicacion}?`,
+      answer: `Si buscas ${frase} en ${ubicacion}, en ARXEM Protección Contra Rayos X contamos con diferentes formatos y espesores de láminas de plomo para el blindaje radiológico de hospitales, clínicas, consultorios y salas de diagnóstico.`,
+    },
+    {
+      question: `¿Cuál es el precio de las láminas de plomo en ${c}?`,
+      answer: `El precio de las placas de plomo depende de sus dimensiones, espesor, peso y cantidad requerida. Consulta nuestros precios en línea o solicita una cotización personalizada para tu proyecto de protección radiológica en ${ubicacion}.`,
+    },
+    {
+      question: `¿Qué espesores y medidas de láminas de plomo están disponibles en ${c}?`,
+      answer: `En ARXEM manejamos diferentes dimensiones y espesores de láminas de plomo para proyectos de blindaje radiológico en ${ubicacion}. La selección del material debe realizarse conforme a las especificaciones técnicas y al cálculo de blindaje de cada instalación.`,
+    },
+    {
+      question: `¿Cómo calcular cuántas láminas de plomo necesito para mi proyecto en ${c}?`,
+      answer: `Utiliza nuestra calculadora de láminas de plomo para estimar la cantidad de placas y la inversión necesaria para tu proyecto en ${ubicacion}, considerando las dimensiones del espacio, altura, formato de las placas y porcentaje de traslape. La cantidad definitiva deberá validarse conforme al diseño de blindaje radiológico.`,
+    },
+    {
+      question: `¿Realizan ventas por volumen y envíos de láminas de plomo a ${ubicacion}?`,
+      answer: `Sí, en ARXEM suministramos láminas de plomo a constructoras, distribuidores, hospitales, clínicas y empresas especializadas en protección radiológica. Contamos con envíos a ${cityAndState}, y a toda la República Mexicana.`,
+    },
+  ];
+}
+
+export function buildLandingFaqItems(
+  entry: Pick<DynamicLandingEntry, 'ciudad' | 'estado' | 'fraseBusqueda' | 'kind'>
+): DynamicFaqItem[] {
+  if (entry.kind === 'vidrio') {
+    return buildGlassFaqItems(entry);
+  }
+  if (entry.kind === 'lamina') {
+    return buildLeadSheetFaqItems(entry);
+  }
+  return buildCityFaqItems(entry.ciudad);
 }
 
 export function buildCityFaqItems(ciudad: string): DynamicFaqItem[] {
@@ -398,7 +519,17 @@ const CANDIDATE_SCHEMAS: SchemaColumnMap[] = [
 const resolvedSchemaCache = new Map<string, SchemaColumnMap>();
 
 function resolveTableForKind(kind: DynamicLandingKind = 'ciudad'): string {
-  return kind === 'tienda' ? DEFAULT_TIENDAS_TABLE : DEFAULT_LANDINGS_TABLE;
+  switch (kind) {
+    case 'tienda':
+      return DEFAULT_TIENDAS_TABLE;
+    case 'vidrio':
+      return DEFAULT_VIDRIOS_TABLE;
+    case 'lamina':
+      return DEFAULT_LAMINAS_TABLE;
+    case 'ciudad':
+    default:
+      return DEFAULT_LANDINGS_TABLE;
+  }
 }
 
 function formatSupabaseError(
@@ -493,6 +624,58 @@ function getPreviewTiendaFallbackEntries(): DynamicLandingEntry[] {
   });
 }
 
+function getPreviewVidrioFallbackEntries(): DynamicLandingEntry[] {
+  return PREVIEW_CITIES.map(({ ciudad, estado }) => {
+    const slug = `cotizacion-de-vidrios-emplomados-en-${slugifyLandingText(ciudad)}`;
+    return normalizeLandingData(
+      {
+        id: `preview-vidrio-${slug}`,
+        slug,
+        title: `Cotización de Vidrios Emplomados en ${ciudad}`,
+        ciudad,
+        estado,
+        hook: `Cotización de Vidrios Emplomados para Rayos X en ${ciudad}`,
+        excerpt: `Solicita tu cotización de cristales emplomados en 0.5 mm, 0.8 mm, 8 mm, 10 mm y 12 mm con envío en caja de madera a ${ciudad}, ${estado}.`,
+        activo: true,
+      },
+      'vidrio'
+    )!;
+  });
+}
+
+function getPreviewLaminaFallbackEntries(): DynamicLandingEntry[] {
+  return PREVIEW_CITIES.map(({ ciudad, estado }) => {
+    const slug = `cotizacion-de-laminas-de-plomo-en-${slugifyLandingText(ciudad)}`;
+    return normalizeLandingData(
+      {
+        id: `preview-lamina-${slug}`,
+        slug,
+        title: `Cotización de Láminas de Plomo en ${ciudad}`,
+        ciudad,
+        estado,
+        hook: `Cotización de Láminas de Plomo para Rayos X en ${ciudad}`,
+        excerpt: `Calcula e integra láminas y rollos de plomo al 99.9% de pureza para muros y salas de rayos X en ${ciudad}, ${estado}.`,
+        activo: true,
+      },
+      'lamina'
+    )!;
+  });
+}
+
+function getPreviewSourceForKind(kind: DynamicLandingKind): DynamicLandingEntry[] {
+  switch (kind) {
+    case 'tienda':
+      return getPreviewTiendaFallbackEntries();
+    case 'vidrio':
+      return getPreviewVidrioFallbackEntries();
+    case 'lamina':
+      return getPreviewLaminaFallbackEntries();
+    case 'ciudad':
+    default:
+      return getPreviewFallbackEntries();
+  }
+}
+
 // ============================================================================
 // LECTURA EN TIEMPO REAL DESDE SUPABASE
 // ============================================================================
@@ -502,7 +685,10 @@ export async function getLandingBySlug(
   kind: DynamicLandingKind = 'ciudad'
 ): Promise<{ entry: DynamicLandingEntry | null; isDemo: boolean; error?: string }> {
   const cleanSlug = decodeURIComponent(slug || '')
-    .replace(/^\/?(ciudades|tiendas|tienda|zonas|landing)\//i, '')
+    .replace(
+      /^\/?(ciudades|tiendas|tienda|vidrios|vidrio-personalizado|laminas|blindaje-personalizado|zonas|landing)\//i,
+      ''
+    )
     .replace(/^\/+|\/+$/g, '')
     .toLowerCase();
 
@@ -511,8 +697,7 @@ export async function getLandingBySlug(
   }
 
   if (!isSupabaseConfigured || !supabase) {
-    const source =
-      kind === 'tienda' ? getPreviewTiendaFallbackEntries() : getPreviewFallbackEntries();
+    const source = getPreviewSourceForKind(kind);
     const match = source.find((item) => item.slug.toLowerCase() === cleanSlug);
     return { entry: match ?? null, isDemo: true };
   }
@@ -565,6 +750,14 @@ export function getTiendaBySlug(slug: string) {
   return getLandingBySlug(slug, 'tienda');
 }
 
+export function getVidrioBySlug(slug: string) {
+  return getLandingBySlug(slug, 'vidrio');
+}
+
+export function getLaminaBySlug(slug: string) {
+  return getLandingBySlug(slug, 'lamina');
+}
+
 export async function getLandingsHub({
   page = 1,
   pageSize = 24,
@@ -573,8 +766,7 @@ export async function getLandingsHub({
   kind = 'ciudad',
 }: LandingsHubQuery = {}): Promise<LandingsHubResult> {
   if (!isSupabaseConfigured || !supabase) {
-    const all =
-      kind === 'tienda' ? getPreviewTiendaFallbackEntries() : getPreviewFallbackEntries();
+    const all = getPreviewSourceForKind(kind);
     const normalizedSearch = search.trim().toLowerCase();
     const filtered = all.filter((item) => {
       if (stateFilter && !item.estado.toLowerCase().includes(stateFilter.toLowerCase())) {
@@ -667,9 +859,7 @@ export async function getAllLandingsForSitemap(
   kind: DynamicLandingKind = 'ciudad'
 ): Promise<DynamicLandingEntry[]> {
   if (!isSupabaseConfigured || !supabase) {
-    return kind === 'tienda'
-      ? getPreviewTiendaFallbackEntries()
-      : getPreviewFallbackEntries();
+    return getPreviewSourceForKind(kind);
   }
 
   const tableName = resolveTableForKind(kind);

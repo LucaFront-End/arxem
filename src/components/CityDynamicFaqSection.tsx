@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { ChevronDown, MessageCircle, Ruler, ShieldCheck, ArrowUpRight } from 'lucide-react';
-import { buildCityFaqItems, type DynamicLandingEntry } from '../lib/landingService';
+import {
+  buildLandingFaqItems,
+  formatLandingUbicacion,
+  type DynamicLandingEntry,
+} from '../lib/landingService';
 import { openWhatsAppWithQuote } from '../data/taxonomyData';
 
 interface CityDynamicFaqSectionProps {
@@ -15,7 +19,10 @@ export const CityDynamicFaqSection: React.FC<CityDynamicFaqSectionProps> = ({
   onOpenZonas,
 }) => {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
-  const faqItems = buildCityFaqItems(landing.ciudad);
+  const faqItems = buildLandingFaqItems(landing);
+  const ubicacion = formatLandingUbicacion(landing.ciudad, landing.estado);
+  const isVidrio = landing.kind === 'vidrio';
+  const isLamina = landing.kind === 'lamina';
 
   return (
     <section
@@ -28,7 +35,7 @@ export const CityDynamicFaqSection: React.FC<CityDynamicFaqSectionProps> = ({
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-black/10 shadow-xs mb-4">
             <ShieldCheck className="w-3.5 h-3.5 text-[#0055FF]" />
             <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-black/65">
-              Preguntas Frecuentes · {landing.ciudad}, {landing.estado}
+              Preguntas Frecuentes · {ubicacion}
             </span>
           </div>
 
@@ -103,16 +110,22 @@ export const CityDynamicFaqSection: React.FC<CityDynamicFaqSectionProps> = ({
         <div className="mt-10 sm:mt-12 p-6 sm:p-8 rounded-3xl bg-[#0D1117] text-white flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="max-w-xl">
             <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-blue-400">
-              Cobertura Activa en {landing.ciudad}, {landing.estado}
+              Cobertura Activa en {ubicacion}
             </span>
             <h3
               style={{ fontFamily: "'Outfit', sans-serif" }}
               className="mt-1.5 text-xl sm:text-2xl font-bold text-white"
             >
-              ¿Necesitas cotizar vidrio emplomado o blindaje para un proyecto en {landing.ciudad}?
+              {isLamina
+                ? `¿Necesitas cuantificar láminas de plomo para tu proyecto en ${landing.ciudad}?`
+                : isVidrio
+                  ? `¿Necesitas cotizar vidrios emplomados a medida o estándar en ${landing.ciudad}?`
+                  : `¿Necesitas cotizar vidrio emplomado o blindaje para un proyecto en ${landing.ciudad}?`}
             </h3>
             <p className="mt-2 text-sm text-white/65">
-              Te asesoramos con medidas estándar, cortes a la orden, equivalencia en plomo y envío asegurado en caja de madera.
+              {isLamina
+                ? 'Te asesoramos con rollos y placas en 0.5 mm, 1.0 mm, 1.5 mm, 2.0 mm o corte especial con entrega asegurada a obra.'
+                : 'Te asesoramos con medidas estándar, cortes a la orden, equivalencia en plomo y envío asegurado en caja de madera.'}
             </p>
           </div>
 
@@ -121,7 +134,9 @@ export const CityDynamicFaqSection: React.FC<CityDynamicFaqSectionProps> = ({
               type="button"
               onClick={() =>
                 openWhatsAppWithQuote(
-                  `Hola, necesito cotizar vidrio emplomado para rayos X en ${landing.ciudad}, ${landing.estado}.`
+                  isLamina
+                    ? `Hola, necesito cotizar láminas de plomo para blindaje radiológico en ${ubicacion}.`
+                    : `Hola, necesito cotizar vidrio emplomado para rayos X en ${ubicacion}.`
                 )
               }
               className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white text-[#0D1117] text-xs font-bold uppercase tracking-wider hover:bg-white/90 transition-colors"
@@ -136,7 +151,11 @@ export const CityDynamicFaqSection: React.FC<CityDynamicFaqSectionProps> = ({
               className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-white/20 text-white text-xs font-bold uppercase tracking-wider hover:bg-white/10 transition-colors"
             >
               <Ruler className="w-4 h-4 text-blue-400" />
-              Medida Personalizada
+              {isLamina
+                ? 'Ir a Calculadora 3D'
+                : isVidrio
+                  ? 'Configurar Vidrio 3D'
+                  : 'Medida Personalizada'}
             </button>
 
             <button

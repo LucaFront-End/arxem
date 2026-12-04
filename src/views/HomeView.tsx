@@ -75,6 +75,8 @@ interface HomeViewProps {
       productId?: string;
       citySlug?: string;
       tiendaSlug?: string;
+      vidrioSlug?: string;
+      laminaSlug?: string;
     }
   ) => void;
   onSelectProduct: (product: CatalogProduct) => void;

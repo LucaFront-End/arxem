@@ -134,6 +134,13 @@ export const WixChatWidget: React.FC = () => {
   });
   const [fieldErrors, setFieldErrors] = useState<LeadFieldErrors>({});
   const [initError, setInitError] = useState('');
+  const [, setWaTick] = useState(0);
+
+  useEffect(() => {
+    const onWaHook = () => setWaTick((n) => n + 1);
+    window.addEventListener('arxem-wa-hook-updated', onWaHook);
+    return () => window.removeEventListener('arxem-wa-hook-updated', onWaHook);
+  }, []);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);

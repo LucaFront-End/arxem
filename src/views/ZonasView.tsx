@@ -19,6 +19,8 @@ import {
 import {
   DEFAULT_LANDINGS_TABLE,
   DEFAULT_TIENDAS_TABLE,
+  DEFAULT_VIDRIOS_TABLE,
+  DEFAULT_LAMINAS_TABLE,
   isSupabaseConfigured,
 } from '../lib/supabase';
 import { type ActiveRoute } from '../components/Navbar';
@@ -36,6 +38,8 @@ interface ZonasViewProps {
       productId?: string;
       citySlug?: string;
       tiendaSlug?: string;
+      vidrioSlug?: string;
+      laminaSlug?: string;
     }
   ) => void;
 }
@@ -45,11 +49,18 @@ const PAGE_SIZE = 24;
 export const ZonasView: React.FC<ZonasViewProps> = ({ onNavigate }) => {
   const [hubKind, setHubKind] = useState<DynamicLandingKind>(() => {
     if (typeof window === 'undefined') return 'ciudad';
+    const cleanPath = window.location.pathname.replace(/\/+$/, '');
     const params = new URLSearchParams(window.location.search);
-    if (window.location.pathname.replace(/\/+$/, '') === '/tiendas') {
+    if (cleanPath === '/tiendas' || params.get('tab') === 'tiendas') {
       return 'tienda';
     }
-    return params.get('tab') === 'tiendas' ? 'tienda' : 'ciudad';
+    if (cleanPath === '/vidrios' || params.get('tab') === 'vidrios') {
+      return 'vidrio';
+    }
+    if (cleanPath === '/laminas' || params.get('tab') === 'laminas') {
+      return 'lamina';
+    }
+    return 'ciudad';
   });
   const [items, setItems] = useState<DynamicLandingEntry[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -141,8 +152,8 @@ export const ZonasView: React.FC<ZonasViewProps> = ({ onNavigate }) => {
             Directorio dinámico de ciudades y estados donde distribuimos vidrios emplomados certificados (1.6 – 3.2 mm Pb), equipos de rayos X y blindaje radiológico con entrega asegurada en todo México.
           </p>
 
-          {/* Repeater Hub Switcher: Landings Home vs Tiendas */}
-          <div className="mt-6 inline-flex flex-wrap gap-2 p-1.5 rounded-full bg-white border border-black/10 shadow-xs">
+          {/* Repeater Hub Switcher: 4 tablas dinámicas */}
+          <div className="mt-6 inline-flex flex-wrap gap-2 p-1.5 rounded-2xl sm:rounded-full bg-white border border-black/10 shadow-xs">
             <button
               type="button"
               onClick={() => handleTabSwitch('ciudad')}
@@ -152,7 +163,7 @@ export const ZonasView: React.FC<ZonasViewProps> = ({ onNavigate }) => {
                   : 'text-black/65 hover:text-[#0D1117]'
               }`}
             >
-              Landings Regionales (Vidrios y Blindaje)
+              Landings Home
             </button>
             <button
               type="button"
@@ -163,7 +174,29 @@ export const ZonasView: React.FC<ZonasViewProps> = ({ onNavigate }) => {
                   : 'text-black/65 hover:text-[#0D1117]'
               }`}
             >
-              Tiendas Regionales (Equipos y Rayos X)
+              Tiendas Rayos X
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTabSwitch('vidrio')}
+              className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
+                hubKind === 'vidrio'
+                  ? 'bg-[#0052FF] text-white shadow-xs'
+                  : 'text-black/65 hover:text-[#0D1117]'
+              }`}
+            >
+              Vidrios Emplomados
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTabSwitch('lamina')}
+              className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
+                hubKind === 'lamina'
+                  ? 'bg-[#0052FF] text-white shadow-xs'
+                  : 'text-black/65 hover:text-[#0D1117]'
+              }`}
+            >
+              Láminas de Plomo
             </button>
           </div>
         </div>
@@ -183,7 +216,13 @@ export const ZonasView: React.FC<ZonasViewProps> = ({ onNavigate }) => {
                   Conecta <code className="text-blue-300">NEXT_PUBLIC_SUPABASE_URL</code> y{' '}
                   <code className="text-blue-300">NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</code> apuntando a tus tablas{' '}
                   <code className="text-blue-300">
-                    {hubKind === 'tienda' ? DEFAULT_TIENDAS_TABLE : DEFAULT_LANDINGS_TABLE}
+                    {hubKind === 'tienda'
+                      ? DEFAULT_TIENDAS_TABLE
+                      : hubKind === 'vidrio'
+                        ? DEFAULT_VIDRIOS_TABLE
+                        : hubKind === 'lamina'
+                          ? DEFAULT_LAMINAS_TABLE
+                          : DEFAULT_LANDINGS_TABLE}
                   </code>{' '}
                   para sincronizar en tiempo real cada fila agregada, editada o eliminada.
                 </p>
@@ -338,18 +377,36 @@ export const ZonasView: React.FC<ZonasViewProps> = ({ onNavigate }) => {
           /* Repeater Grid */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {items.map((item) => {
-              const isTienda = hubKind === 'tienda';
-              const targetPath = isTienda
-                ? `/tiendas/${item.slug}`
-                : `/ciudades/${item.slug}`;
+              const prefix =
+                hubKind === 'tienda'
+                  ? 'tiendas'
+                  : hubKind === 'vidrio'
+                    ? 'vidrios'
+                    : hubKind === 'lamina'
+                      ? 'laminas'
+                      : 'ciudades';
+              const targetPath = `/${prefix}/${item.slug}`;
+              const ctaText =
+                hubKind === 'tienda'
+                  ? `Abrir tienda en ${item.ciudad}`
+                  : hubKind === 'vidrio'
+                    ? `Cotizar vidrio en ${item.ciudad}`
+                    : hubKind === 'lamina'
+                      ? `Cotizar láminas en ${item.ciudad}`
+                      : `Ver landing de ${item.ciudad}`;
+
               return (
                 <a
                   key={item.slug}
                   href={targetPath}
                   onClick={(e) => {
                     e.preventDefault();
-                    if (isTienda) {
+                    if (hubKind === 'tienda') {
                       onNavigate('tienda-landing', { tiendaSlug: item.slug });
+                    } else if (hubKind === 'vidrio') {
+                      onNavigate('vidrio-landing', { vidrioSlug: item.slug });
+                    } else if (hubKind === 'lamina') {
+                      onNavigate('lamina-landing', { laminaSlug: item.slug });
                     } else {
                       onNavigate('ciudad-landing', { citySlug: item.slug });
                     }
@@ -363,9 +420,8 @@ export const ZonasView: React.FC<ZonasViewProps> = ({ onNavigate }) => {
                         {item.estado}
                       </span>
                       <span className="text-[11px] font-mono text-black/35 group-hover:text-[#0052FF] transition-colors">
-                        {isTienda ? '/tiendas/' : '/ciudades/'}
-                        {item.slug.slice(0, 16)}
-                        {item.slug.length > 16 ? '…' : ''}
+                        /{prefix}/{item.slug.slice(0, 14)}
+                        {item.slug.length > 14 ? '…' : ''}
                       </span>
                     </div>
 
@@ -386,11 +442,7 @@ export const ZonasView: React.FC<ZonasViewProps> = ({ onNavigate }) => {
                   </div>
 
                   <div className="mt-5 pt-4 border-t border-black/[0.06] flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#0D1117] group-hover:text-[#0052FF] transition-colors">
-                    <span>
-                      {isTienda
-                        ? `Abrir tienda en ${item.ciudad}`
-                        : `Ver landing de ${item.ciudad}`}
-                    </span>
+                    <span>{ctaText}</span>
                     <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </div>
                 </a>

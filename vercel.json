@@ -17,6 +17,14 @@
       "destination": "/api/sitemap?type=tiendas"
     },
     {
+      "source": "/sitemap-vidrios.xml",
+      "destination": "/api/sitemap?type=vidrios"
+    },
+    {
+      "source": "/sitemap-laminas.xml",
+      "destination": "/api/sitemap?type=laminas"
+    },
+    {
       "source": "/sitemap-zonas.xml",
       "destination": "/api/sitemap?type=zonas"
     },

@@ -5,6 +5,8 @@ const DEFAULT_SUPABASE_PUBLISHABLE_KEY =
   'sb_publishable_Rus8EpxHMbTZOOnKY90eMA_QHa2EC3z';
 const DEFAULT_TABLE_NAME = 'LANDING SEO';
 const DEFAULT_TIENDAS_TABLE_NAME = 'Tienda Dinamicas';
+const DEFAULT_VIDRIOS_TABLE_NAME = 'Vidrios Emplomados Landing';
+const DEFAULT_LAMINAS_TABLE_NAME = 'Landing de Laminas de plomo';
 
 const env =
   (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
@@ -35,6 +37,22 @@ export const DEFAULT_TIENDAS_TABLE = (
   env.NEXT_PUBLIC_SUPABASE_TIENDAS_TABLE ||
   env.VITE_SUPABASE_TIENDAS_TABLE ||
   DEFAULT_TIENDAS_TABLE_NAME
+)
+  .replace(/^"|"$/g, '')
+  .trim();
+
+export const DEFAULT_VIDRIOS_TABLE = (
+  env.NEXT_PUBLIC_SUPABASE_VIDRIOS_TABLE ||
+  env.VITE_SUPABASE_VIDRIOS_TABLE ||
+  DEFAULT_VIDRIOS_TABLE_NAME
+)
+  .replace(/^"|"$/g, '')
+  .trim();
+
+export const DEFAULT_LAMINAS_TABLE = (
+  env.NEXT_PUBLIC_SUPABASE_LAMINAS_TABLE ||
+  env.VITE_SUPABASE_LAMINAS_TABLE ||
+  DEFAULT_LAMINAS_TABLE_NAME
 )
   .replace(/^"|"$/g, '')
   .trim();

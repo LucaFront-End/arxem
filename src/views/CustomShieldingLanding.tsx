@@ -8,7 +8,7 @@ import {
   Truck,
   FileCheck
 } from 'lucide-react';
-import { CatalogProduct } from '../data/catalogData';
+import { CatalogProduct, SectorSlug, StorePillar } from '../data/catalogData';
 import { useCatalog } from '../context/CatalogContext';
 import {
   saveQuoteToCMS,
@@ -23,11 +23,33 @@ import {
   sanitizeCityInput,
   validateLeadContact
 } from '../lib/leadValidation';
+import type { ActiveRoute } from '../components/Navbar';
+import {
+  formatLandingUbicacion,
+  type DynamicLandingEntry
+} from '../lib/landingService';
+import { CityDynamicFaqSection } from '../components/CityDynamicFaqSection';
 
 interface CustomShieldingLandingProps {
   onSelectProduct: (product: CatalogProduct) => void;
   onAddToCart: (product: CatalogProduct, variantLabel?: string, price?: number) => void;
   onOpenCMSModal?: () => void;
+  onNavigate?: (
+    route: ActiveRoute,
+    options?: {
+      pillar?: StorePillar;
+      category?: string;
+      subcategory?: string;
+      sector?: SectorSlug;
+      industrySlug?: SectorSlug;
+      productId?: string;
+      citySlug?: string;
+      tiendaSlug?: string;
+      vidrioSlug?: string;
+      laminaSlug?: string;
+    }
+  ) => void;
+  landing?: DynamicLandingEntry | null;
 }
 
 interface LeadSheetOption {
@@ -775,7 +797,9 @@ const IsometricShieldingVisualizer: React.FC<{
 
 export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
   onSelectProduct,
-  onAddToCart
+  onAddToCart,
+  onNavigate,
+  landing = null
 }) => {
   const { products, currency, formatPrice, getLeadPricePerM2Mxn } = useCatalog();
 
@@ -836,11 +860,20 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
       if (parsed.clientCompany) setClientCompany(parsed.clientCompany);
       if (parsed.clientPhone) setClientPhone(parsed.clientPhone);
       if (parsed.clientCity) setClientCity(parsed.clientCity);
+      else if (landing) {
+        setClientCity(formatLandingUbicacion(landing.ciudad, landing.estado));
+      }
       if (parsed.roomType) setRoomFacilityType(parsed.roomType);
     } catch {
       // Ignore storage access errors
     }
-  }, []);
+  }, [landing]);
+
+  useEffect(() => {
+    if (landing && !clientCity.trim()) {
+      setClientCity(formatLandingUbicacion(landing.ciudad, landing.estado));
+    }
+  }, [landing, clientCity]);
 
   const liveLeadSheetOptions = useMemo(() => {
     return LEAD_SHEET_OPTIONS.map((opt) => {
@@ -1189,35 +1222,65 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F7F4] text-[#0D1117] pt-8 sm:pt-12 pb-28">
+    <div
+      className={`min-h-screen bg-[#F7F7F4] text-[#0D1117] pt-8 sm:pt-12 ${
+        landing ? 'pb-0' : 'pb-28'
+      }`}
+    >
       <div className="max-w-[1380px] mx-auto px-4 sm:px-10">
         {/* ===================================================================
             1. MINIMALIST ARCHITECTURAL HEADER
         =================================================================== */}
         <header className="pb-12 border-b border-[#0D1117]/[0.08] flex flex-col lg:flex-row lg:items-end justify-between gap-8">
           <div>
-            <div className="flex items-center gap-3 mb-4">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF]" />
-              <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#0D1117]/45">
-                02 — INGENIERÍA DE BLINDAJE ESTRUCTURAL · PUREZA 99.9% PB
-              </span>
-            </div>
+            {landing ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.('zonas')}
+                  className="flex items-center gap-3 mb-4 text-left group"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF]" />
+                  <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0D1117]/55 group-hover:text-[#0052FF] transition-colors">
+                    02 — INGENIERÍA DE BLINDAJE ESTRUCTURAL · {formatLandingUbicacion(landing.ciudad, landing.estado)} · PUREZA 99.9% PB
+                  </span>
+                </button>
 
-            <h1
-              style={{ fontFamily: "'Outfit', sans-serif" }}
-              className="text-4xl sm:text-6xl lg:text-[64px] leading-[0.94] tracking-[-0.035em] uppercase text-[#0D1117]"
-            >
-              <span className="font-extralight block text-[#0D1117]/55">
-                Rollo y Placa Pb
-              </span>
-              <span className="font-extrabold block mt-1">
-                Calculadora 3D.
-              </span>
-            </h1>
+                <h1
+                  style={{ fontFamily: "'Outfit', sans-serif" }}
+                  className="text-3xl sm:text-5xl lg:text-[54px] font-extrabold leading-[1.03] tracking-[-0.035em] text-[#0D1117] max-w-3xl"
+                >
+                  {landing.hook}
+                </h1>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-3 mb-4">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF]" />
+                  <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#0D1117]/45">
+                    02 — INGENIERÍA DE BLINDAJE ESTRUCTURAL · PUREZA 99.9% PB
+                  </span>
+                </div>
+
+                <h1
+                  style={{ fontFamily: "'Outfit', sans-serif" }}
+                  className="text-4xl sm:text-6xl lg:text-[64px] leading-[0.94] tracking-[-0.035em] uppercase text-[#0D1117]"
+                >
+                  <span className="font-extralight block text-[#0D1117]/55">
+                    Rollo y Placa Pb
+                  </span>
+                  <span className="font-extrabold block mt-1">
+                    Calculadora 3D.
+                  </span>
+                </h1>
+              </>
+            )}
           </div>
 
           <p className="text-sm sm:text-base text-[#0D1117]/60 max-w-md font-light leading-relaxed">
-            Cuantifica rollos y láminas de plomo electrolítico desde 0.5 mm Pb hasta corte personalizado (hasta 1.80 m de ancho × 5.00 m de alto) bajo norma NOM-229-SSA1.
+            {landing
+              ? landing.excerpt
+              : 'Cuantifica rollos y láminas de plomo electrolítico desde 0.5 mm Pb hasta corte personalizado (hasta 1.80 m de ancho × 5.00 m de alto) bajo norma NOM-229-SSA1.'}
           </p>
         </header>
 
@@ -2261,6 +2324,18 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
           </div>
         </section>
       </div>
+
+      {landing && (
+        <div className="mt-20">
+          <CityDynamicFaqSection
+            landing={landing}
+            onOpenCustomGlass={() =>
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }
+            onOpenZonas={() => onNavigate?.('zonas')}
+          />
+        </div>
+      )}
     </div>
   );
 };

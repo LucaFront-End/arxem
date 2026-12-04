@@ -11,7 +11,7 @@ import {
   Truck,
   FileCheck
 } from 'lucide-react';
-import { CatalogProduct } from '../data/catalogData';
+import { CatalogProduct, SectorSlug, StorePillar } from '../data/catalogData';
 import { useCatalog } from '../context/CatalogContext';
 import {
   saveQuoteToCMS,
@@ -26,11 +26,33 @@ import {
   sanitizeCityInput,
   validateLeadContact
 } from '../lib/leadValidation';
+import type { ActiveRoute } from '../components/Navbar';
+import {
+  formatLandingUbicacion,
+  type DynamicLandingEntry
+} from '../lib/landingService';
+import { CityDynamicFaqSection } from '../components/CityDynamicFaqSection';
 
 interface CustomGlassLandingProps {
   onSelectProduct: (product: CatalogProduct) => void;
   onAddToCart: (product: CatalogProduct, variantLabel?: string, price?: number) => void;
   onOpenCMSModal?: () => void;
+  onNavigate?: (
+    route: ActiveRoute,
+    options?: {
+      pillar?: StorePillar;
+      category?: string;
+      subcategory?: string;
+      sector?: SectorSlug;
+      industrySlug?: SectorSlug;
+      productId?: string;
+      citySlug?: string;
+      tiendaSlug?: string;
+      vidrioSlug?: string;
+      laminaSlug?: string;
+    }
+  ) => void;
+  landing?: DynamicLandingEntry | null;
 }
 
 interface GlassSpecOption {
@@ -755,7 +777,9 @@ function parseStandardGlassCatalog(
 
 export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
   onSelectProduct,
-  onAddToCart
+  onAddToCart,
+  onNavigate,
+  landing = null
 }) => {
   const { products, currency, formatPrice, getGlassPricePerM2Mxn } = useCatalog();
 
@@ -808,11 +832,20 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
       if (parsed.clientCompany) setClientCompany(parsed.clientCompany);
       if (parsed.clientPhone) setClientPhone(parsed.clientPhone);
       if (parsed.clientCity) setClientCity(parsed.clientCity);
+      else if (landing) {
+        setClientCity(formatLandingUbicacion(landing.ciudad, landing.estado));
+      }
       if (parsed.roomType) setRoomType(parsed.roomType);
     } catch {
       // Ignore storage access errors
     }
-  }, []);
+  }, [landing]);
+
+  useEffect(() => {
+    if (landing && !clientCity.trim()) {
+      setClientCity(formatLandingUbicacion(landing.ciudad, landing.estado));
+    }
+  }, [landing, clientCity]);
 
   const standardGlassCatalog = useMemo(
     () => parseStandardGlassCatalog(products),
@@ -1171,35 +1204,65 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F7F4] text-[#0D1117] pt-8 sm:pt-12 pb-28">
+    <div
+      className={`min-h-screen bg-[#F7F7F4] text-[#0D1117] pt-8 sm:pt-12 ${
+        landing ? 'pb-0' : 'pb-28'
+      }`}
+    >
       <div className="max-w-[1380px] mx-auto px-4 sm:px-10">
         {/* ===================================================================
             1. MINIMALIST ARCHITECTURAL HEADER
         =================================================================== */}
         <header className="pb-12 border-b border-[#0D1117]/[0.08] flex flex-col lg:flex-row lg:items-end justify-between gap-8">
           <div>
-            <div className="flex items-center gap-3 mb-4">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF]" />
-              <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#0D1117]/45">
-                01 — INGENIERÍA ÓPTICA A MEDIDA · NOM-229-SSA1
-              </span>
-            </div>
+            {landing ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.('zonas')}
+                  className="flex items-center gap-3 mb-4 text-left group"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF]" />
+                  <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0D1117]/55 group-hover:text-[#0052FF] transition-colors">
+                    01 — INGENIERÍA ÓPTICA A MEDIDA · {formatLandingUbicacion(landing.ciudad, landing.estado)} · NOM-229-SSA1
+                  </span>
+                </button>
 
-            <h1
-              style={{ fontFamily: "'Outfit', sans-serif" }}
-              className="text-4xl sm:text-6xl lg:text-[64px] leading-[0.94] tracking-[-0.035em] uppercase text-[#0D1117]"
-            >
-              <span className="font-extralight block text-[#0D1117]/55">
-                Vidrio Emplomado
-              </span>
-              <span className="font-extrabold block mt-1">
-                Configurador 3D.
-              </span>
-            </h1>
+                <h1
+                  style={{ fontFamily: "'Outfit', sans-serif" }}
+                  className="text-3xl sm:text-5xl lg:text-[54px] font-extrabold leading-[1.03] tracking-[-0.035em] text-[#0D1117] max-w-3xl"
+                >
+                  {landing.hook}
+                </h1>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-3 mb-4">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF]" />
+                  <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#0D1117]/45">
+                    01 — INGENIERÍA ÓPTICA A MEDIDA · NOM-229-SSA1
+                  </span>
+                </div>
+
+                <h1
+                  style={{ fontFamily: "'Outfit', sans-serif" }}
+                  className="text-4xl sm:text-6xl lg:text-[64px] leading-[0.94] tracking-[-0.035em] uppercase text-[#0D1117]"
+                >
+                  <span className="font-extralight block text-[#0D1117]/55">
+                    Vidrio Emplomado
+                  </span>
+                  <span className="font-extrabold block mt-1">
+                    Configurador 3D.
+                  </span>
+                </h1>
+              </>
+            )}
           </div>
 
           <p className="text-sm sm:text-base text-[#0D1117]/60 max-w-md font-light leading-relaxed">
-            Consulta medidas estándar de entrega inmediata en 8 mm, 10 mm y 12 mm o dimensiona tu cristal personalizado al milímetro con cálculo de masa y precio aproximado.
+            {landing
+              ? landing.excerpt
+              : 'Consulta medidas estándar de entrega inmediata en 8 mm, 10 mm y 12 mm o dimensiona tu cristal personalizado al milímetro con cálculo de masa y precio aproximado.'}
           </p>
         </header>
 
@@ -2212,6 +2275,18 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
           </div>
         </section>
       </div>
+
+      {landing && (
+        <div className="mt-20">
+          <CityDynamicFaqSection
+            landing={landing}
+            onOpenCustomGlass={() =>
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }
+            onOpenZonas={() => onNavigate?.('zonas')}
+          />
+        </div>
+      )}
     </div>
   );
 };

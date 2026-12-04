@@ -15,6 +15,8 @@ export type SitemapGroupType =
   | 'landings'
   | 'zonas'
   | 'tiendas'
+  | 'vidrios'
+  | 'laminas'
   | 'categorias'
   | 'industrias'
   | 'productos';
@@ -65,6 +67,8 @@ export function generateSitemapIndexXml(siteUrl: string): string {
     'sitemap-landings.xml',
     'sitemap-zonas.xml',
     'sitemap-tiendas.xml',
+    'sitemap-vidrios.xml',
+    'sitemap-laminas.xml',
     'sitemap-categorias.xml',
     'sitemap-industrias.xml',
     'sitemap-productos.xml'
@@ -239,7 +243,7 @@ export async function generateProductosSitemapXml(options: {
 async function generateSupabaseDynamicSitemapXml(options: {
   siteUrl: string;
   tableName: string;
-  routePrefix: 'ciudades' | 'tiendas';
+  routePrefix: 'ciudades' | 'tiendas' | 'vidrios' | 'laminas';
   baseEntryPath: string;
 }): Promise<string> {
   const cleanSite = options.siteUrl.replace(/\/+$/, '');
@@ -325,7 +329,10 @@ async function generateSupabaseDynamicSitemapXml(options: {
       ).trim();
       const cleanSlug = rawSlug
         .replace(/^https?:\/\/[^/]+/i, '')
-        .replace(/^\/?(ciudades|tiendas|tienda|zonas|landing)\//i, '')
+        .replace(
+          /^\/?(ciudades|tiendas|tienda|vidrios|vidrio-personalizado|laminas|blindaje-personalizado|zonas|landing)\//i,
+          ''
+        )
         .replace(/^\/+|\/+$/g, '')
         .toLowerCase();
 
@@ -397,6 +404,48 @@ export async function generateTiendasSitemapXml(siteUrl: string): Promise<string
   });
 }
 
+export async function generateVidriosSitemapXml(siteUrl: string): Promise<string> {
+  const procEnv =
+    (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } })
+      .process?.env || {};
+  const tableName = (
+    procEnv.NEXT_PUBLIC_SUPABASE_VIDRIOS_TABLE ||
+    procEnv.VITE_SUPABASE_VIDRIOS_TABLE ||
+    procEnv.SUPABASE_VIDRIOS_TABLE ||
+    'Vidrios Emplomados Landing'
+  )
+    .replace(/^"|"$/g, '')
+    .trim();
+
+  return generateSupabaseDynamicSitemapXml({
+    siteUrl,
+    tableName,
+    routePrefix: 'vidrios',
+    baseEntryPath: '/zonas?tab=vidrios'
+  });
+}
+
+export async function generateLaminasSitemapXml(siteUrl: string): Promise<string> {
+  const procEnv =
+    (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } })
+      .process?.env || {};
+  const tableName = (
+    procEnv.NEXT_PUBLIC_SUPABASE_LAMINAS_TABLE ||
+    procEnv.VITE_SUPABASE_LAMINAS_TABLE ||
+    procEnv.SUPABASE_LAMINAS_TABLE ||
+    'Landing de Laminas de plomo'
+  )
+    .replace(/^"|"$/g, '')
+    .trim();
+
+  return generateSupabaseDynamicSitemapXml({
+    siteUrl,
+    tableName,
+    routePrefix: 'laminas',
+    baseEntryPath: '/zonas?tab=laminas'
+  });
+}
+
 export async function generateArxemSitemapXml(options: {
   type?: string;
   siteUrl?: string;
@@ -422,6 +471,12 @@ export async function generateArxemSitemapXml(options: {
     case 'tiendas':
     case 'tienda':
       return generateTiendasSitemapXml(siteUrl);
+    case 'vidrios':
+    case 'vidrio':
+      return generateVidriosSitemapXml(siteUrl);
+    case 'laminas':
+    case 'lamina':
+      return generateLaminasSitemapXml(siteUrl);
     case 'categorias':
     case 'categories':
       return generateCategoriasSitemapXml(siteUrl);

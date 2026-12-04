@@ -42,7 +42,10 @@ import { MetaAdminView } from './views/MetaAdminView';
 import { ZonasView } from './views/ZonasView';
 import { DynamicHomeLandingView } from './views/DynamicHomeLandingView';
 import { DynamicStoreLandingView } from './views/DynamicStoreLandingView';
+import { DynamicGlassLandingView } from './views/DynamicGlassLandingView';
+import { DynamicShieldingLandingView } from './views/DynamicShieldingLandingView';
 import type { DynamicLandingEntry } from './lib/landingService';
+import { setActivePageWhatsAppHook } from './data/taxonomyData';
 
 const DEFAULT_PRODUCT =
   CATALOG_PRODUCTS.find((p) => p.id.includes('b2c5150a')) || CATALOG_PRODUCTS[0];
@@ -81,6 +84,8 @@ function parsePathname(
   industrySlug?: SectorSlug;
   citySlug?: string;
   tiendaSlug?: string;
+  vidrioSlug?: string;
+  laminaSlug?: string;
 } {
   const defaultProd =
     catalogList.find((p) => p.id.includes('b2c5150a')) ||
@@ -102,6 +107,34 @@ function parsePathname(
       return { route: 'tienda-landing', product: defaultProd, tiendaSlug };
     }
     return { route: 'zonas', product: defaultProd };
+  }
+  if (clean === '/vidrios') {
+    return { route: 'zonas', product: defaultProd };
+  }
+  if (clean.startsWith('/vidrios/') || clean.startsWith('/vidrio-personalizado/')) {
+    const vidrioSlug = decodeURIComponent(
+      clean.replace(/^\/(vidrios|vidrio-personalizado)\/?/, '')
+    )
+      .replace(/^\/+|\/+$/g, '')
+      .toLowerCase();
+    if (vidrioSlug) {
+      return { route: 'vidrio-landing', product: defaultProd, vidrioSlug };
+    }
+    return { route: 'vidrio-personalizado', product: defaultProd };
+  }
+  if (clean === '/laminas') {
+    return { route: 'zonas', product: defaultProd };
+  }
+  if (clean.startsWith('/laminas/') || clean.startsWith('/blindaje-personalizado/')) {
+    const laminaSlug = decodeURIComponent(
+      clean.replace(/^\/(laminas|blindaje-personalizado)\/?/, '')
+    )
+      .replace(/^\/+|\/+$/g, '')
+      .toLowerCase();
+    if (laminaSlug) {
+      return { route: 'lamina-landing', product: defaultProd, laminaSlug };
+    }
+    return { route: 'blindaje-personalizado', product: defaultProd };
   }
   if (clean === '/tienda' || clean.startsWith('/tienda/')) {
     if (clean.startsWith('/tienda/')) {
@@ -199,7 +232,9 @@ function buildUrlForRoute(
   product?: CatalogProduct,
   industrySlug?: SectorSlug,
   citySlug?: string,
-  tiendaSlug?: string
+  tiendaSlug?: string,
+  vidrioSlug?: string,
+  laminaSlug?: string
 ): string {
   switch (route) {
     case 'home':
@@ -230,6 +265,10 @@ function buildUrlForRoute(
       return `/ciudades/${citySlug || ''}`;
     case 'tienda-landing':
       return `/tiendas/${tiendaSlug || ''}`;
+    case 'vidrio-landing':
+      return `/vidrios/${vidrioSlug || ''}`;
+    case 'lamina-landing':
+      return `/laminas/${laminaSlug || ''}`;
     case 'producto':
       return `/producto/${slugifyProduct(product || DEFAULT_PRODUCT)}`;
     default:
@@ -257,6 +296,16 @@ export function App() {
     initialLocation.tiendaSlug || ''
   );
   const [resolvedTiendaLanding, setResolvedTiendaLanding] =
+    useState<DynamicLandingEntry | null>(null);
+  const [selectedVidrioSlug, setSelectedVidrioSlug] = useState<string>(
+    initialLocation.vidrioSlug || ''
+  );
+  const [resolvedVidrioLanding, setResolvedVidrioLanding] =
+    useState<DynamicLandingEntry | null>(null);
+  const [selectedLaminaSlug, setSelectedLaminaSlug] = useState<string>(
+    initialLocation.laminaSlug || ''
+  );
+  const [resolvedLaminaLanding, setResolvedLaminaLanding] =
     useState<DynamicLandingEntry | null>(null);
   const [storeFilter, setStoreFilter] = useState<StoreFilterState>(() =>
     typeof window !== 'undefined' &&
@@ -335,7 +384,48 @@ export function App() {
     });
   }, [products, activeRoute, selectedProduct.id]);
 
-  const trackingRouteKey = `${activeRoute}:${selectedIndustry}:${selectedCitySlug}:${selectedTiendaSlug}:${selectedProduct.id}:${storeFilter.collection}:${storeFilter.subcategory || ''}:${storeFilter.sector || ''}`;
+  const trackingRouteKey = `${activeRoute}:${selectedIndustry}:${selectedCitySlug}:${selectedTiendaSlug}:${selectedVidrioSlug}:${selectedLaminaSlug}:${selectedProduct.id}:${storeFilter.collection}:${storeFilter.subcategory || ''}:${storeFilter.sector || ''}`;
+
+  // Mantener actualizado el Hook de página activo en todos los enlaces de WhatsApp del sitio
+  useEffect(() => {
+    const STATIC_HOOKS: Record<string, string> = {
+      home: 'Claridad que detiene la radiación',
+      tienda: 'Catálogo Clínico ARXEM',
+      industrias: 'Soluciones de Blindaje por Industria',
+      nosotros: '+14 Años Protegiendo Radiología en México',
+      'vidrio-personalizado': 'Vidrio Emplomado · Configurador 3D',
+      'blindaje-personalizado': 'Rollo y Placa de Plomo · Calculadora 3D',
+      'campana-vidrio': 'Vidrio Emplomado Certificado NOM-229',
+      contacto: 'Atención Directa de Ingeniería ARXEM',
+      zonas: 'Zonas de Cobertura Nacional ARXEM',
+      'thank-you': 'Confirmación de Orden ARXEM',
+    };
+
+    let hook = STATIC_HOOKS[activeRoute] || '';
+    if (activeRoute === 'ciudad-landing') {
+      hook = resolvedCityLanding?.hook || 'Vidrios Emplomados en México';
+    } else if (activeRoute === 'tienda-landing') {
+      hook = resolvedTiendaLanding?.hook || 'Tienda de Equipo para Rayos X';
+    } else if (activeRoute === 'vidrio-landing') {
+      hook = resolvedVidrioLanding?.hook || 'Cotización de Vidrios Emplomados';
+    } else if (activeRoute === 'lamina-landing') {
+      hook = resolvedLaminaLanding?.hook || 'Cotización de Láminas de Plomo';
+    } else if (activeRoute === 'producto') {
+      hook = selectedProduct?.name || 'Catálogo Clínico ARXEM';
+    } else if (activeRoute === 'industria-detalle') {
+      hook = `Blindaje Radiológico · ${selectedIndustry.toUpperCase()}`;
+    }
+
+    setActivePageWhatsAppHook(hook);
+  }, [
+    activeRoute,
+    selectedIndustry,
+    selectedProduct,
+    resolvedCityLanding,
+    resolvedTiendaLanding,
+    resolvedVidrioLanding,
+    resolvedLaminaLanding,
+  ]);
 
   // Sync browser Back / Forward navigation (popstate)
   useEffect(() => {
@@ -361,6 +451,18 @@ export function App() {
       } else {
         setSelectedTiendaSlug('');
         setResolvedTiendaLanding(null);
+      }
+      if (parsed.route === 'vidrio-landing') {
+        setSelectedVidrioSlug(parsed.vidrioSlug || '');
+      } else {
+        setSelectedVidrioSlug('');
+        setResolvedVidrioLanding(null);
+      }
+      if (parsed.route === 'lamina-landing') {
+        setSelectedLaminaSlug(parsed.laminaSlug || '');
+      } else {
+        setSelectedLaminaSlug('');
+        setResolvedLaminaLanding(null);
       }
       if (parsed.route === 'producto') {
         setSelectedProduct(parsed.product);
@@ -400,6 +502,8 @@ export function App() {
         productId?: string;
         citySlug?: string;
         tiendaSlug?: string;
+        vidrioSlug?: string;
+        laminaSlug?: string;
       }
     ) => {
       let nextStoreFilter = storeFilter;
@@ -438,6 +542,28 @@ export function App() {
         setResolvedTiendaLanding(null);
       }
 
+      let targetVidrioSlug = selectedVidrioSlug;
+      if (route === 'vidrio-landing') {
+        targetVidrioSlug = (options?.vidrioSlug || selectedVidrioSlug).toLowerCase();
+        setSelectedVidrioSlug(targetVidrioSlug);
+        setResolvedVidrioLanding(null);
+      } else {
+        targetVidrioSlug = '';
+        setSelectedVidrioSlug('');
+        setResolvedVidrioLanding(null);
+      }
+
+      let targetLaminaSlug = selectedLaminaSlug;
+      if (route === 'lamina-landing') {
+        targetLaminaSlug = (options?.laminaSlug || selectedLaminaSlug).toLowerCase();
+        setSelectedLaminaSlug(targetLaminaSlug);
+        setResolvedLaminaLanding(null);
+      } else {
+        targetLaminaSlug = '';
+        setSelectedLaminaSlug('');
+        setResolvedLaminaLanding(null);
+      }
+
       let targetProd = selectedProduct;
       if (options?.productId) {
         const found = products.find((p) => p.id === options.productId);
@@ -456,7 +582,9 @@ export function App() {
               targetProd,
               targetIndustry,
               targetCitySlug,
-              targetTiendaSlug
+              targetTiendaSlug,
+              targetVidrioSlug,
+              targetLaminaSlug
             );
       const currentFullUrl = `${window.location.pathname}${window.location.search}`;
       if (currentFullUrl !== nextUrl) {
@@ -470,7 +598,9 @@ export function App() {
       storeFilter,
       selectedIndustry,
       selectedCitySlug,
-      selectedTiendaSlug
+      selectedTiendaSlug,
+      selectedVidrioSlug,
+      selectedLaminaSlug
     ]
   );
 
@@ -572,6 +702,10 @@ export function App() {
         cityLanding={resolvedCityLanding}
         tiendaSlug={selectedTiendaSlug}
         tiendaLanding={resolvedTiendaLanding}
+        vidrioSlug={selectedVidrioSlug}
+        vidrioLanding={resolvedVidrioLanding}
+        laminaSlug={selectedLaminaSlug}
+        laminaLanding={resolvedLaminaLanding}
       />
       <TrackingScriptsManager routeKey={trackingRouteKey} />
       <Navbar
@@ -701,6 +835,26 @@ export function App() {
             onSelectProduct={handleSelectProduct}
             onAddToCart={handleAddToCart}
             onLandingResolved={setResolvedTiendaLanding}
+          />
+        )}
+
+        {activeRoute === 'vidrio-landing' && (
+          <DynamicGlassLandingView
+            slug={selectedVidrioSlug}
+            onNavigate={handleNavigate}
+            onSelectProduct={handleSelectProduct}
+            onAddToCart={handleAddToCart}
+            onLandingResolved={setResolvedVidrioLanding}
+          />
+        )}
+
+        {activeRoute === 'lamina-landing' && (
+          <DynamicShieldingLandingView
+            slug={selectedLaminaSlug}
+            onNavigate={handleNavigate}
+            onSelectProduct={handleSelectProduct}
+            onAddToCart={handleAddToCart}
+            onLandingResolved={setResolvedLaminaLanding}
           />
         )}
 

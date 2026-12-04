@@ -2,7 +2,12 @@ import type { ActiveRoute } from '../components/Navbar.js';
 import type { CatalogProduct, SectorSlug } from '../data/catalogData.js';
 import { slugifyProduct } from './catalogFeed.js';
 import type { StoreCollectionId, StoreFilterState } from './storeUrl.js';
-import { buildCityFaqItems, type DynamicLandingEntry } from './landingService.js';
+import {
+  buildCityFaqItems,
+  buildGlassFaqItems,
+  buildLeadSheetFaqItems,
+  type DynamicLandingEntry
+} from './landingService.js';
 
 export const BRAND_SUFFIX = 'ARXEM PROTECCIÓN CONTRA RAYOS X';
 export const PRODUCT_BRAND_SUFFIX = 'ARXEM Protección contra Rayos X';
@@ -266,6 +271,10 @@ export function resolveSeoMetadata(params: {
   cityLanding?: DynamicLandingEntry | null;
   tiendaSlug?: string;
   tiendaLanding?: DynamicLandingEntry | null;
+  vidrioSlug?: string;
+  vidrioLanding?: DynamicLandingEntry | null;
+  laminaSlug?: string;
+  laminaLanding?: DynamicLandingEntry | null;
   origin?: string;
 }): SeoMetadataEntry {
   const origin = (params.origin || DEFAULT_SITE_ORIGIN).replace(/\/+$/, '');
@@ -277,7 +286,11 @@ export function resolveSeoMetadata(params: {
     citySlug,
     cityLanding,
     tiendaSlug,
-    tiendaLanding
+    tiendaLanding,
+    vidrioSlug,
+    vidrioLanding,
+    laminaSlug,
+    laminaLanding
   } = params;
 
   if (activeRoute === 'tienda') {
@@ -498,6 +511,126 @@ export function resolveSeoMetadata(params: {
           name: BRAND_SUFFIX,
           url: origin
         }
+      }
+    };
+  }
+
+  if (activeRoute === 'vidrio-landing') {
+    const cleanSlug = vidrioLanding?.slug || vidrioSlug || 'mexico';
+    const canonicalPath = `/vidrios/${cleanSlug}`;
+    const cityName = vidrioLanding?.ciudad || 'México';
+    const stateName = vidrioLanding?.estado || 'México';
+    const title =
+      vidrioLanding?.metaTitle ||
+      `Cotización de Vidrios Emplomados en ${cityName} | ${PRODUCT_BRAND_SUFFIX}`;
+    const description =
+      vidrioLanding?.metaDescription ||
+      `Cotiza vidrios emplomados certificados para rayos X en ${cityName}, ${stateName} con entrega asegurada en caja de madera.`;
+    const faqItems = buildGlassFaqItems({
+      ciudad: cityName,
+      estado: stateName,
+      fraseBusqueda:
+        vidrioLanding?.fraseBusqueda || 'vidrios emplomados para rayos X'
+    });
+
+    return {
+      title,
+      description,
+      primaryKeyword: `cotizacion vidrios emplomados ${cityName.toLowerCase()}`,
+      secondaryKeywords: vidrioLanding?.keywords
+        ? vidrioLanding.keywords
+            .split(',')
+            .map((k) => k.trim())
+            .filter(Boolean)
+        : [
+            `vidrio emplomado a medida ${cityName}`,
+            `cristal emplomado rayos x ${stateName}`,
+            'proteccion contra rayos x arxem'
+          ],
+      canonicalPath,
+      robots: vidrioLanding ? 'index, follow' : 'noindex, follow',
+      ogType: 'website',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'WebPage',
+            name: title,
+            description,
+            url: `${origin}${canonicalPath}`
+          },
+          {
+            '@type': 'FAQPage',
+            mainEntity: faqItems.map((item) => ({
+              '@type': 'Question',
+              name: item.question,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: item.answer
+              }
+            }))
+          }
+        ]
+      }
+    };
+  }
+
+  if (activeRoute === 'lamina-landing') {
+    const cleanSlug = laminaLanding?.slug || laminaSlug || 'mexico';
+    const canonicalPath = `/laminas/${cleanSlug}`;
+    const cityName = laminaLanding?.ciudad || 'México';
+    const stateName = laminaLanding?.estado || 'México';
+    const title =
+      laminaLanding?.metaTitle ||
+      `Cotización de Láminas de Plomo en ${cityName} | ${PRODUCT_BRAND_SUFFIX}`;
+    const description =
+      laminaLanding?.metaDescription ||
+      `Calcula y cotiza láminas y rollos de plomo al 99.9% de pureza para blindaje radiológico en ${cityName}, ${stateName}.`;
+    const faqItems = buildLeadSheetFaqItems({
+      ciudad: cityName,
+      estado: stateName,
+      fraseBusqueda:
+        laminaLanding?.fraseBusqueda || 'láminas de plomo para rayos X'
+    });
+
+    return {
+      title,
+      description,
+      primaryKeyword: `cotizacion laminas de plomo ${cityName.toLowerCase()}`,
+      secondaryKeywords: laminaLanding?.keywords
+        ? laminaLanding.keywords
+            .split(',')
+            .map((k) => k.trim())
+            .filter(Boolean)
+        : [
+            `lamina de plomo rayos x ${cityName}`,
+            `rollo de plomo blindaje ${stateName}`,
+            'proteccion contra rayos x arxem'
+          ],
+      canonicalPath,
+      robots: laminaLanding ? 'index, follow' : 'noindex, follow',
+      ogType: 'website',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'WebPage',
+            name: title,
+            description,
+            url: `${origin}${canonicalPath}`
+          },
+          {
+            '@type': 'FAQPage',
+            mainEntity: faqItems.map((item) => ({
+              '@type': 'Question',
+              name: item.question,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: item.answer
+              }
+            }))
+          }
+        ]
       }
     };
   }

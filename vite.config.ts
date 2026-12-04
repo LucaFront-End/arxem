@@ -115,6 +115,8 @@ function arxemCatalogFeedPlugin(): Plugin {
           if (pathname.includes('sitemap-pages')) type = 'pages'
           else if (pathname.includes('sitemap-landings')) type = 'landings'
           else if (pathname.includes('sitemap-tiendas')) type = 'tiendas'
+          else if (pathname.includes('sitemap-vidrios')) type = 'vidrios'
+          else if (pathname.includes('sitemap-laminas')) type = 'laminas'
           else if (pathname.includes('sitemap-zonas')) type = 'zonas'
           else if (pathname.includes('sitemap-categorias')) type = 'categorias'
           else if (pathname.includes('sitemap-industrias')) type = 'industrias'

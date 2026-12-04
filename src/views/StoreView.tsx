@@ -36,6 +36,8 @@ interface StoreViewProps {
       productId?: string;
       citySlug?: string;
       tiendaSlug?: string;
+      vidrioSlug?: string;
+      laminaSlug?: string;
     }
   ) => void;
   landing?: DynamicLandingEntry | null;

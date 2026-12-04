@@ -57,6 +57,8 @@ export default async function handler(
       if (p.includes('sitemap-pages')) type = 'pages';
       else if (p.includes('sitemap-landings')) type = 'landings';
       else if (p.includes('sitemap-tiendas')) type = 'tiendas';
+      else if (p.includes('sitemap-vidrios')) type = 'vidrios';
+      else if (p.includes('sitemap-laminas')) type = 'laminas';
       else if (p.includes('sitemap-zonas')) type = 'zonas';
       else if (p.includes('sitemap-categorias')) type = 'categorias';
       else if (p.includes('sitemap-industrias')) type = 'industrias';

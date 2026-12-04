@@ -32,7 +32,9 @@ export type ActiveRoute =
   | 'admin-meta'
   | 'zonas'
   | 'ciudad-landing'
-  | 'tienda-landing';
+  | 'tienda-landing'
+  | 'vidrio-landing'
+  | 'lamina-landing';
 
 interface NavbarProps {
   activeRoute: ActiveRoute;
@@ -48,6 +50,8 @@ interface NavbarProps {
       productId?: string;
       citySlug?: string;
       tiendaSlug?: string;
+      vidrioSlug?: string;
+      laminaSlug?: string;
     }
   ) => void;
   cartCount: number;
@@ -65,9 +69,16 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [customDropdownOpen, setCustomDropdownOpen] = useState(false);
   const [industriesDropdownOpen, setIndustriesDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [, setWaTick] = useState(0);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const industriesRef = useRef<HTMLDivElement>(null);
   const { currency, setCurrency, exchangeRate, effectiveRate } = useCatalog();
+
+  useEffect(() => {
+    const onWaHook = () => setWaTick((n) => n + 1);
+    window.addEventListener('arxem-wa-hook-updated', onWaHook);
+    return () => window.removeEventListener('arxem-wa-hook-updated', onWaHook);
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -98,7 +109,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   }, [mobileMenuOpen]);
 
   const isCustomActive =
-    activeRoute === 'vidrio-personalizado' || activeRoute === 'blindaje-personalizado';
+    activeRoute === 'vidrio-personalizado' ||
+    activeRoute === 'blindaje-personalizado' ||
+    activeRoute === 'vidrio-landing' ||
+    activeRoute === 'lamina-landing';
   const isIndustriesActive =
     activeRoute === 'industrias' || activeRoute === 'industria-detalle';
 
