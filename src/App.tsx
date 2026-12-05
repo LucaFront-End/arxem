@@ -28,6 +28,7 @@ import {
 } from './data/catalogData';
 import { useCatalog } from './context/CatalogContext';
 import { slugifyProduct } from './lib/catalogFeed';
+import { isStaleBuildDetected } from './lib/versionGuard';
 import {
   DEFAULT_STORE_FILTER,
   buildStoreUrl,
@@ -587,6 +588,10 @@ export function App() {
               targetLaminaSlug
             );
       const currentFullUrl = `${window.location.pathname}${window.location.search}`;
+      if (isStaleBuildDetected()) {
+        window.location.assign(nextUrl);
+        return;
+      }
       if (currentFullUrl !== nextUrl) {
         window.history.pushState({ route }, '', nextUrl);
       }

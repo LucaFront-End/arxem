@@ -318,10 +318,13 @@ export interface StickerSlapFooterProps {
 }
 
 const DEFAULT_JOBS: Job[] = [
+  { title: "Soluciones por Industria (5 Sectores)" },
   { title: "Vidrios Emplomados a Medida" },
   { title: "Blindaje en Lámina de Plomo" },
+  { title: "Zonas y Cobertura en México" },
   { title: "Catálogo General & Equipos" },
   { title: "Nosotros (+14 Años en México)" },
+  { title: "Descargar Catálogo Digital (PDF)" },
 ];
 
 const DEFAULT_SOCIALS: Social[] = [];
@@ -337,6 +340,7 @@ const DEFAULT_CREDITS: Credit[] = [
   { role: "Normativa Oficial", name: "NOM-229-SSA1-2002 · COFEPRIS" },
   { role: "Facturación Fiscal", name: "CFDI 4.0 · Distribuidora ARXEM® México" },
   { role: "Embalaje Nacional", name: "Caja de Madera Estructural · 32 Estados" },
+  { role: "Teléfono Directo", name: "55 1313 5860" },
 ];
 
 const LABELS: Record<StickerKind, string> = {
@@ -1004,7 +1008,7 @@ export default function StickerSlapFooter({
   contactLabel = "03 // CONTACTO DIRECTO",
   email = "ventas@arxem.mx",
   copiedLabel = "¡Correo copiado al portapapeles! ✓",
-  note = "*Atención directa sin conmutador: 55 1313 5860 · Facturación CFDI 4.0.",
+  note = "*Atención directa sin conmutador: 55 1313 5860 · Facturación CFDI 4.0 inmediata.",
   socials = DEFAULT_SOCIALS,
   stickers = DEFAULT_STICKERS,
   credits = DEFAULT_CREDITS,
