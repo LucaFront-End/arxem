@@ -390,16 +390,24 @@ export function App() {
   // Mantener actualizado el Hook de página activo en todos los enlaces de WhatsApp del sitio
   useEffect(() => {
     const STATIC_HOOKS: Record<string, string> = {
-      home: 'Claridad que detiene la radiación',
-      tienda: 'Catálogo Clínico ARXEM',
-      industrias: 'Soluciones de Blindaje por Industria',
-      nosotros: '+14 Años Protegiendo Radiología en México',
-      'vidrio-personalizado': 'Vidrio Emplomado · Configurador 3D',
-      'blindaje-personalizado': 'Rollo y Placa de Plomo · Calculadora 3D',
+      home: 'protección y blindaje radiológico',
+      tienda: 'equipos e insumos del Catálogo Clínico',
+      industrias: 'soluciones de blindaje radiológico por industria',
+      nosotros: 'ARXEM Protección Radiológica',
+      'vidrio-personalizado': 'Vidrios Emplomados a Medida',
+      'blindaje-personalizado': 'Láminas y Rollos de Plomo para Blindaje',
       'campana-vidrio': 'Vidrio Emplomado Certificado NOM-229',
-      contacto: 'Atención Directa de Ingeniería ARXEM',
-      zonas: 'Zonas de Cobertura Nacional ARXEM',
-      'thank-you': 'Confirmación de Orden ARXEM',
+      contacto: 'asesoría técnica en protección radiológica',
+      zonas: 'cobertura nacional de blindaje radiológico',
+      'thank-you': 'mi pedido en ARXEM',
+    };
+
+    const INDUSTRY_HOOKS: Record<SectorSlug, string> = {
+      dentistas: 'protección radiológica para Dentistas',
+      clinicas: 'blindaje radiológico para Clínicas y Hospitales',
+      veterinarias: 'protección radiológica para Veterinarias',
+      constructoras: 'blindaje en plomo y vidrios para Constructoras',
+      laboratorios: 'protección radiológica para Laboratorios',
     };
 
     let hook = STATIC_HOOKS[activeRoute] || '';
@@ -414,7 +422,7 @@ export function App() {
     } else if (activeRoute === 'producto') {
       hook = selectedProduct?.name || 'Catálogo Clínico ARXEM';
     } else if (activeRoute === 'industria-detalle') {
-      hook = `Blindaje Radiológico · ${selectedIndustry.toUpperCase()}`;
+      hook = INDUSTRY_HOOKS[selectedIndustry] || `blindaje radiológico para ${selectedIndustry}`;
     }
 
     setActivePageWhatsAppHook(hook);

@@ -11,10 +11,7 @@ import {
   ShieldCheck,
   Truck,
   FileCheck,
-  CheckCircle2,
-  CreditCard,
-  Loader2,
-  Lock
+  CheckCircle2
 } from 'lucide-react';
 import {
   CatalogProduct,
@@ -30,10 +27,8 @@ import {
 import { ActiveRoute } from '../components/Navbar';
 import {
   trackViewContent,
-  trackLeadQuote,
-  trackInitiateCheckout
+  trackLeadQuote
 } from '../lib/metaPixel';
-import { startArxemCheckoutRedirect } from '../lib/wixVisitorSession';
 
 function resolveInitialVariant(product: CatalogProduct): ProductVariant | null {
   if (product.variants.length === 0) return null;
@@ -84,8 +79,6 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   );
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
-  const [buyingNow, setBuyingNow] = useState(false);
-  const [buyError, setBuyError] = useState<string | null>(null);
   const [openAccordion, setOpenAccordion] = useState<'specs' | 'shipping' | 'norma' | null>('specs');
   const lastTrackedContentRef = useRef<string>('');
   const prevProductIdRef = useRef<string>(product.id);
@@ -201,33 +194,6 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
     }
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1600);
-  };
-
-  const handleDirectCheckout = async () => {
-    if (buyingNow) return;
-    setBuyError(null);
-    setBuyingNow(true);
-    try {
-      const line = [
-        {
-          id: `${product.id}::${activeVariantLabel}`,
-          product,
-          variantLabel: activeVariantLabel,
-          unitPrice: activePrice,
-          quantity
-        }
-      ];
-      trackInitiateCheckout(line, activePrice * quantity);
-      const { checkoutUrl } = await startArxemCheckoutRedirect(line);
-      window.location.href = checkoutUrl;
-    } catch (err) {
-      setBuyError(
-        err instanceof Error
-          ? err.message
-          : 'No pudimos abrir el checkout en línea.'
-      );
-      setBuyingNow(false);
-    }
   };
 
   const handleInstantQuoteWhatsApp = () => {
@@ -483,51 +449,28 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
               </div>
             )}
 
-            {/* Sibling Measure Switcher */}
-            {siblingMeasures.length > 0 && (
-              <div className="space-y-3">
-                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/45">
-                  Otras medidas de {product.subcategory}
-                </div>
-                <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto no-scrollbar">
-                  {siblingMeasures.map((sib) => (
-                    <button
-                      key={sib.id}
-                      type="button"
-                      onClick={() => onSelectProduct(sib)}
-                      className="px-3 py-1.5 rounded-lg bg-white hover:bg-[#0D1117] text-[#0D1117]/70 hover:text-white font-mono text-[11px] transition-colors"
-                    >
-                      {sib.name
-                        .replace('Vidrio Emplomado ', '')
-                        .replace('Lamina de Plomo para Blindaje de ', 'Lámina Pb ')}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {/* Quantity + Primary Purchase Actions */}
-            <div className="space-y-3 pt-1">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <div className="inline-flex items-center justify-between sm:justify-start h-[52px] rounded-full bg-white px-3 sm:px-2">
+            <div className="space-y-2.5 pt-1">
+              <div className="flex items-center gap-2.5">
+                <div className="inline-flex items-center h-10 sm:h-11 rounded-full bg-white border border-[#0D1117]/10 px-1 shrink-0">
                   <button
                     type="button"
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="w-10 h-10 rounded-full flex items-center justify-center text-[#0D1117]/50 hover:text-[#0D1117]"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[#0D1117]/55 hover:text-[#0D1117]"
                     aria-label="Disminuir cantidad"
                   >
-                    <Minus className="w-3.5 h-3.5" />
+                    <Minus className="w-3 h-3" />
                   </button>
-                  <span className="w-10 text-center font-mono text-xs font-bold">
+                  <span className="w-7 text-center font-mono text-xs font-bold tabular-nums">
                     {quantity}
                   </span>
                   <button
                     type="button"
                     onClick={() => setQuantity(quantity + 1)}
-                    className="w-10 h-10 rounded-full flex items-center justify-center text-[#0D1117]/50 hover:text-[#0D1117]"
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[#0D1117]/55 hover:text-[#0D1117]"
                     aria-label="Aumentar cantidad"
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-3 h-3" />
                   </button>
                 </div>
 
@@ -535,20 +478,20 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   type="button"
                   onClick={handleAdd}
                   style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className={`w-full sm:flex-1 h-[52px] py-3.5 px-6 rounded-full text-xs uppercase tracking-[0.14em] sm:tracking-[0.16em] font-extrabold transition-all flex items-center justify-center gap-2 ${justAdded
+                  className={`flex-1 h-10 sm:h-11 px-4 sm:px-5 rounded-full text-[11px] sm:text-xs uppercase tracking-[0.1em] sm:tracking-[0.14em] font-extrabold transition-all flex items-center justify-center gap-1.5 min-w-0 ${justAdded
                     ? 'bg-emerald-600 text-white'
                     : 'bg-[#0D1117] text-white hover:bg-[#0052FF]'
                     }`}
                 >
                   {justAdded ? (
                     <>
-                      <Check className="w-4 h-4" />
-                      <span>Agregado al Carrito</span>
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">Agregado al Carrito</span>
                     </>
                   ) : (
                     <>
-                      <ShoppingBag className="w-4 h-4" />
-                      <span>
+                      <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">
                         Agregar —{' '}
                         {formatPrice(activePrice * quantity, {
                           priceUsd:
@@ -565,37 +508,12 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
               <button
                 type="button"
-                disabled={buyingNow}
-                onClick={handleDirectCheckout}
-                style={{ fontFamily: "'Outfit', sans-serif" }}
-                className="w-full py-3.5 px-6 rounded-full bg-[#0052FF] hover:bg-[#0040CC] disabled:opacity-65 text-white text-xs uppercase tracking-[0.16em] font-extrabold transition-colors flex items-center justify-center gap-2 shadow-sm"
-              >
-                {buyingNow ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Abriendo Checkout Seguro...</span>
-                  </>
-                ) : (
-                  <>
-                    <CreditCard className="w-4 h-4" />
-                    <span>Comprar Ahora (Checkout en Línea)</span>
-                    <Lock className="w-3.5 h-3.5 opacity-80" />
-                  </>
-                )}
-              </button>
-
-              {buyError && (
-                <p className="text-xs font-mono text-red-600 px-2">{buyError}</p>
-              )}
-
-              <button
-                type="button"
                 onClick={handleInstantQuoteWhatsApp}
                 style={{ fontFamily: "'Outfit', sans-serif" }}
-                className="w-full py-3.5 px-6 rounded-full bg-white hover:bg-[#0D1117]/5 text-[#0D1117] text-xs uppercase tracking-[0.16em] font-bold transition-colors flex items-center justify-center gap-2"
+                className="w-full h-10 sm:h-11 px-4 rounded-full bg-white hover:bg-[#0D1117]/5 border border-[#0D1117]/10 text-[#0D1117] text-[11px] sm:text-xs uppercase tracking-[0.1em] sm:tracking-[0.14em] font-bold transition-colors flex items-center justify-center gap-2"
               >
-                <span>Solicitar Cotización Formal por WhatsApp</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
+                <span className="truncate">Solicitar Cotización Formal por WhatsApp</span>
+                <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
               </button>
             </div>
 
@@ -717,6 +635,29 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                 )}
               </div>
             </div>
+
+            {/* Sibling Measure Switcher (placed below descriptions & specs) */}
+            {siblingMeasures.length > 0 && (
+              <div className="pt-5 border-t border-[#0D1117]/[0.08] space-y-3">
+                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/45">
+                  Otras medidas de {product.subcategory}
+                </div>
+                <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto no-scrollbar">
+                  {siblingMeasures.map((sib) => (
+                    <button
+                      key={sib.id}
+                      type="button"
+                      onClick={() => onSelectProduct(sib)}
+                      className="px-3 py-1.5 rounded-lg bg-white hover:bg-[#0D1117] text-[#0D1117]/70 hover:text-white font-mono text-[11px] transition-colors"
+                    >
+                      {sib.name
+                        .replace('Vidrio Emplomado ', '')
+                        .replace('Lamina de Plomo para Blindaje de ', 'Lámina Pb ')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

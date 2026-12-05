@@ -1290,7 +1290,7 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                   </div>
                 </div>
 
-                <div className="inline-flex p-1 rounded-full bg-[#F7F7F4] border border-[#0D1117]/[0.08] self-start sm:self-auto">
+                <div className="hidden sm:inline-flex p-1 rounded-full bg-[#F7F7F4] border border-[#0D1117]/[0.08] self-start sm:self-auto">
                   {(
                     [
                       { id: 'auto' as StageMode, label: 'Ciclo' },
@@ -1343,51 +1343,52 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
             </div>
 
             {/* Minimalist Hairline Telemetry Readout Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-b border-[#0D1117]/[0.08] py-5 gap-6">
-              <div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 block">
-                  Atenuación Pb
+            <div className="grid grid-cols-4 border-t border-b border-[#0D1117]/[0.08] py-3 sm:py-5 gap-2 sm:gap-6">
+              <div className="min-w-0">
+                <span className="font-mono text-[8.5px] sm:text-[10px] uppercase tracking-[0.04em] sm:tracking-[0.18em] text-[#0D1117]/45 block truncate">
+                  <span className="sm:hidden">Atenuación</span>
+                  <span className="hidden sm:inline">Atenuación Pb</span>
                 </span>
                 <span
                   style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className="text-lg font-extrabold text-[#0052FF] mt-1 block"
+                  className="text-[11.5px] sm:text-lg font-extrabold text-[#0052FF] mt-0.5 sm:mt-1 block leading-tight tabular-nums truncate"
                 >
                   {activeSpec.pbEquivalency}
                 </span>
               </div>
 
-              <div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 block">
+              <div className="min-w-0">
+                <span className="font-mono text-[8.5px] sm:text-[10px] uppercase tracking-[0.04em] sm:tracking-[0.18em] text-[#0D1117]/45 block truncate">
                   Área Óptica
                 </span>
                 <span
                   style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className="text-lg font-extrabold text-[#0D1117] mt-1 block"
+                  className="text-[11.5px] sm:text-lg font-extrabold text-[#0D1117] mt-0.5 sm:mt-1 block leading-tight tabular-nums truncate"
                 >
                   {areaSqM.toFixed(2)} m²
                 </span>
               </div>
 
-              <div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 block">
+              <div className="min-w-0">
+                <span className="font-mono text-[8.5px] sm:text-[10px] uppercase tracking-[0.04em] sm:tracking-[0.18em] text-[#0D1117]/45 block truncate">
                   Masa ({quantity} pza)
                 </span>
                 <span
                   style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className="text-lg font-extrabold text-[#0D1117] mt-1 block"
+                  className="text-[11.5px] sm:text-lg font-extrabold text-[#0D1117] mt-0.5 sm:mt-1 block leading-tight tabular-nums truncate"
                 >
                   {(unitWeightKg * quantity).toFixed(1)} kg
                 </span>
               </div>
 
-              <div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#0D1117]/40 block">
+              <div className="min-w-0">
+                <span className="font-mono text-[8.5px] sm:text-[10px] uppercase tracking-[0.04em] sm:tracking-[0.18em] text-[#0D1117]/45 block truncate">
                   Precio Aprox.
                 </span>
                 {calcStep === 2 ? (
                   <span
                     style={{ fontFamily: "'Outfit', sans-serif" }}
-                    className="text-lg font-extrabold text-[#0D1117] mt-1 block tabular-nums"
+                    className="text-[11.5px] sm:text-lg font-extrabold text-[#0D1117] mt-0.5 sm:mt-1 block leading-tight tabular-nums truncate"
                   >
                     {formatPrice(
                       matchedStandardProducts.length > 0
@@ -1397,9 +1398,14 @@ export const CustomGlassLanding: React.FC<CustomGlassLandingProps> = ({
                     )}
                   </span>
                 ) : (
-                  <span className="font-mono text-xs font-semibold text-[#0052FF] mt-2 block">
-                    Ver en Paso 02 →
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCalcStep(2)}
+                    className="font-mono text-[10px] sm:text-xs font-semibold text-[#0052FF] mt-1 sm:mt-2 block text-left leading-tight hover:underline"
+                  >
+                    <span className="sm:hidden">Paso 02 →</span>
+                    <span className="hidden sm:inline">Ver en Paso 02 →</span>
+                  </button>
                 )}
               </div>
             </div>

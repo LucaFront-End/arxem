@@ -258,16 +258,30 @@ export function CoffeePourMenu({
       aria-label={title}
       style={{ fontFamily: "'Outfit', 'Plus Jakarta Sans', sans-serif" }}
       className={cn(
-        "relative w-full overflow-hidden transition-colors",
+        "relative w-full transition-colors",
         isDark ? "bg-[#0D1117] text-[#F7F7F4]" : "bg-[#F7F7F4] text-[#0D1117]",
         className
       )}
     >
-      <div className="relative mx-auto max-w-[1380px] px-4 sm:px-8 py-16 sm:py-24 lg:py-32">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+      <div className="relative mx-auto max-w-[1380px] px-4 sm:px-8 py-12 sm:py-24 lg:py-32">
+        <header className="mb-5 lg:hidden">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0D1117]/45 mb-2.5">
+            {eyebrow}
+          </p>
+          <h2 className="text-3xl sm:text-5xl leading-[0.96] tracking-[-0.03em] uppercase text-[#0D1117]">
+            <span className="font-extralight block text-[#0D1117]/70">
+              Diseñado para tu
+            </span>
+            <span className="font-extrabold block mt-1">
+              Entorno Clínico.
+            </span>
+          </h2>
+        </header>
+
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:gap-16 lg:items-center">
           {/* ─── LEFT COLUMN (6 cols): Minimalist Interactive Index ─── */}
-          <div className="lg:col-span-6">
-            <header className="mb-10">
+          <div className="order-2 lg:order-1 lg:col-span-6">
+            <header className="hidden lg:block mb-10">
               <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0D1117]/45 mb-3">
                 {eyebrow}
               </p>
@@ -304,7 +318,7 @@ export function CoffeePourMenu({
                           activate(i, true);
                         }
                       }}
-                      className="group py-5 sm:py-6 cursor-pointer select-none focus:outline-none"
+                      className="group py-4 sm:py-6 cursor-pointer select-none focus:outline-none"
                     >
                       <div className="flex items-baseline justify-between gap-4">
                         <div className="flex items-baseline gap-3 sm:gap-4 min-w-0">
@@ -439,8 +453,13 @@ export function CoffeePourMenu({
           </div>
 
           {/* ─── RIGHT COLUMN (6 cols): Meaningful Radiological Stage per Card ─── */}
-          <div className="lg:col-span-6 flex flex-col items-center justify-center">
-            <div className="relative w-full max-w-[560px] rounded-[24px] sm:rounded-[32px] border border-[#0D1117]/10 bg-white p-5 sm:p-10 flex flex-col justify-between overflow-hidden shadow-[0_24px_60px_-35px_rgba(13,17,23,0.08)]">
+          <div
+            className={cn(
+              "order-1 lg:order-2 lg:col-span-6 sticky top-[54px] sm:top-[66px] lg:static z-20 -mx-4 px-4 py-2 sm:mx-0 sm:px-0 lg:py-0 backdrop-blur-md lg:backdrop-blur-none lg:bg-transparent flex flex-col items-center justify-center",
+              isDark ? "bg-[#0D1117]/95" : "bg-[#F7F7F4]/95"
+            )}
+          >
+            <div className="relative w-full max-w-[560px] rounded-[20px] sm:rounded-[32px] border border-[#0D1117]/10 bg-white p-3.5 sm:p-10 flex flex-col justify-between overflow-hidden shadow-[0_24px_60px_-35px_rgba(13,17,23,0.08)]">
               {/* Soft Ambient Specialty Glow */}
               <div
                 aria-hidden
@@ -462,7 +481,7 @@ export function CoffeePourMenu({
               />
 
               {/* Top Stage Bar */}
-              <div className="relative z-10 flex items-center justify-between gap-4 pb-4 border-b border-[#0D1117]/[0.07] text-[10.5px] font-mono uppercase tracking-[0.15em] text-[#0D1117]/55">
+              <div className="relative z-10 flex items-center justify-between gap-3 pb-2 sm:pb-4 border-b border-[#0D1117]/[0.07] text-[9.5px] sm:text-[10.5px] font-mono uppercase tracking-[0.12em] sm:tracking-[0.15em] text-[#0D1117]/55">
                 <span className="truncate">
                   0{activeIndex + 1} / {activeItem.stageCaption}
                 </span>
@@ -478,7 +497,7 @@ export function CoffeePourMenu({
               </div>
 
               {/* Animated Stage Container: Previous drops down, next springs from right */}
-              <div className="relative z-10 w-full aspect-[520/420] flex items-center justify-center overflow-hidden my-2">
+              <div className="relative z-10 w-full h-[168px] sm:h-auto sm:aspect-[520/420] flex items-center justify-center overflow-hidden my-1 sm:my-2">
                 <AnimatePresence mode="popLayout">
                   <motion.div
                     key={`${activeItem.id}-${replayKey}`}
@@ -495,6 +514,7 @@ export function CoffeePourMenu({
                   >
                     <svg
                       viewBox={`0 0 ${STAGE_W} ${STAGE_H}`}
+                      preserveAspectRatio="xMidYMid meet"
                       className="w-full h-full overflow-visible select-none"
                       role="img"
                       aria-label={activeItem.stageCaption}
@@ -540,12 +560,12 @@ export function CoffeePourMenu({
               </div>
 
               {/* Bottom Telemetry Readout Bar */}
-              <div className="relative z-10 pt-4 border-t border-[#0D1117]/[0.07] flex flex-wrap items-center justify-between gap-3 font-mono text-[10.5px] uppercase tracking-[0.12em] text-[#0D1117]/60">
-                <span className="inline-flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF]" />
-                  {activeItem.telemetryLeft}
+              <div className="relative z-10 pt-2 sm:pt-4 border-t border-[#0D1117]/[0.07] flex items-center justify-between gap-2 font-mono text-[9px] sm:text-[10.5px] uppercase tracking-[0.08em] sm:tracking-[0.12em] text-[#0D1117]/60">
+                <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF] shrink-0" />
+                  <span className="truncate">{activeItem.telemetryLeft}</span>
                 </span>
-                <span className="font-semibold text-[#0D1117]">
+                <span className="font-semibold text-[#0D1117] shrink-0 truncate max-w-[48%] text-right">
                   {activeItem.telemetryRight}
                 </span>
               </div>

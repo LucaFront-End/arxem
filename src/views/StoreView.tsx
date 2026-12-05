@@ -1,11 +1,12 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Search,
   ArrowUpRight,
   Plus,
   Check,
-  X
+  X,
+  SlidersHorizontal
 } from 'lucide-react';
 import { CatalogProduct, SectorSlug, StorePillar } from '../data/catalogData';
 import { useCatalog } from '../context/CatalogContext';
@@ -266,6 +267,15 @@ export const StoreView: React.FC<StoreViewProps> = ({
   const { products } = useCatalog();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileFiltersOpen]);
+
   const activeFiltersCount =
     (filter.collection !== 'all' ? 1 : 0) +
     (filter.subcategory ? 1 : 0) +
@@ -391,13 +401,14 @@ export const StoreView: React.FC<StoreViewProps> = ({
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-2.5 sm:gap-3">
               <select
                 value={filter.sort}
                 onChange={(e) =>
                   onFilterChange({ ...filter, sort: e.target.value as StoreSortBy })
                 }
-                className="bg-transparent border-b border-[#0D1117]/20 pb-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#0D1117]/65 focus:outline-none cursor-pointer"
+                aria-label="Ordenar productos"
+                className="bg-transparent border-b border-[#0D1117]/20 pb-1 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.08em] sm:tracking-[0.14em] text-[#0D1117]/70 focus:outline-none cursor-pointer max-w-[168px] sm:max-w-none truncate"
               >
                 <option value="featured">Orden: Destacados</option>
                 <option value="price-asc">Precio: Menor a Mayor</option>
@@ -406,16 +417,17 @@ export const StoreView: React.FC<StoreViewProps> = ({
 
               <button
                 type="button"
-                onClick={() => setMobileFiltersOpen((v) => !v)}
-                className={`lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-full border font-mono text-[10px] uppercase tracking-[0.14em] transition-colors shrink-0 ${
-                  mobileFiltersOpen || activeFiltersCount > 0
+                onClick={() => setMobileFiltersOpen(true)}
+                className={`lg:hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border font-mono text-[10px] uppercase tracking-[0.12em] transition-colors shrink-0 ${
+                  activeFiltersCount > 0
                     ? 'bg-[#0D1117] text-white border-[#0D1117]'
                     : 'bg-white text-[#0D1117] border-[#0D1117]/15'
                 }`}
               >
-                <span>{mobileFiltersOpen ? 'Ocultar Filtros' : 'Filtros y Colecciones'}</span>
+                <SlidersHorizontal className="w-3 h-3" />
+                <span>Filtros</span>
                 {activeFiltersCount > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#0052FF] text-white text-[9px]">
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#0052FF] text-white text-[9px] leading-none">
                     {activeFiltersCount}
                   </span>
                 )}
@@ -428,8 +440,8 @@ export const StoreView: React.FC<StoreViewProps> = ({
             SPLIT SHOWROOM: LEFT STICKY INDEX + RIGHT FRAMELESS GALLERY
         =================================================================== */}
         <div className="pt-8 sm:pt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* LEFT COLUMN: STICKY ARCHITECTURAL INDEX (Cols 1-3) */}
-          <aside className={`${mobileFiltersOpen ? 'block rounded-2xl bg-white/80 p-5 border border-[#0D1117]/10' : 'hidden'} lg:block lg:col-span-3 lg:sticky lg:top-24 space-y-8 lg:space-y-10`}>
+          {/* LEFT COLUMN: STICKY ARCHITECTURAL INDEX (Desktop lg+ only) */}
+          <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-24 space-y-10">
             {/* Collections List */}
             <div>
               <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#0D1117]/35 mb-4">
@@ -576,7 +588,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
             </div>
 
             {availableSubcategories.length > 1 && filter.collection !== 'all' && (
-              <div className="flex flex-wrap items-center gap-1.5 mb-7">
+              <div className="hidden lg:flex flex-wrap items-center gap-1.5 mb-7">
                 <button
                   type="button"
                   onClick={() => onFilterChange({ ...filter, subcategory: null })}
@@ -706,6 +718,242 @@ export const StoreView: React.FC<StoreViewProps> = ({
             </div>
           </section>
         )}
+        {/* ===================================================================
+            MOBILE SEPARATE FILTERS DRAWER (Colecciones + Subcategorías + Sector)
+        =================================================================== */}
+        <AnimatePresence>
+          {mobileFiltersOpen && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setMobileFiltersOpen(false)}
+              className="fixed inset-0 z-[85] lg:hidden bg-black/45 backdrop-blur-xs flex justify-end"
+            >
+              <motion.div
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-[380px] h-[100dvh] bg-[#F7F7F4] text-[#0D1117] flex flex-col justify-between shadow-2xl"
+              >
+                {/* Drawer Header */}
+                <div className="px-5 py-4 border-b border-[#0D1117]/10 flex items-center justify-between bg-white">
+                  <div className="flex items-center gap-2.5">
+                    <SlidersHorizontal className="w-4 h-4 text-[#0052FF]" />
+                    <span
+                      style={{ fontFamily: "'Outfit', sans-serif" }}
+                      className="text-base font-extrabold tracking-tight"
+                    >
+                      Filtros del Catálogo
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {activeFiltersCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onFilterChange(DEFAULT_STORE_FILTER)}
+                        className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#0052FF] font-semibold px-2 py-1"
+                      >
+                        Limpiar ({activeFiltersCount})
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setMobileFiltersOpen(false)}
+                      aria-label="Cerrar filtros"
+                      className="p-2 rounded-full hover:bg-[#0D1117]/5 text-[#0D1117]"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Scrollable Filter Sections */}
+                <div className="flex-1 overflow-y-auto px-5 py-5 space-y-7 overscroll-contain">
+                  {/* 01 Colecciones */}
+                  <div>
+                    <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0D1117]/40 mb-3">
+                      01 // Colecciones
+                    </div>
+                    <div className="space-y-1.5">
+                      {STORE_COLLECTIONS.map((col) => {
+                        const active = filter.collection === col.id;
+                        const count = products.filter(col.match).length;
+                        return (
+                          <button
+                            key={col.id}
+                            type="button"
+                            onClick={() =>
+                              onFilterChange({
+                                ...filter,
+                                collection: col.id,
+                                subcategory: null
+                              })
+                            }
+                            className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-left transition-colors ${
+                              active
+                                ? 'bg-[#0D1117] text-white'
+                                : 'bg-white text-[#0D1117]/75 border border-[#0D1117]/[0.06]'
+                            }`}
+                          >
+                            <div className="flex items-baseline gap-2.5 min-w-0">
+                              <span
+                                className={`font-mono text-[10px] shrink-0 ${
+                                  active ? 'text-[#60A5FA]' : 'text-[#0D1117]/35'
+                                }`}
+                              >
+                                {col.number}
+                              </span>
+                              <span
+                                style={{ fontFamily: "'Outfit', sans-serif" }}
+                                className={`text-sm truncate ${
+                                  active ? 'font-bold' : 'font-medium'
+                                }`}
+                              >
+                                {col.label}
+                              </span>
+                            </div>
+                            <span
+                              className={`font-mono text-[10px] shrink-0 ${
+                                active ? 'text-white/70' : 'text-[#0D1117]/40'
+                              }`}
+                            >
+                              {count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 02 Subcategorías (always grouped here on mobile) */}
+                  {availableSubcategories.length > 0 && (
+                    <div>
+                      <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0D1117]/40 mb-3">
+                        02 // Subcategorías
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onFilterChange({ ...filter, subcategory: null })}
+                          className={`px-3 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.1em] transition-colors ${
+                            !filter.subcategory
+                              ? 'bg-[#0D1117] text-white font-semibold'
+                              : 'bg-white text-[#0D1117]/65 border border-[#0D1117]/[0.08]'
+                          }`}
+                        >
+                          Todas
+                        </button>
+                        {availableSubcategories.map((sub) => {
+                          const active = filter.subcategory === sub.slug;
+                          return (
+                            <button
+                              key={sub.slug}
+                              type="button"
+                              onClick={() =>
+                                onFilterChange({
+                                  ...filter,
+                                  subcategory: active ? null : sub.slug
+                                })
+                              }
+                              className={`px-3 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.1em] transition-colors text-left ${
+                                active
+                                  ? 'bg-[#0052FF] text-white font-semibold'
+                                  : 'bg-white text-[#0D1117]/70 border border-[#0D1117]/[0.08]'
+                              }`}
+                            >
+                              {sub.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 03 Especialidad */}
+                  <div>
+                    <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0D1117]/40 mb-3">
+                      03 // Especialidad
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {INDUSTRY_SECTORS.map((sec) => {
+                        const active = filter.sector === sec.slug;
+                        return (
+                          <button
+                            key={sec.slug}
+                            type="button"
+                            onClick={() =>
+                              onFilterChange({
+                                ...filter,
+                                sector: active ? null : sec.slug
+                              })
+                            }
+                            style={{ fontFamily: "'Outfit', sans-serif" }}
+                            className={`px-3 py-2 rounded-xl text-xs text-left transition-colors flex items-center justify-between ${
+                              active
+                                ? 'bg-[#0052FF] text-white font-bold'
+                                : 'bg-white text-[#0D1117]/70 border border-[#0D1117]/[0.06] font-medium'
+                            }`}
+                          >
+                            <span className="truncate">{sec.shortTitle}</span>
+                            {active && <span className="font-mono text-[10px] shrink-0">✕</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 04 Corte a Medida */}
+                  <div className="pt-4 border-t border-[#0D1117]/10 space-y-2">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0D1117]/40 mb-2">
+                      04 // Corte a Medida
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileFiltersOpen(false);
+                        onNavigate('vidrio-personalizado');
+                      }}
+                      style={{ fontFamily: "'Outfit', sans-serif" }}
+                      className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white border border-[#0D1117]/[0.06] text-xs font-bold text-[#0D1117]"
+                    >
+                      <span>Cotizador de Vidrio PbO</span>
+                      <ArrowUpRight className="w-3.5 h-3.5 opacity-60" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileFiltersOpen(false);
+                        onNavigate('blindaje-personalizado');
+                      }}
+                      style={{ fontFamily: "'Outfit', sans-serif" }}
+                      className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white border border-[#0D1117]/[0.06] text-xs font-bold text-[#0D1117]"
+                    >
+                      <span>Calculadora de Blindaje</span>
+                      <ArrowUpRight className="w-3.5 h-3.5 opacity-60" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Drawer Footer */}
+                <div className="p-4 border-t border-[#0D1117]/10 bg-white pb-[max(1rem,env(safe-area-inset-bottom))]">
+                  <button
+                    type="button"
+                    onClick={() => setMobileFiltersOpen(false)}
+                    style={{ fontFamily: "'Outfit', sans-serif" }}
+                    className="w-full h-11 rounded-full bg-[#0D1117] text-white text-xs font-extrabold uppercase tracking-[0.14em]"
+                  >
+                    Ver {filteredProducts.length} piezas
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
       </div>
     </div>
   );

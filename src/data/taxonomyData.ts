@@ -437,12 +437,24 @@ export function getActivePageWhatsAppHook(): string {
 export function ensureSwPrefix(message: string): string {
   const trimmed = String(message || '').trim();
   const body = trimmed.replace(/^SW\s*-\s*/i, '').trim() || 'Hola ARXEM®';
-  if (
-    activeWhatsAppPageHook &&
-    !body.toLowerCase().includes(activeWhatsAppPageHook.toLowerCase())
-  ) {
-    return `SW- [${activeWhatsAppPageHook}] ${body}`;
+  const hook = activeWhatsAppPageHook;
+
+  if (!body.includes('\n')) {
+    if (hook) {
+      return `SW- Hola ARXEM®, solicito información sobre ${hook}`;
+    }
+    return `SW- ${body || 'Hola ARXEM®, solicito información sobre protección y blindaje radiológico'}`;
   }
+
+  if (hook && !body.toLowerCase().includes(hook.toLowerCase())) {
+    const lines = body.split('\n');
+    if (/^hola\b/i.test(lines[0].trim())) {
+      lines[0] = `Hola ARXEM®, solicito información sobre ${hook}:`;
+      return `SW- ${lines.join('\n')}`;
+    }
+    return `SW- Hola ARXEM®, solicito información sobre ${hook}:\n\n${body}`;
+  }
+
   return `SW- ${body}`;
 }
 
