@@ -11,7 +11,7 @@ import {
 
 export const BRAND_SUFFIX = 'ARXEM PROTECCIÓN CONTRA RAYOS X';
 export const PRODUCT_BRAND_SUFFIX = 'ARXEM Protección contra Rayos X';
-export const DEFAULT_SITE_ORIGIN = 'https://arxem.mx';
+export const DEFAULT_SITE_ORIGIN = 'https://www.arxem.mx';
 
 export interface SeoMetadataEntry {
   title: string;

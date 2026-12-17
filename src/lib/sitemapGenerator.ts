@@ -6,7 +6,7 @@ import {
   fetchLiveCatalogWithWixAndBanxico
 } from './wixHeadless.js';
 
-export const DEFAULT_SITEMAP_SITE_URL = 'https://arxem.mx';
+export const DEFAULT_SITEMAP_SITE_URL = 'https://www.arxem.mx';
 export const PRODUCT_SITEMAP_BRAND = 'ARXEM Protección contra Rayos X';
 
 export type SitemapGroupType =

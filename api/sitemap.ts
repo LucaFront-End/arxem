@@ -77,7 +77,9 @@ export default async function handler(
       rawHost && !rawHost.includes('localhost') && !rawHost.startsWith('127.')
         ? `https://${rawHost}`
         : DEFAULT_SITEMAP_SITE_URL;
-    const siteUrl = envSiteUrl || inferredSiteUrl;
+    const rawSiteUrl = (envSiteUrl || inferredSiteUrl).replace(/\/+$/, '');
+    const siteUrl =
+      rawSiteUrl === 'https://arxem.mx' ? 'https://www.arxem.mx' : rawSiteUrl;
 
     const rawMarginEnv = getEnv('FX_MARGIN_MXN');
     const parsedMargin = rawMarginEnv !== '' ? Number(rawMarginEnv) : NaN;

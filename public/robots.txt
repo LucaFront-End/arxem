@@ -3,5 +3,7 @@ Allow: /
 Disallow: /thank-you
 Disallow: /gracias
 Disallow: /campana-vidrio
+Disallow: /admin-meta
+Disallow: /demo-tipografia
 
-Sitemap: https://arxem.mx/sitemap.xml
+Sitemap: https://www.arxem.mx/sitemap.xml
