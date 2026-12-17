@@ -16,6 +16,7 @@ import { StorePillar, SectorSlug } from '../data/catalogData';
 import { INDUSTRY_SECTORS } from '../data/taxonomyData';
 import { buildArxemWhatsAppUrl } from '../data/taxonomyData';
 import { useCatalog } from '../context/CatalogContext';
+import { VisualAssistControl } from './VisualAssistControl';
 
 export type ActiveRoute =
   | 'home'
@@ -34,7 +35,8 @@ export type ActiveRoute =
   | 'ciudad-landing'
   | 'tienda-landing'
   | 'vidrio-landing'
-  | 'lamina-landing';
+  | 'lamina-landing'
+  | 'demo-tipografia';
 
 interface NavbarProps {
   activeRoute: ActiveRoute;
@@ -411,8 +413,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           </nav>
 
-          {/* Right Action Controls (Currency Switcher + Cart/Quote Drawer) */}
-          <div className="flex items-center gap-2.5">
+          {/* Right Action Controls (Currency Switcher + Apoyo Visual + Cart/Quote Drawer) */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             {/* Minimalist Currency Switcher MXN | USD */}
             <div
               role="group"
@@ -438,9 +440,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               })}
             </div>
 
+            <VisualAssistControl variant="navbar" />
+
             <button
               onClick={onOpenCart}
-              className="inline-flex items-center gap-1.5 sm:gap-2.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-full bg-[#0D1117] hover:bg-[#0052FF] text-white text-xs font-semibold transition-all shadow-sm shrink-0"
+              className="inline-flex items-center gap-1.5 sm:gap-2.5 px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-full bg-[#0D1117] hover:bg-[#0052FF] text-white text-xs font-semibold transition-all shadow-sm shrink-0"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               <span className="sm:hidden">Carrito</span>
@@ -471,6 +475,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-hidden="true"
             />
             <div className="lg:hidden relative z-40 bg-white border-b border-[#0D1117]/10 px-5 py-5 max-h-[calc(100dvh-76px)] overflow-y-auto overscroll-contain shadow-xl space-y-3 animate-fadeIn">
+            <VisualAssistControl variant="drawer" />
+
             <div className="flex items-center justify-between px-3 py-2.5 rounded-2xl bg-[#F7F7F4] border border-[#0D1117]/8">
               <div>
                 <span className="font-mono text-[10px] uppercase tracking-widest text-[#0D1117]/50 block">

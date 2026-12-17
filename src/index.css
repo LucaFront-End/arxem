@@ -114,3 +114,124 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #0052FF;
 }
+
+/* ========================================================================== */
+/*  APOYO VISUAL GLOBAL ("Aa" Navbar Control: Escalado + Contraste Nítido)    */
+/* ========================================================================== */
+
+html[data-arxem-font='lg'] {
+  font-size: 112.5%;
+}
+
+html[data-arxem-font='lg'] [class*='text-[8.5px]'] {
+  font-size: 10px !important;
+}
+html[data-arxem-font='lg'] [class*='text-[9px]'] {
+  font-size: 10.5px !important;
+}
+html[data-arxem-font='lg'] [class*='text-[9.5px]'] {
+  font-size: 11px !important;
+}
+html[data-arxem-font='lg'] [class*='text-[10px]'] {
+  font-size: 11.5px !important;
+}
+html[data-arxem-font='lg'] [class*='text-[10.5px]'] {
+  font-size: 12px !important;
+}
+html[data-arxem-font='lg'] [class*='text-[11px]'] {
+  font-size: 12.5px !important;
+}
+html[data-arxem-font='lg'] [class*='text-[11.5px]'] {
+  font-size: 13px !important;
+}
+html[data-arxem-font='lg'] [class*='text-[12.5px]'] {
+  font-size: 14px !important;
+}
+html[data-arxem-font='lg'] [class*='text-[14.5px]'] {
+  font-size: 16px !important;
+}
+html[data-arxem-font='lg'] [class*='text-[15px]'] {
+  font-size: 17px !important;
+}
+
+html[data-arxem-font='xl'] {
+  font-size: 122%;
+}
+
+html[data-arxem-font='xl'] [class*='text-[8.5px]'] {
+  font-size: 11px !important;
+}
+html[data-arxem-font='xl'] [class*='text-[9px]'] {
+  font-size: 11.5px !important;
+}
+html[data-arxem-font='xl'] [class*='text-[9.5px]'] {
+  font-size: 12px !important;
+}
+html[data-arxem-font='xl'] [class*='text-[10px]'] {
+  font-size: 12.5px !important;
+}
+html[data-arxem-font='xl'] [class*='text-[10.5px]'] {
+  font-size: 13px !important;
+}
+html[data-arxem-font='xl'] [class*='text-[11px]'] {
+  font-size: 13.5px !important;
+}
+html[data-arxem-font='xl'] [class*='text-[11.5px]'] {
+  font-size: 14px !important;
+}
+html[data-arxem-font='xl'] [class*='text-[12.5px]'] {
+  font-size: 15px !important;
+}
+html[data-arxem-font='xl'] [class*='text-[14.5px]'] {
+  font-size: 17.5px !important;
+}
+html[data-arxem-font='xl'] [class*='text-[15px]'] {
+  font-size: 18px !important;
+}
+
+html[data-arxem-contrast='high'] [class*='text-[#0D1117]/2'],
+html[data-arxem-contrast='high'] [class*='text-[#0D1117]/3'],
+html[data-arxem-contrast='high'] [class*='text-[#0D1117]/4'],
+html[data-arxem-contrast='high'] [class*='text-[#0D1117]/5'],
+html[data-arxem-contrast='high'] [class*='text-[#0D1117]/6'],
+html[data-arxem-contrast='high'] [class*='text-black/4'],
+html[data-arxem-contrast='high'] [class*='text-black/5'],
+html[data-arxem-contrast='high'] [class*='text-black/6'] {
+  color: #1E293B !important;
+}
+
+html[data-arxem-contrast='high'] .font-extralight,
+html[data-arxem-contrast='high'] .font-light {
+  font-weight: 400 !important;
+}
+
+/* ========================================================================== */
+/*  SCOPED TONE OVERRIDES PARA /demo-tipografia                               */
+/* ========================================================================== */
+
+[data-typo-demo-tone='graphite'] [class*='text-[#0D1117]/3'],
+[data-typo-demo-tone='graphite'] [class*='text-[#0D1117]/4'],
+[data-typo-demo-tone='graphite'] [class*='text-[#0D1117]/5'],
+[data-typo-demo-tone='graphite'] [class*='text-[#0D1117]/6'],
+[data-typo-demo-tone='graphite'] [class*='text-black/5'],
+[data-typo-demo-tone='graphite'] [class*='text-black/6'] {
+  color: #334155;
+}
+
+[data-typo-demo-tone='navy'] [class*='text-[#0D1117]/3'],
+[data-typo-demo-tone='navy'] [class*='text-[#0D1117]/4'],
+[data-typo-demo-tone='navy'] [class*='text-[#0D1117]/5'],
+[data-typo-demo-tone='navy'] [class*='text-[#0D1117]/6'],
+[data-typo-demo-tone='navy'] [class*='text-black/5'],
+[data-typo-demo-tone='navy'] [class*='text-black/6'] {
+  color: #1E3A8A;
+}
+
+[data-typo-demo-tone='amber'] [class*='text-[#0D1117]/3'],
+[data-typo-demo-tone='amber'] [class*='text-[#0D1117]/4'],
+[data-typo-demo-tone='amber'] [class*='text-[#0D1117]/5'],
+[data-typo-demo-tone='amber'] [class*='text-[#0D1117]/6'],
+[data-typo-demo-tone='amber'] [class*='text-black/5'],
+[data-typo-demo-tone='amber'] [class*='text-black/6'] {
+  color: #334155;
+}

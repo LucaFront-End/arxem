@@ -50,6 +50,7 @@ interface CustomShieldingLandingProps {
     }
   ) => void;
   landing?: DynamicLandingEntry | null;
+  customHeader?: React.ReactNode;
 }
 
 interface LeadSheetOption {
@@ -799,7 +800,8 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
   onSelectProduct,
   onAddToCart,
   onNavigate,
-  landing = null
+  landing = null,
+  customHeader
 }) => {
   const { products, currency, formatPrice, getLeadPricePerM2Mxn } = useCatalog();
 
@@ -1232,56 +1234,62 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
             1. MINIMALIST ARCHITECTURAL HEADER
         =================================================================== */}
         <header className="pb-12 border-b border-[#0D1117]/[0.08] flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-          <div>
-            {landing ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => onNavigate?.('zonas')}
-                  className="flex items-center gap-3 mb-4 text-left group"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF]" />
-                  <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0D1117]/55 group-hover:text-[#0052FF] transition-colors">
-                    02 — INGENIERÍA DE BLINDAJE ESTRUCTURAL · {formatLandingUbicacion(landing.ciudad, landing.estado)} · PUREZA 99.9% PB
-                  </span>
-                </button>
+          {customHeader ? (
+            customHeader
+          ) : (
+            <>
+              <div>
+                {landing ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate?.('zonas')}
+                      className="flex items-center gap-3 mb-4 text-left group"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF]" />
+                      <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#0D1117]/55 group-hover:text-[#0052FF] transition-colors">
+                        02 — INGENIERÍA DE BLINDAJE ESTRUCTURAL · {formatLandingUbicacion(landing.ciudad, landing.estado)} · PUREZA 99.9% PB
+                      </span>
+                    </button>
 
-                <h1
-                  style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className="text-3xl sm:text-5xl lg:text-[54px] font-extrabold leading-[1.03] tracking-[-0.035em] text-[#0D1117] max-w-3xl"
-                >
-                  {landing.hook}
-                </h1>
-              </>
-            ) : (
-              <>
-                <div className="flex items-center gap-3 mb-4">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF]" />
-                  <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#0D1117]/45">
-                    02 — INGENIERÍA DE BLINDAJE ESTRUCTURAL · PUREZA 99.9% PB
-                  </span>
-                </div>
+                    <h1
+                      style={{ fontFamily: "'Outfit', sans-serif" }}
+                      className="text-3xl sm:text-5xl lg:text-[54px] font-extrabold leading-[1.03] tracking-[-0.035em] text-[#0D1117] max-w-3xl"
+                    >
+                      {landing.hook}
+                    </h1>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-3 mb-4">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#0052FF]" />
+                      <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#0D1117]/45">
+                        02 — INGENIERÍA DE BLINDAJE ESTRUCTURAL · PUREZA 99.9% PB
+                      </span>
+                    </div>
 
-                <h1
-                  style={{ fontFamily: "'Outfit', sans-serif" }}
-                  className="text-4xl sm:text-6xl lg:text-[64px] leading-[0.94] tracking-[-0.035em] uppercase text-[#0D1117]"
-                >
-                  <span className="font-extralight block text-[#0D1117]/55">
-                    Rollo y Placa Pb
-                  </span>
-                  <span className="font-extrabold block mt-1">
-                    Calculadora 3D.
-                  </span>
-                </h1>
-              </>
-            )}
-          </div>
+                    <h1
+                      style={{ fontFamily: "'Outfit', sans-serif" }}
+                      className="text-4xl sm:text-6xl lg:text-[64px] leading-[0.94] tracking-[-0.035em] uppercase text-[#0D1117]"
+                    >
+                      <span className="font-extralight block text-[#0D1117]/55">
+                        Rollo y Placa Pb
+                      </span>
+                      <span className="font-extrabold block mt-1">
+                        Calculadora 3D.
+                      </span>
+                    </h1>
+                  </>
+                )}
+              </div>
 
-          <p className="text-sm sm:text-base text-[#0D1117]/60 max-w-md font-light leading-relaxed">
-            {landing
-              ? landing.excerpt
-              : 'Cuantifica rollos y láminas de plomo electrolítico desde 0.5 mm Pb hasta corte personalizado (hasta 1.80 m de ancho × 5.00 m de alto) bajo norma NOM-229-SSA1.'}
-          </p>
+              <p className="text-sm sm:text-base text-[#0D1117]/60 max-w-md font-light leading-relaxed">
+                {landing
+                  ? landing.excerpt
+                  : 'Cuantifica rollos y láminas de plomo electrolítico desde 0.5 mm Pb hasta corte personalizado (hasta 1.80 m de ancho × 5.00 m de alto) bajo norma NOM-229-SSA1.'}
+              </p>
+            </>
+          )}
         </header>
 
         {/* ===================================================================

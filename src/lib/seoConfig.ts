@@ -635,6 +635,19 @@ export function resolveSeoMetadata(params: {
     };
   }
 
+  if (activeRoute === 'demo-tipografia') {
+    return {
+      title: `Muestra Tipográfica · Tepatitlán, Jalisco | ${PRODUCT_BRAND_SUFFIX}`,
+      description:
+        'Landing de muestra visual para comparar grosores y tonos oscuros tipográficos en ARXEM.',
+      primaryKeyword: 'muestra tipográfica arxem',
+      secondaryKeywords: [],
+      canonicalPath: '/demo-tipografia',
+      robots: 'noindex, nofollow',
+      ogType: 'website'
+    };
+  }
+
   if (activeRoute === 'admin-meta') {
     return {
       title: `Administrador Meta Pixel y Código Global | ${PRODUCT_BRAND_SUFFIX}`,

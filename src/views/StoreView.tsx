@@ -102,12 +102,12 @@ const MinimalGalleryItem: React.FC<{
       {/* Pure Uncluttered Canvas */}
       <div className="relative aspect-[1/1.04] rounded-[20px] bg-white overflow-hidden flex items-center justify-center p-6 sm:p-8 transition-shadow duration-500 group-hover:shadow-[0_24px_48px_-18px_rgba(13,17,23,0.08)]">
         {/* Whisper-quiet index & lead equivalency */}
-        <span className="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 font-mono text-[10px] text-[#0D1117]/25">
+        <span className="absolute top-3.5 left-3.5 sm:top-4 sm:left-4 font-mono text-[10px] font-medium text-[#475569]">
           {String(index + 1).padStart(2, '0')}
         </span>
 
         {product.leadEquivalency && (
-          <span className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 font-mono text-[10px] text-[#0D1117]/40 max-w-[60%] truncate">
+          <span className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 font-mono text-[10px] font-medium text-[#0052FF] max-w-[60%] truncate">
             {product.leadEquivalency}
           </span>
         )}
@@ -137,7 +137,7 @@ const MinimalGalleryItem: React.FC<{
                   className={`px-2 py-0.5 rounded-full font-mono text-[9px] shrink-0 transition-colors ${
                     idx === variantIdx
                       ? 'bg-[#0D1117] text-white font-semibold'
-                      : 'text-[#0D1117]/55 hover:text-[#0D1117]'
+                      : 'text-[#334155] hover:text-[#0D1117]'
                   }`}
                 >
                   {v.label}
@@ -188,7 +188,7 @@ const MinimalGalleryItem: React.FC<{
                 className={`px-2.5 py-1 rounded-full font-mono text-[10px] shrink-0 transition-colors ${
                   idx === variantIdx
                     ? 'bg-[#0D1117] text-white font-semibold'
-                    : 'text-[#0D1117]/60'
+                    : 'text-[#334155]'
                 }`}
               >
                 {v.label}
@@ -196,7 +196,7 @@ const MinimalGalleryItem: React.FC<{
             ))}
           </div>
         ) : (
-          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#0D1117]/40 truncate">
+          <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#334155] truncate">
             {product.sku ? `SKU ${product.sku}` : 'En Stock'}
           </span>
         )}
@@ -234,7 +234,7 @@ const MinimalGalleryItem: React.FC<{
           >
             {product.name}
           </h3>
-          <p className="text-xs text-[#0D1117]/45 truncate mt-0.5">
+          <p className="text-xs text-[#334155] truncate mt-0.5">
             {hasVariants
               ? `${variantLabel} · ${product.variants.length} medidas`
               : product.subcategory}
@@ -344,11 +344,12 @@ export const StoreView: React.FC<StoreViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('zonas')}
-                  className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.24em] text-[#0D1117]/55 hover:text-[#0052FF] transition-colors mb-3 text-left"
+                  className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.24em] text-[#334155] hover:text-[#0052FF] transition-colors mb-3 text-left font-medium"
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-[#0052FF]" />
                   <span>
-                    ARCHIVO &amp; TIENDA OFICIAL · {landing.ciudad}, {landing.estado} · NOM-229-SSA1
+                    ARCHIVO &amp; TIENDA OFICIAL · {landing.ciudad}, {landing.estado} ·{' '}
+                    <span className="text-[#0052FF] font-semibold">NOM-229-SSA1</span>
                   </span>
                 </button>
                 <h1
@@ -357,21 +358,23 @@ export const StoreView: React.FC<StoreViewProps> = ({
                 >
                   {landing.hook}
                 </h1>
-                <p className="mt-3 text-sm sm:text-base text-[#0D1117]/65 leading-relaxed max-w-2xl">
+                <p className="mt-3 text-sm sm:text-base text-[#1E293B] leading-relaxed max-w-2xl">
                   {landing.excerpt}
                 </p>
               </>
             ) : (
               <>
-                <div className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#0D1117]/40 mb-3">
-                  ARCHIVO &amp; TIENDA OFICIAL · NOM-229-SSA1
+                <div className="font-mono text-[10px] uppercase tracking-[0.28em] text-[#334155] font-medium mb-3">
+                  ARCHIVO &amp; TIENDA OFICIAL ·{' '}
+                  <span className="text-[#0052FF] font-semibold">NOM-229-SSA1</span>
                 </div>
                 <h1
                   style={{ fontFamily: "'Outfit', sans-serif" }}
                   className="text-4xl sm:text-5xl tracking-[-0.035em] text-[#0D1117] leading-none"
                 >
-                  <span className="font-extralight text-[#0D1117]/55">Catálogo </span>
-                  <span className="font-extrabold">Clínico.</span>
+                  <span className="font-extralight text-[#1E293B]">Catálogo </span>
+                  <span className="font-extrabold text-[#0D1117]">Clínico</span>
+                  <span className="font-extrabold text-[#0052FF]">.</span>
                 </h1>
               </>
             )}
@@ -379,8 +382,8 @@ export const StoreView: React.FC<StoreViewProps> = ({
 
           {/* Minimalist Search & Sort Line */}
           <div className="w-full lg:w-auto flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-            <div className="relative w-full sm:w-72 border-b border-[#0D1117]/20 focus-within:border-[#0D1117] transition-colors pb-1.5">
-              <Search className="w-3.5 h-3.5 text-[#0D1117]/40 absolute left-0 top-1/2 -translate-y-1/2" />
+            <div className="relative w-full sm:w-72 border-b border-[#334155]/40 focus-within:border-[#0052FF] transition-colors pb-1.5">
+              <Search className="w-3.5 h-3.5 text-[#334155] absolute left-0 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={filter.q}
@@ -388,13 +391,13 @@ export const StoreView: React.FC<StoreViewProps> = ({
                   onFilterChange({ ...filter, q: e.target.value }, { replace: true })
                 }
                 placeholder="Buscar pieza, medida o SKU..."
-                className="w-full pl-6 pr-6 bg-transparent text-xs sm:text-sm text-[#0D1117] placeholder:text-[#0D1117]/35 focus:outline-none"
+                className="w-full pl-6 pr-6 bg-transparent text-xs sm:text-sm text-[#0D1117] placeholder:text-[#475569] focus:outline-none"
               />
               {filter.q && (
                 <button
                   type="button"
                   onClick={() => onFilterChange({ ...filter, q: '' })}
-                  className="absolute right-0 top-1/2 -translate-y-1/2 text-[#0D1117]/40 hover:text-[#0D1117]"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 text-[#334155] hover:text-[#0D1117]"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -408,7 +411,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                   onFilterChange({ ...filter, sort: e.target.value as StoreSortBy })
                 }
                 aria-label="Ordenar productos"
-                className="bg-transparent border-b border-[#0D1117]/20 pb-1 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.08em] sm:tracking-[0.14em] text-[#0D1117]/70 focus:outline-none cursor-pointer max-w-[168px] sm:max-w-none truncate"
+                className="bg-transparent border-b border-[#334155]/40 pb-1 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.08em] sm:tracking-[0.14em] text-[#1E293B] font-medium focus:outline-none cursor-pointer max-w-[168px] sm:max-w-none truncate"
               >
                 <option value="featured">Orden: Destacados</option>
                 <option value="price-asc">Precio: Menor a Mayor</option>
@@ -444,7 +447,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
           <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-24 space-y-10">
             {/* Collections List */}
             <div>
-              <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#0D1117]/35 mb-4">
+              <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#1E293B] font-semibold mb-4">
                 Colecciones
               </div>
               <nav className="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar pb-2 lg:pb-0">
@@ -462,14 +465,16 @@ export const StoreView: React.FC<StoreViewProps> = ({
                           subcategory: null
                         })
                       }
-                      className={`group flex items-baseline justify-between gap-3 py-2 text-left transition-colors shrink-0 border-b border-transparent lg:border-[#0D1117]/[0.05] ${
-                        active ? 'text-[#0D1117]' : 'text-[#0D1117]/40 hover:text-[#0D1117]/75'
+                      className={`group flex items-baseline justify-between gap-3 py-2 text-left transition-colors shrink-0 border-b border-transparent lg:border-[#0D1117]/[0.08] ${
+                        active ? 'text-[#0D1117]' : 'text-[#334155] hover:text-[#0052FF]'
                       }`}
                     >
                       <div className="flex items-baseline gap-2.5">
                         <span
                           className={`font-mono text-[10px] ${
-                            active ? 'text-[#0052FF] font-bold' : 'text-[#0D1117]/30'
+                            active
+                              ? 'text-[#0052FF] font-bold'
+                              : 'text-[#64748B] group-hover:text-[#0052FF]'
                           }`}
                         >
                           {col.number}
@@ -477,13 +482,19 @@ export const StoreView: React.FC<StoreViewProps> = ({
                         <span
                           style={{ fontFamily: "'Outfit', sans-serif" }}
                           className={`text-sm tracking-tight ${
-                            active ? 'font-extrabold' : 'font-normal'
+                            active ? 'font-extrabold text-[#0D1117]' : 'font-normal'
                           }`}
                         >
                           {col.label}
                         </span>
                       </div>
-                      <span className="font-mono text-[10px] opacity-50">{count}</span>
+                      <span
+                        className={`font-mono text-[10px] ${
+                          active ? 'text-[#0052FF] font-semibold' : 'text-[#475569]'
+                        }`}
+                      >
+                        {count}
+                      </span>
                     </button>
                   );
                 })}
@@ -492,7 +503,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
 
             {/* Sector Filter */}
             <div>
-              <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#0D1117]/35 mb-3">
+              <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#1E293B] font-semibold mb-3">
                 Especialidad
               </div>
               <div className="flex flex-wrap lg:flex-col gap-1.5">
@@ -512,7 +523,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                       className={`text-left text-xs py-1 transition-colors flex items-center justify-between ${
                         active
                           ? 'font-extrabold text-[#0052FF]'
-                          : 'font-normal text-[#0D1117]/50 hover:text-[#0D1117]'
+                          : 'font-normal text-[#334155] hover:text-[#0052FF]'
                       }`}
                     >
                       <span>{sec.shortTitle}</span>
@@ -524,8 +535,8 @@ export const StoreView: React.FC<StoreViewProps> = ({
             </div>
 
             {/* Minimalist Custom Engineering Links */}
-            <div className="pt-6 border-t border-[#0D1117]/[0.08] space-y-3">
-              <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#0D1117]/35">
+            <div className="pt-6 border-t border-[#0D1117]/[0.1] space-y-3">
+              <div className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#1E293B] font-semibold">
                 Corte a Medida
               </div>
               <button
@@ -551,10 +562,11 @@ export const StoreView: React.FC<StoreViewProps> = ({
 
           {/* RIGHT COLUMN: FRAMELESS 3-COLUMN GALLERY (Cols 4-12) */}
           <div className="lg:col-span-9">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#0D1117]/40">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#334155]">
               <div className="flex flex-wrap items-center gap-2">
-                <span>
-                  {activeCollectionObj.number} — {activeCollectionObj.label}
+                <span className="font-medium text-[#1E293B]">
+                  <span className="text-[#0052FF] font-bold">{activeCollectionObj.number}</span> —{' '}
+                  {activeCollectionObj.label}
                 </span>
                 {filter.subcategory && (
                   <button
@@ -584,7 +596,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                   </button>
                 )}
               </div>
-              <span>{filteredProducts.length} piezas</span>
+              <span className="font-semibold text-[#1E293B]">{filteredProducts.length} piezas</span>
             </div>
 
             {availableSubcategories.length > 1 && filter.collection !== 'all' && (
@@ -595,7 +607,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                   className={`px-3 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
                     !filter.subcategory
                       ? 'bg-[#0D1117] text-white font-semibold'
-                      : 'bg-white text-[#0D1117]/60 hover:text-[#0D1117]'
+                      : 'bg-white text-[#1E293B] border border-[#0D1117]/10 hover:border-[#0052FF] hover:text-[#0052FF]'
                   }`}
                 >
                   Todas
@@ -615,7 +627,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                       className={`px-3 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
                         active
                           ? 'bg-[#0052FF] text-white font-semibold'
-                          : 'bg-white text-[#0D1117]/60 hover:text-[#0D1117]'
+                          : 'bg-white text-[#1E293B] border border-[#0D1117]/10 hover:border-[#0052FF] hover:text-[#0052FF]'
                       }`}
                     >
                       {sub.label}
@@ -775,7 +787,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                 <div className="flex-1 overflow-y-auto px-5 py-5 space-y-7 overscroll-contain">
                   {/* 01 Colecciones */}
                   <div>
-                    <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0D1117]/40 mb-3">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#334155] font-semibold mb-3">
                       01 // Colecciones
                     </div>
                     <div className="space-y-1.5">
@@ -796,13 +808,13 @@ export const StoreView: React.FC<StoreViewProps> = ({
                             className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-left transition-colors ${
                               active
                                 ? 'bg-[#0D1117] text-white'
-                                : 'bg-white text-[#0D1117]/75 border border-[#0D1117]/[0.06]'
+                                : 'bg-white text-[#1E293B] border border-[#0D1117]/[0.08]'
                             }`}
                           >
                             <div className="flex items-baseline gap-2.5 min-w-0">
                               <span
                                 className={`font-mono text-[10px] shrink-0 ${
-                                  active ? 'text-[#60A5FA]' : 'text-[#0D1117]/35'
+                                  active ? 'text-[#60A5FA]' : 'text-[#64748B]'
                                 }`}
                               >
                                 {col.number}
@@ -810,7 +822,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                               <span
                                 style={{ fontFamily: "'Outfit', sans-serif" }}
                                 className={`text-sm truncate ${
-                                  active ? 'font-bold' : 'font-medium'
+                                  active ? 'font-bold' : 'font-normal'
                                 }`}
                               >
                                 {col.label}
@@ -818,7 +830,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                             </div>
                             <span
                               className={`font-mono text-[10px] shrink-0 ${
-                                active ? 'text-white/70' : 'text-[#0D1117]/40'
+                                active ? 'text-white/75' : 'text-[#475569]'
                               }`}
                             >
                               {count}
@@ -832,7 +844,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                   {/* 02 Subcategorías (always grouped here on mobile) */}
                   {availableSubcategories.length > 0 && (
                     <div>
-                      <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0D1117]/40 mb-3">
+                      <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#334155] font-semibold mb-3">
                         02 // Subcategorías
                       </div>
                       <div className="flex flex-wrap gap-2">
@@ -842,7 +854,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                           className={`px-3 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.1em] transition-colors ${
                             !filter.subcategory
                               ? 'bg-[#0D1117] text-white font-semibold'
-                              : 'bg-white text-[#0D1117]/65 border border-[#0D1117]/[0.08]'
+                              : 'bg-white text-[#1E293B] border border-[#0D1117]/[0.1]'
                           }`}
                         >
                           Todas
@@ -862,7 +874,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                               className={`px-3 py-1.5 rounded-full font-mono text-[10px] uppercase tracking-[0.1em] transition-colors text-left ${
                                 active
                                   ? 'bg-[#0052FF] text-white font-semibold'
-                                  : 'bg-white text-[#0D1117]/70 border border-[#0D1117]/[0.08]'
+                                  : 'bg-white text-[#1E293B] border border-[#0D1117]/[0.1]'
                               }`}
                             >
                               {sub.label}
@@ -875,7 +887,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
 
                   {/* 03 Especialidad */}
                   <div>
-                    <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0D1117]/40 mb-3">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#334155] font-semibold mb-3">
                       03 // Especialidad
                     </div>
                     <div className="grid grid-cols-2 gap-2">
@@ -895,7 +907,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
                             className={`px-3 py-2 rounded-xl text-xs text-left transition-colors flex items-center justify-between ${
                               active
                                 ? 'bg-[#0052FF] text-white font-bold'
-                                : 'bg-white text-[#0D1117]/70 border border-[#0D1117]/[0.06] font-medium'
+                                : 'bg-white text-[#1E293B] border border-[#0D1117]/[0.08] font-normal'
                             }`}
                           >
                             <span className="truncate">{sec.shortTitle}</span>
@@ -908,7 +920,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
 
                   {/* 04 Corte a Medida */}
                   <div className="pt-4 border-t border-[#0D1117]/10 space-y-2">
-                    <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#0D1117]/40 mb-2">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#334155] font-semibold mb-2">
                       04 // Corte a Medida
                     </div>
                     <button

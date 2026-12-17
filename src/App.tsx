@@ -45,6 +45,7 @@ import { DynamicHomeLandingView } from './views/DynamicHomeLandingView';
 import { DynamicStoreLandingView } from './views/DynamicStoreLandingView';
 import { DynamicGlassLandingView } from './views/DynamicGlassLandingView';
 import { DynamicShieldingLandingView } from './views/DynamicShieldingLandingView';
+import { TypographyDemoLandingView } from './views/TypographyDemoLandingView';
 import type { DynamicLandingEntry } from './lib/landingService';
 import { setActivePageWhatsAppHook } from './data/taxonomyData';
 
@@ -187,6 +188,9 @@ function parsePathname(
   if (clean === '/admin-meta') {
     return { route: 'admin-meta', product: defaultProd };
   }
+  if (clean === '/demo-tipografia' || clean === '/landing-tipografia') {
+    return { route: 'demo-tipografia', product: defaultProd };
+  }
   if (clean === '/zonas' || clean === '/ciudades') {
     return { route: 'zonas', product: defaultProd };
   }
@@ -260,6 +264,8 @@ function buildUrlForRoute(
       return '/thank-you';
     case 'admin-meta':
       return '/admin-meta';
+    case 'demo-tipografia':
+      return '/demo-tipografia';
     case 'zonas':
       return '/zonas';
     case 'ciudad-landing':
@@ -400,6 +406,7 @@ export function App() {
       contacto: 'asesoría técnica en protección radiológica',
       zonas: 'cobertura nacional de blindaje radiológico',
       'thank-you': 'mi pedido en ARXEM',
+      'demo-tipografia': 'Cotización de Láminas de Plomo para Rayos X en Tepatitlán Jalisco',
     };
 
     const INDUSTRY_HOOKS: Record<SectorSlug, string> = {
@@ -868,6 +875,14 @@ export function App() {
             onSelectProduct={handleSelectProduct}
             onAddToCart={handleAddToCart}
             onLandingResolved={setResolvedLaminaLanding}
+          />
+        )}
+
+        {activeRoute === 'demo-tipografia' && (
+          <TypographyDemoLandingView
+            onNavigate={handleNavigate}
+            onSelectProduct={handleSelectProduct}
+            onAddToCart={handleAddToCart}
           />
         )}
 
