@@ -9,7 +9,7 @@ import {
 } from '../lib/visualAssist';
 
 interface VisualAssistControlProps {
-  variant?: 'navbar' | 'drawer';
+  variant?: 'floating-left' | 'drawer';
 }
 
 const SCALE_OPTIONS: Array<{
@@ -24,7 +24,7 @@ const SCALE_OPTIONS: Array<{
 ];
 
 export const VisualAssistControl: React.FC<VisualAssistControlProps> = ({
-  variant = 'navbar',
+  variant = 'floating-left',
 }) => {
   const [state, setState] = useState<VisualAssistState>(() => getVisualAssistState());
   const [open, setOpen] = useState(false);
@@ -44,7 +44,7 @@ export const VisualAssistControl: React.FC<VisualAssistControlProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!open || variant !== 'navbar') return;
+    if (!open || variant !== 'floating-left') return;
     const onMouseDown = (e: MouseEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
         setOpen(false);
@@ -139,22 +139,22 @@ export const VisualAssistControl: React.FC<VisualAssistControlProps> = ({
   }
 
   return (
-    <div ref={wrapRef} className="relative shrink-0">
+    <div ref={wrapRef} className="fixed left-0 top-1/2 -translate-y-1/2 z-[75]">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-label="Apoyo visual: tamaño de letra y contraste"
         aria-expanded={open}
         title="Apoyo Visual (tamaño de texto y contraste)"
-        className={`h-9 sm:h-10 px-2.5 sm:px-3 rounded-full border text-xs font-bold inline-flex items-center justify-center gap-0.5 shrink-0 transition-all shadow-sm ${
+        className={`h-11 pl-2.5 pr-3 rounded-r-2xl border border-l-0 text-xs font-bold inline-flex items-center justify-center gap-0.5 transition-all backdrop-blur-md shadow-[0_12px_30px_-8px_rgba(13,17,23,0.18)] ${
           isActive || open
             ? 'bg-[#0052FF] text-white border-[#0052FF]'
-            : 'bg-white text-[#0D1117] border-[#0D1117]/15 hover:border-[#0052FF]'
+            : 'bg-white/95 text-[#0D1117] border-[#0D1117]/15 hover:border-[#0052FF] hover:pl-3.5'
         }`}
       >
         <span className="tracking-tight leading-none inline-flex items-baseline">
-          <span className="text-[13px] font-extrabold">A</span>
-          <span className="text-[10.5px] font-semibold">a</span>
+          <span className="text-[14px] font-extrabold">A</span>
+          <span className="text-[11px] font-semibold">a</span>
         </span>
         {scaleBadge && (
           <span className="font-mono text-[10px] font-extrabold leading-none">
@@ -167,7 +167,7 @@ export const VisualAssistControl: React.FC<VisualAssistControlProps> = ({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-[264px] sm:w-[284px] rounded-2xl bg-white border border-[#0D1117]/12 shadow-[0_24px_60px_-15px_rgba(13,17,23,0.22)] p-3.5 z-50 space-y-3 text-[#0D1117]">
+        <div className="absolute left-full top-1/2 -translate-y-1/2 ml-2.5 w-[260px] sm:w-[280px] max-w-[calc(100vw-56px)] rounded-2xl bg-white border border-[#0D1117]/12 shadow-[0_24px_60px_-15px_rgba(13,17,23,0.22)] p-3.5 z-50 space-y-3 text-[#0D1117]">
           <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#0D1117]/10">
             <div className="flex items-center gap-1.5">
               <Eye className="w-3.5 h-3.5 text-[#0052FF]" />

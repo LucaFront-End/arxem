@@ -95,7 +95,8 @@ export interface WixLeadPayload {
     | 'BLINDAJE_PERSONALIZADO'
     | 'COTIZACION_PRODUCTO'
     | 'CAMPANA_VIDRIO'
-    | 'DESCARGA_CATALOGO';
+    | 'DESCARGA_CATALOGO'
+    | 'REGISTRO_USUARIO';
   clientName: string;
   clientEmail?: string;
   clientCompany?: string;

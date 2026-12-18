@@ -15,6 +15,7 @@ import {
   updateQuoteInCMS,
   openWhatsAppWithQuote
 } from '../data/taxonomyData';
+import { extractProductMeasure } from '../lib/productMeasure';
 import { syncArxemLeadAndQuote } from '../lib/wixVisitorSession';
 import {
   sanitizeNameInput,
@@ -2284,22 +2285,26 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
-            {catalogLeadSheets.slice(0, 3).map((sheetProd) => (
+            {catalogLeadSheets.slice(0, 3).map((sheetProd) => {
+              const measure = extractProductMeasure(sheetProd);
+              return (
               <div
                 key={sheetProd.id}
                 onClick={() => onSelectProduct(sheetProd)}
                 className="group cursor-pointer flex flex-col justify-between p-6 rounded-[24px] bg-white hover:shadow-[0_20px_50px_-20px_rgba(13,17,23,0.1)] transition-all"
               >
-                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/40 mb-4">
-                  <span>{sheetProd.leadEquivalency}</span>
-                  <span>SKU: {sheetProd.sku || 'LPE'}</span>
+                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#0D1117]/40 mb-4 gap-2">
+                  <span className="text-[#0052FF] font-bold truncate">
+                    {measure?.badge || sheetProd.leadEquivalency}
+                  </span>
+                  <span className="shrink-0">SKU: {sheetProd.sku || 'LPE'}</span>
                 </div>
 
                 <div className="h-40 flex items-center justify-center my-2">
                   <img
-                    src="/products/orbit-02-lamina.png"
+                    src={sheetProd.media?.[0] || '/products/orbit-02-lamina.png'}
                     alt={sheetProd.name}
-                    className="max-h-36 object-contain drop-shadow-[0_18px_28px_rgba(13,17,23,0.14)] transition-transform duration-500 group-hover:scale-105"
+                    className="max-h-36 object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
 
@@ -2336,7 +2341,8 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>

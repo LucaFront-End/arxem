@@ -635,6 +635,19 @@ export function resolveSeoMetadata(params: {
     };
   }
 
+  if (activeRoute === 'cuenta') {
+    return {
+      title: `Portal de Usuario y Registro | ${PRODUCT_BRAND_SUFFIX}`,
+      description:
+        'Inicia sesión o regístrate en ARXEM para gestionar tus cotizaciones de vidrios emplomados, láminas de plomo y datos de facturación CFDI 4.0.',
+      primaryKeyword: 'portal clientes arxem',
+      secondaryKeywords: [],
+      canonicalPath: '/cuenta',
+      robots: 'noindex, nofollow',
+      ogType: 'website'
+    };
+  }
+
   if (activeRoute === 'demo-tipografia') {
     return {
       title: `Muestra Tipográfica · Tepatitlán, Jalisco | ${PRODUCT_BRAND_SUFFIX}`,

@@ -473,6 +473,24 @@ export async function generateStaticSeoPages(
       activeRoute: 'demo-tipografia',
       heading: 'Muestra Tipográfica · Tepatitlán, Jalisco',
       subheading: 'Landing de muestra visual tipográfica.'
+    },
+    {
+      path: '/cuenta',
+      activeRoute: 'cuenta',
+      heading: 'Tu Cuenta Clínica y Proyectos | ARXEM',
+      subheading: 'Portal de clientes, cotizaciones y facturación CFDI 4.0.'
+    },
+    {
+      path: '/login',
+      activeRoute: 'cuenta',
+      heading: 'Iniciar Sesión | ARXEM',
+      subheading: 'Portal de clientes y cotizaciones ARXEM.'
+    },
+    {
+      path: '/registro',
+      activeRoute: 'cuenta',
+      heading: 'Crear Cuenta | ARXEM',
+      subheading: 'Registro de clientes para cotizaciones y compras en línea en ARXEM.'
     }
   ];
 

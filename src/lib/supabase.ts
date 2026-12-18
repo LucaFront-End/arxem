@@ -59,11 +59,13 @@ export const DEFAULT_LAMINAS_TABLE = (
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
+const isBrowser = typeof window !== 'undefined';
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
       auth: {
-        persistSession: false,
-        autoRefreshToken: false,
+        persistSession: isBrowser,
+        autoRefreshToken: isBrowser,
       },
     })
   : null;

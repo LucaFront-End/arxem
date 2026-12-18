@@ -9,14 +9,15 @@ import {
   ArrowUpRight,
   Layers,
   Maximize2,
-  PhoneCall
+  PhoneCall,
+  User
 } from 'lucide-react';
 import { ArxemLogo } from './ArxemLogo';
 import { StorePillar, SectorSlug } from '../data/catalogData';
 import { INDUSTRY_SECTORS } from '../data/taxonomyData';
 import { buildArxemWhatsAppUrl } from '../data/taxonomyData';
 import { useCatalog } from '../context/CatalogContext';
-import { VisualAssistControl } from './VisualAssistControl';
+import { useAuth } from '../context/AuthContext';
 
 export type ActiveRoute =
   | 'home'
@@ -36,7 +37,8 @@ export type ActiveRoute =
   | 'tienda-landing'
   | 'vidrio-landing'
   | 'lamina-landing'
-  | 'demo-tipografia';
+  | 'demo-tipografia'
+  | 'cuenta';
 
 interface NavbarProps {
   activeRoute: ActiveRoute;
@@ -54,6 +56,7 @@ interface NavbarProps {
       tiendaSlug?: string;
       vidrioSlug?: string;
       laminaSlug?: string;
+      authMode?: 'login' | 'register';
     }
   ) => void;
   cartCount: number;
@@ -75,6 +78,16 @@ export const Navbar: React.FC<NavbarProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const industriesRef = useRef<HTMLDivElement>(null);
   const { currency, setCurrency, exchangeRate, effectiveRate } = useCatalog();
+  const { user } = useAuth();
+  const userFirstName = user ? user.name.split(/\s+/)[0] : '';
+  const userInitials = user
+    ? user.name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((p) => p[0].toUpperCase())
+        .join('')
+    : '';
 
   useEffect(() => {
     const onWaHook = () => setWaTick((n) => n + 1);
@@ -440,7 +453,33 @@ export const Navbar: React.FC<NavbarProps> = ({
               })}
             </div>
 
-            <VisualAssistControl variant="navbar" />
+            <button
+              type="button"
+              onClick={() => onNavigate('cuenta')}
+              aria-label={user ? `Mi cuenta (${user.name})` : 'Iniciar sesión o registrarse'}
+              title={user ? `Cuenta · ${user.name}` : 'Usuario / Registro'}
+              className={`h-9 sm:h-10 px-2.5 sm:px-3.5 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 transition-all shadow-sm ${
+                activeRoute === 'cuenta'
+                  ? 'bg-[#0052FF] text-white border-[#0052FF]'
+                  : user
+                    ? 'bg-white text-[#0D1117] border-[#0052FF]/35 hover:border-[#0052FF]'
+                    : 'bg-white text-[#0D1117] border-[#0D1117]/15 hover:border-[#0052FF] hover:text-[#0052FF]'
+              }`}
+            >
+              {user ? (
+                <>
+                  <span className="w-5 h-5 rounded-full bg-[#0052FF] text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
+                    {userInitials || 'AR'}
+                  </span>
+                  <span className="hidden sm:inline max-w-[92px] truncate">{userFirstName}</span>
+                </>
+              ) : (
+                <>
+                  <User className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Usuario</span>
+                </>
+              )}
+            </button>
 
             <button
               onClick={onOpenCart}
@@ -475,7 +514,56 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-hidden="true"
             />
             <div className="lg:hidden relative z-40 bg-white border-b border-[#0D1117]/10 px-5 py-5 max-h-[calc(100dvh-76px)] overflow-y-auto overscroll-contain shadow-xl space-y-3 animate-fadeIn">
-            <VisualAssistControl variant="drawer" />
+            <div className="px-3 py-2.5 rounded-2xl bg-[#F7F7F4] border border-[#0D1117]/10">
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onNavigate('cuenta');
+                  }}
+                  className="w-full flex items-center justify-between gap-3 text-left"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-full bg-[#0052FF] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                      {userInitials || 'AR'}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#0D1117] truncate">
+                        {user.name}
+                      </div>
+                      <div className="font-mono text-[10px] text-[#0052FF] truncate">
+                        Ver cotizaciones &amp; perfil →
+                      </div>
+                    </div>
+                  </div>
+                </button>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onNavigate('cuenta', { authMode: 'login' });
+                    }}
+                    className="py-2 px-3 rounded-xl bg-[#0D1117] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                  >
+                    <User className="w-3.5 h-3.5" />
+                    <span>Iniciar Sesión</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onNavigate('cuenta', { authMode: 'register' });
+                    }}
+                    className="py-2 px-3 rounded-xl bg-white border border-[#0052FF] text-[#0052FF] text-xs font-bold"
+                  >
+                    Registrarse
+                  </button>
+                </div>
+              )}
+            </div>
 
             <div className="flex items-center justify-between px-3 py-2.5 rounded-2xl bg-[#F7F7F4] border border-[#0D1117]/8">
               <div>

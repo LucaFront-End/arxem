@@ -29,6 +29,7 @@ import {
   trackViewContent,
   trackLeadQuote
 } from '../lib/metaPixel';
+import { extractProductMeasure } from '../lib/productMeasure';
 
 function resolveInitialVariant(product: CatalogProduct): ProductVariant | null {
   if (product.variants.length === 0) return null;
@@ -176,10 +177,10 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
   const activeVariantLabel = selectedVariant?.label || 'Estándar de Línea';
 
   const studioCutout = getStudioCutoutIfAvailable(product);
-  const primaryImage =
-    selectedImageIdx === 0 && studioCutout
-      ? studioCutout
-      : product.media[selectedImageIdx] || product.media[0];
+  const hasRealMedia = Boolean(product.media && product.media.length > 0);
+  const primaryImage = hasRealMedia
+    ? product.media[selectedImageIdx] || product.media[0]
+    : studioCutout || '';
 
   const siblingMeasures = products.filter(
     (p) => p.subcategory === product.subcategory && p.id !== product.id
@@ -307,7 +308,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.98 }}
                   transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                  className={`relative z-10 max-h-[76%] max-w-[78%] object-contain ${studioCutout && selectedImageIdx === 0
+                  className={`relative z-10 max-h-[76%] max-w-[78%] object-contain ${!hasRealMedia && studioCutout && selectedImageIdx === 0
                     ? 'drop-shadow-[0_24px_40px_rgba(13,17,23,0.16)]'
                     : 'mix-blend-multiply'
                     }`}
@@ -886,6 +887,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
               {relatedProducts.map((rel, idx) => {
                 const relCutout = getStudioCutoutIfAvailable(rel);
+                const relHasRealMedia = Boolean(rel.media?.[0]);
+                const relMeasure = extractProductMeasure(rel);
                 return (
                   <article
                     key={rel.id}
@@ -893,14 +896,19 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                     className="group cursor-pointer flex flex-col"
                   >
                     <div className="relative aspect-[1/1.02] rounded-[20px] bg-white p-7 flex items-center justify-center overflow-hidden transition-shadow duration-500 group-hover:shadow-[0_24px_48px_-18px_rgba(13,17,23,0.08)]">
-                      <span className="absolute top-3.5 left-4 font-mono text-[10px] text-[#0D1117]/25">
+                      <span className="absolute top-3.5 left-4 font-mono text-[10px] text-[#475569]">
                         0{idx + 1}
                       </span>
+                      {relMeasure && (
+                        <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-[#F7F7F4] border border-[#0052FF]/15 font-mono text-[10px] font-bold text-[#0052FF] max-w-[70%] truncate">
+                          {relMeasure.badge}
+                        </span>
+                      )}
                       <img
-                        src={relCutout || rel.media[0]}
+                        src={rel.media?.[0] || relCutout || ''}
                         alt={rel.name}
                         loading="lazy"
-                        className={`max-h-[72%] max-w-[76%] object-contain transition-transform duration-500 group-hover:scale-105 ${relCutout ? 'drop-shadow-md' : 'mix-blend-multiply'
+                        className={`max-h-[72%] max-w-[76%] object-contain transition-transform duration-500 group-hover:scale-105 ${!relHasRealMedia && relCutout ? 'drop-shadow-md' : 'mix-blend-multiply'
                           }`}
                       />
                     </div>

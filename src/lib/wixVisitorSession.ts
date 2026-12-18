@@ -294,7 +294,8 @@ const QUOTE_SECTION_LABELS: Record<WixLeadPayload['quoteType'], string> = {
   VIDRIO_PERSONALIZADO: 'Calculadora Vidrio Emplomado',
   BLINDAJE_PERSONALIZADO: 'Calculadora Blindaje en Plomo',
   CAMPANA_VIDRIO: 'Campaña Vidrio Emplomado',
-  COTIZACION_PRODUCTO: 'Formulario de Contacto / Cotización'
+  COTIZACION_PRODUCTO: 'Formulario de Contacto / Cotización',
+  REGISTRO_USUARIO: 'Registro de Cuenta de Usuario'
 };
 
 export async function syncArxemLeadAndQuote(

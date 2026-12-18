@@ -5,5 +5,8 @@ Disallow: /gracias
 Disallow: /campana-vidrio
 Disallow: /admin-meta
 Disallow: /demo-tipografia
+Disallow: /cuenta
+Disallow: /login
+Disallow: /registro
 
 Sitemap: https://www.arxem.mx/sitemap.xml

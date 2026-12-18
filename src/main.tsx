@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { CatalogProvider } from './context/CatalogContext';
+import { AuthProvider } from './context/AuthContext';
 import { initVersionGuard } from './lib/versionGuard';
 import { initVisualAssist } from './lib/visualAssist';
 import './index.css';
@@ -11,8 +12,10 @@ initVisualAssist();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <CatalogProvider>
-      <App />
-    </CatalogProvider>
+    <AuthProvider>
+      <CatalogProvider>
+        <App />
+      </CatalogProvider>
+    </AuthProvider>
   </React.StrictMode>
 );

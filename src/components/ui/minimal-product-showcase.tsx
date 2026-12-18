@@ -17,6 +17,7 @@ import { ArrowUpRight, Check, Plus, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CatalogProduct, StorePillar } from "../../data/catalogData";
 import { useCatalog } from "../../context/CatalogContext";
+import { extractProductMeasure } from "../../lib/productMeasure";
 
 interface MinimalProductShowcaseProps {
   products: CatalogProduct[];
@@ -313,7 +314,9 @@ function StudioProductCard({
     : null;
   const displayPrice = activeVariant ? activeVariant.price : product.basePrice;
   const displayUsd = activeVariant?.priceUsd ?? (!hasVariants ? product.priceUsd : undefined);
-  const studioImg = getStudioCutout(product);
+  const hasRealMedia = Boolean(product.media?.[0]);
+  const studioImg = product.media?.[0] || getStudioCutout(product);
+  const extractedMeasure = extractProductMeasure(product);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const el = cardRef.current;
@@ -345,7 +348,9 @@ function StudioProductCard({
 
   const num = String(index + 1).padStart(2, "0");
   const specLabel =
-    product.leadEquivalency || product.normCompliance.split("/")[0].trim();
+    extractedMeasure?.badge ||
+    product.leadEquivalency ||
+    product.normCompliance.split("/")[0].trim();
 
   return (
     <div

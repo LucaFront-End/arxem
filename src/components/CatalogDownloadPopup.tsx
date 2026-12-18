@@ -60,7 +60,12 @@ export const CatalogDownloadPopup: React.FC<CatalogDownloadPopupProps> = ({
 
   // Auto-open once after 4.5 seconds unless previously claimed/dismissed
   useEffect(() => {
-    if (activeRoute === 'thank-you' || activeRoute === 'demo-tipografia') return;
+    if (
+      activeRoute === 'thank-you' ||
+      activeRoute === 'demo-tipografia' ||
+      activeRoute === 'cuenta'
+    )
+      return;
     try {
       const dismissed = window.localStorage.getItem(DISMISSED_KEY) === 'true';
       const claimed = window.localStorage.getItem(CLAIMED_KEY) === 'true';

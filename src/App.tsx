@@ -46,6 +46,8 @@ import { DynamicStoreLandingView } from './views/DynamicStoreLandingView';
 import { DynamicGlassLandingView } from './views/DynamicGlassLandingView';
 import { DynamicShieldingLandingView } from './views/DynamicShieldingLandingView';
 import { TypographyDemoLandingView } from './views/TypographyDemoLandingView';
+import { AccountView } from './views/AccountView';
+import { VisualAssistControl } from './components/VisualAssistControl';
 import type { DynamicLandingEntry } from './lib/landingService';
 import { setActivePageWhatsAppHook } from './data/taxonomyData';
 
@@ -88,6 +90,7 @@ function parsePathname(
   tiendaSlug?: string;
   vidrioSlug?: string;
   laminaSlug?: string;
+  authMode?: 'login' | 'register';
 } {
   const defaultProd =
     catalogList.find((p) => p.id.includes('b2c5150a')) ||
@@ -191,6 +194,12 @@ function parsePathname(
   if (clean === '/demo-tipografia' || clean === '/landing-tipografia') {
     return { route: 'demo-tipografia', product: defaultProd };
   }
+  if (clean === '/registro') {
+    return { route: 'cuenta', product: defaultProd, authMode: 'register' };
+  }
+  if (clean === '/cuenta' || clean === '/login' || clean === '/iniciar-sesion') {
+    return { route: 'cuenta', product: defaultProd, authMode: 'login' };
+  }
   if (clean === '/zonas' || clean === '/ciudades') {
     return { route: 'zonas', product: defaultProd };
   }
@@ -266,6 +275,8 @@ function buildUrlForRoute(
       return '/admin-meta';
     case 'demo-tipografia':
       return '/demo-tipografia';
+    case 'cuenta':
+      return '/cuenta';
     case 'zonas':
       return '/zonas';
     case 'ciudad-landing':
@@ -314,6 +325,9 @@ export function App() {
   );
   const [resolvedLaminaLanding, setResolvedLaminaLanding] =
     useState<DynamicLandingEntry | null>(null);
+  const [accountMode, setAccountMode] = useState<'login' | 'register'>(
+    initialLocation.authMode || 'login'
+  );
   const [storeFilter, setStoreFilter] = useState<StoreFilterState>(() =>
     typeof window !== 'undefined' &&
     (window.location.pathname === '/tienda' ||
@@ -407,6 +421,7 @@ export function App() {
       zonas: 'cobertura nacional de blindaje radiológico',
       'thank-you': 'mi pedido en ARXEM',
       'demo-tipografia': 'Cotización de Láminas de Plomo para Rayos X en Tepatitlán Jalisco',
+      cuenta: 'mi cuenta y cotizaciones en ARXEM',
     };
 
     const INDUSTRY_HOOKS: Record<SectorSlug, string> = {
@@ -480,6 +495,9 @@ export function App() {
         setSelectedLaminaSlug('');
         setResolvedLaminaLanding(null);
       }
+      if (parsed.route === 'cuenta' && parsed.authMode) {
+        setAccountMode(parsed.authMode);
+      }
       if (parsed.route === 'producto') {
         setSelectedProduct(parsed.product);
       }
@@ -520,6 +538,7 @@ export function App() {
         tiendaSlug?: string;
         vidrioSlug?: string;
         laminaSlug?: string;
+        authMode?: 'login' | 'register';
       }
     ) => {
       let nextStoreFilter = storeFilter;
@@ -578,6 +597,10 @@ export function App() {
         targetLaminaSlug = '';
         setSelectedLaminaSlug('');
         setResolvedLaminaLanding(null);
+      }
+
+      if (route === 'cuenta') {
+        setAccountMode(options?.authMode || 'login');
       }
 
       let targetProd = selectedProduct;
@@ -886,6 +909,15 @@ export function App() {
           />
         )}
 
+        {activeRoute === 'cuenta' && (
+          <AccountView
+            initialMode={accountMode}
+            cartItems={cartItems}
+            onOpenCart={() => setCartOpen(true)}
+            onNavigate={handleNavigate}
+          />
+        )}
+
         {activeRoute === 'contacto' && <ContactView />}
 
         {activeRoute === 'thank-you' && (
@@ -911,6 +943,8 @@ export function App() {
         activeRoute={activeRoute}
         isCartOpen={cartOpen}
       />
+
+      <VisualAssistControl variant="floating-left" />
 
       <WixChatWidget />
     </div>

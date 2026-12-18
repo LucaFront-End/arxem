@@ -337,7 +337,7 @@ export interface CMSQuoteRecord {
   wixContactId?: string;
   createdAt: string;
   updatedAt?: string;
-  type: 'VIDRIO_PERSONALIZADO' | 'BLINDAJE_PERSONALIZADO' | 'COTIZACION_PRODUCTO' | 'CAMPANA_VIDRIO' | 'DESCARGA_CATALOGO';
+  type: 'VIDRIO_PERSONALIZADO' | 'BLINDAJE_PERSONALIZADO' | 'COTIZACION_PRODUCTO' | 'CAMPANA_VIDRIO' | 'DESCARGA_CATALOGO' | 'REGISTRO_USUARIO';
   clientName: string;
   clientEmail?: string;
   clientCompany: string;

@@ -20,6 +20,7 @@ import {
   type StoreFilterState,
   type StoreSortBy
 } from '../lib/storeUrl';
+import { extractProductMeasure } from '../lib/productMeasure';
 
 interface StoreViewProps {
   filter: StoreFilterState;
@@ -80,7 +81,10 @@ const MinimalGalleryItem: React.FC<{
   const variantLabel = activeVariant ? activeVariant.label : 'Estándar de Línea';
 
   const cutout = getStudioCutoutIfAvailable(product);
-  const imgSrc = cutout || product.media[0];
+  const hasRealMedia = Boolean(product.media?.[0]);
+  const imgSrc = product.media?.[0] || cutout || '';
+  const extractedMeasure = extractProductMeasure(product);
+  const topBadge = extractedMeasure?.badge || product.leadEquivalency;
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -106,9 +110,9 @@ const MinimalGalleryItem: React.FC<{
           {String(index + 1).padStart(2, '0')}
         </span>
 
-        {product.leadEquivalency && (
-          <span className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 font-mono text-[10px] font-medium text-[#0052FF] max-w-[60%] truncate">
-            {product.leadEquivalency}
+        {topBadge && (
+          <span className="absolute top-3 right-3 sm:top-3.5 sm:right-3.5 px-2 py-0.5 rounded-full bg-[#F7F7F4] border border-[#0052FF]/15 font-mono text-[10px] font-bold text-[#0052FF] max-w-[74%] truncate">
+            {topBadge}
           </span>
         )}
 
@@ -118,7 +122,9 @@ const MinimalGalleryItem: React.FC<{
           alt={product.name}
           loading="lazy"
           className={`max-h-[72%] max-w-[78%] object-contain transition-transform duration-500 ease-out group-hover:scale-[1.05] ${
-            cutout ? 'drop-shadow-[0_14px_24px_rgba(13,17,23,0.12)]' : 'mix-blend-multiply'
+            !hasRealMedia && cutout
+              ? 'drop-shadow-[0_14px_24px_rgba(13,17,23,0.12)]'
+              : 'mix-blend-multiply'
           }`}
         />
 
@@ -237,7 +243,14 @@ const MinimalGalleryItem: React.FC<{
           <p className="text-xs text-[#334155] truncate mt-0.5">
             {hasVariants
               ? `${variantLabel} · ${product.variants.length} medidas`
-              : product.subcategory}
+              : extractedMeasure
+                ? `${extractedMeasure.badge}${
+                    extractedMeasure.pbNote &&
+                    !extractedMeasure.badge.includes(extractedMeasure.pbNote)
+                      ? ` (${extractedMeasure.pbNote})`
+                      : ''
+                  } · ${product.subcategory}`
+                : product.subcategory}
           </p>
         </div>
 
