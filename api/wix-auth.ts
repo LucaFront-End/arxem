@@ -649,35 +649,6 @@ export default async function handler(
 
       const authUrl = normalizeManagedAuthUrl(fullUrl, checkoutBaseUrl);
 
-      // Server-side preflight check so the user never lands on a raw Wix 400 error page
-      try {
-        const preflight = await fetchWithTimeout(
-          authUrl,
-          { method: 'GET', redirect: 'manual' },
-          4500
-        );
-        if (preflight.status >= 400) {
-          const errText = await preflight.text();
-          if (/redirect\s*uri|allowed\s*uri/i.test(errText)) {
-            res.statusCode = 200;
-            res.end(
-              JSON.stringify({
-                ok: false,
-                code: 'REDIRECT_URI_NOT_WHITELISTED',
-                requiredUri: redirectUri,
-                whitelistAttempt,
-                error: `Para habilitar el acceso con Google y Facebook en Wix, agrega "${redirectUri}" en Wix Headless Settings → OAuth Apps → Allowed Authorization Redirect URIs.`
-              })
-            );
-            return;
-          }
-        } else {
-          whitelistedUrisCache.add(redirectUri);
-        }
-      } catch {
-        // If preflight times out, still return authUrl so browser can proceed
-      }
-
       res.statusCode = 200;
       res.end(
         JSON.stringify({
