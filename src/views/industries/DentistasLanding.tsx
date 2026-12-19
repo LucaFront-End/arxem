@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { CatalogProduct } from '../../data/catalogData';
 import { useCatalog } from '../../context/CatalogContext';
+import { getPrimaryProductImage } from '../../lib/productMedia';
 import { openWhatsAppWithQuote } from '../../data/taxonomyData';
 import { IndustrySubnavBar, type IndustryLandingProps } from './types';
 
@@ -618,7 +619,7 @@ export const DentistasLanding: React.FC<IndustryLandingProps> = ({
                         className="flex items-center gap-3.5 cursor-pointer group"
                       >
                         <img
-                          src={z.product.media[0]}
+                          src={getPrimaryProductImage(z.product.media)}
                           alt={z.product.name}
                           className="w-12 h-12 rounded-xl object-contain bg-[#F7F7F4] p-1"
                         />
@@ -717,7 +718,7 @@ export const DentistasLanding: React.FC<IndustryLandingProps> = ({
 
                     <div className="h-40 flex items-center justify-center my-4">
                       <img
-                        src={slot.product.media[0]}
+                        src={getPrimaryProductImage(slot.product.media)}
                         alt={slot.product.name}
                         className="max-h-36 object-contain mix-blend-multiply"
                       />

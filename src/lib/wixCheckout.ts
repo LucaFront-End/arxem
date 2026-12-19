@@ -1,4 +1,5 @@
 import type { CatalogProduct, ProductVariant } from '../data/catalogData.js';
+import { getPrimaryProductImage } from './productMedia.js';
 import {
   DEFAULT_FX_MARGIN_MXN,
   DEFAULT_WIX_CLIENT_ID,
@@ -336,7 +337,7 @@ export async function createArxemWixCheckout(
       authoritativeMxnPrice,
       priceUsd,
       sku: variant?.sku || product.sku || 'ARXEM',
-      image: product.media[0] || '',
+      image: getPrimaryProductImage(product.media),
       wixProductId: product.wixProductId,
       wixVariantId: variant?.wixVariantId,
       requiresCustomPrice

@@ -7,6 +7,7 @@ import {
   EyeOff,
   FileText,
   KeyRound,
+  Loader2,
   LogOut,
   Mail,
   MapPin,
@@ -17,7 +18,7 @@ import {
   UserCheck,
   UserPlus,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth, type SocialAuthProvider } from '../context/AuthContext';
 import { useCatalog } from '../context/CatalogContext';
 import {
   getSavedCMSQuotes,
@@ -60,14 +61,60 @@ interface AccountViewProps {
 type AuthTabMode = 'login' | 'register' | 'reset';
 type DashboardTab = 'quotes' | 'cart' | 'profile';
 
+const GoogleLogoIcon: React.FC<{ className?: string }> = ({
+  className = 'w-4 h-4',
+}) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+    <path
+      fill="#4285F4"
+      d="M23.49 12.275c0-.85-.075-1.665-.215-2.455H12v4.645h6.45c-.28 1.5-1.125 2.77-2.395 3.62v3.005h3.875c2.265-2.085 3.56-5.155 3.56-8.815z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.955-1.075 7.94-2.91l-3.875-3.005c-1.075.72-2.45 1.15-4.065 1.15-3.125 0-5.77-2.11-6.715-4.945H1.28v3.1C3.255 21.31 7.31 24 12 24z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.285 14.29A7.22 7.22 0 0 1 4.91 12c0-.795.135-1.57.375-2.29V6.61H1.28A11.995 11.995 0 0 0 0 12c0 1.935.465 3.765 1.28 5.39l4.005-3.1z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.765c1.76 0 3.34.605 4.585 1.795l3.435-3.435C17.95 1.19 15.235 0 12 0 7.31 0 3.255 2.69 1.28 6.61l4.005 3.1C6.23 6.875 8.875 4.765 12 4.765z"
+    />
+  </svg>
+);
+
+const FacebookLogoIcon: React.FC<{ className?: string }> = ({
+  className = 'w-4 h-4',
+}) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+    <path
+      fill="currentColor"
+      d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073c0 6.026 4.388 11.021 10.125 11.927v-8.437H7.078v-3.49h3.047V9.413c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.971h-1.513c-1.491 0-1.956.93-1.956 1.886v2.264h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.099 24 12.073z"
+    />
+  </svg>
+);
+
 export const AccountView: React.FC<AccountViewProps> = ({
   initialMode = 'login',
   cartItems,
   onOpenCart,
   onNavigate,
 }) => {
-  const { user, loading, login, register, updateProfile, requestPasswordReset, logout } =
-    useAuth();
+  const {
+    user,
+    loading,
+    socialLoading,
+    oauthExchanging,
+    oauthError,
+    clearOauthError,
+    login,
+    loginWithWixSocial,
+    register,
+    updateProfile,
+    requestPasswordReset,
+    logout,
+  } = useAuth();
   const { formatPrice } = useCatalog();
 
   const [authTab, setAuthTab] = useState<AuthTabMode>(initialMode);
@@ -145,9 +192,19 @@ export const AccountView: React.FC<AccountViewProps> = ({
     setProfRegime(user.fiscalRegime || '');
   }, [user]);
 
+  const handleSocialLogin = async (provider: SocialAuthProvider) => {
+    setFormError(null);
+    clearOauthError();
+    const res = await loginWithWixSocial(provider);
+    if (!res.ok && res.error) {
+      setFormError(res.error);
+    }
+  };
+
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    clearOauthError();
     const res = await login(loginEmail, loginPassword);
     if (!res.ok) {
       setFormError(res.error || 'No pudimos iniciar sesión.');
@@ -157,6 +214,7 @@ export const AccountView: React.FC<AccountViewProps> = ({
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    clearOauthError();
     const res = await register({
       name: regName,
       email: regEmail,
@@ -292,13 +350,15 @@ export const AccountView: React.FC<AccountViewProps> = ({
             <div className="lg:col-span-7">
               <div className="rounded-[28px] bg-white border border-[#0D1117]/10 p-6 sm:p-9 shadow-[0_24px_60px_-28px_rgba(13,17,23,0.12)]">
                 {/* Mode Switcher */}
-                <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#F7F7F4] border border-[#0D1117]/10 mb-7">
+                <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#F7F7F4] border border-[#0D1117]/10 mb-6">
                   <button
                     type="button"
+                    disabled={oauthExchanging}
                     onClick={() => {
                       setAuthTab('login');
                       setFormError(null);
                       setResetMessage(null);
+                      clearOauthError();
                     }}
                     className={`py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-[0.1em] transition-all flex items-center justify-center gap-2 ${
                       authTab === 'login' || authTab === 'reset'
@@ -311,10 +371,12 @@ export const AccountView: React.FC<AccountViewProps> = ({
                   </button>
                   <button
                     type="button"
+                    disabled={oauthExchanging}
                     onClick={() => {
                       setAuthTab('register');
                       setFormError(null);
                       setResetMessage(null);
+                      clearOauthError();
                     }}
                     className={`py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-[0.1em] transition-all flex items-center justify-center gap-2 ${
                       authTab === 'register'
@@ -327,20 +389,88 @@ export const AccountView: React.FC<AccountViewProps> = ({
                   </button>
                 </div>
 
-                {formError && (
-                  <div className="mb-5 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
-                    {formError}
+                {oauthExchanging && (
+                  <div className="py-12 px-6 text-center space-y-3">
+                    <Loader2 className="w-8 h-8 text-[#0052FF] animate-spin mx-auto" />
+                    <div
+                      style={{ fontFamily: "'Outfit', sans-serif" }}
+                      className="text-base font-extrabold text-[#0D1117]"
+                    >
+                      Vinculando tu cuenta con Wix...
+                    </div>
+                    <p className="text-xs text-[#334155] max-w-sm mx-auto">
+                      Estamos sincronizando tu acceso seguro de Google / Facebook con tu
+                      perfil clínico ARXEM®.
+                    </p>
                   </div>
                 )}
 
-                {resetMessage && (
+                {!oauthExchanging && (formError || oauthError) && (
+                  <div className="mb-5 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium leading-relaxed">
+                    {formError || oauthError}
+                  </div>
+                )}
+
+                {!oauthExchanging && resetMessage && (
                   <div className="mb-5 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
                     {resetMessage}
                   </div>
                 )}
 
+                {/* WIX SOCIAL LOGIN (GOOGLE & FACEBOOK) */}
+                {!oauthExchanging &&
+                  (authTab === 'login' || authTab === 'register') && (
+                    <div className="mb-6 space-y-3.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          disabled={Boolean(socialLoading) || loading}
+                          onClick={() => void handleSocialLogin('google')}
+                          className="h-11 px-4 rounded-xl bg-white hover:bg-[#F7F7F4] disabled:opacity-60 border border-[#0D1117]/15 hover:border-[#0D1117]/35 text-[#0D1117] text-xs font-bold transition-all flex items-center justify-center gap-2.5 shadow-2xs"
+                        >
+                          {socialLoading === 'google' ? (
+                            <Loader2 className="w-4 h-4 animate-spin text-[#0052FF]" />
+                          ) : (
+                            <GoogleLogoIcon className="w-4 h-4 shrink-0" />
+                          )}
+                          <span>
+                            {socialLoading === 'google'
+                              ? 'Conectando...'
+                              : 'Continuar con Google'}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={Boolean(socialLoading) || loading}
+                          onClick={() => void handleSocialLogin('facebook')}
+                          className="h-11 px-4 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-60 border border-[#1877F2] text-white text-xs font-bold transition-all flex items-center justify-center gap-2.5 shadow-2xs"
+                        >
+                          {socialLoading === 'facebook' ? (
+                            <Loader2 className="w-4 h-4 animate-spin text-white" />
+                          ) : (
+                            <FacebookLogoIcon className="w-4 h-4 shrink-0" />
+                          )}
+                          <span>
+                            {socialLoading === 'facebook'
+                              ? 'Conectando...'
+                              : 'Continuar con Facebook'}
+                          </span>
+                        </button>
+                      </div>
+
+                      <div className="relative flex items-center py-1">
+                        <div className="grow border-t border-[#0D1117]/10" />
+                        <span className="shrink-0 mx-3 font-mono text-[10px] uppercase tracking-[0.16em] text-[#475569]">
+                          o con tu correo electrónico
+                        </span>
+                        <div className="grow border-t border-[#0D1117]/10" />
+                      </div>
+                    </div>
+                  )}
+
                 {/* LOGIN FORM */}
-                {authTab === 'login' && (
+                {!oauthExchanging && authTab === 'login' && (
                   <form onSubmit={handleLoginSubmit} className="space-y-4">
                     <div>
                       <label className="block font-mono text-[10px] uppercase tracking-[0.16em] text-[#334155] font-semibold mb-1.5">
@@ -429,7 +559,7 @@ export const AccountView: React.FC<AccountViewProps> = ({
                 )}
 
                 {/* PASSWORD RESET FORM */}
-                {authTab === 'reset' && (
+                {!oauthExchanging && authTab === 'reset' && (
                   <form onSubmit={handleResetSubmit} className="space-y-4">
                     <div>
                       <h2
@@ -480,7 +610,7 @@ export const AccountView: React.FC<AccountViewProps> = ({
                 )}
 
                 {/* REGISTER FORM */}
-                {authTab === 'register' && (
+                {!oauthExchanging && authTab === 'register' && (
                   <form onSubmit={handleRegisterSubmit} className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div>
@@ -653,13 +783,33 @@ export const AccountView: React.FC<AccountViewProps> = ({
         {/* Top Account Header */}
         <header className="p-6 sm:p-8 rounded-[28px] bg-white border border-[#0D1117]/10 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-[#0052FF] text-white font-mono text-lg font-bold flex items-center justify-center shrink-0">
-              {initials || 'AR'}
-            </div>
+            {user.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.name}
+                referrerPolicy="no-referrer"
+                className="w-14 h-14 rounded-2xl object-cover border border-[#0D1117]/10 shrink-0"
+              />
+            ) : (
+              <div className="w-14 h-14 rounded-2xl bg-[#0052FF] text-white font-mono text-lg font-bold flex items-center justify-center shrink-0">
+                {initials || 'AR'}
+              </div>
+            )}
             <div>
-              <div className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#0052FF] font-semibold">
-                <UserCheck className="w-3.5 h-3.5" />
-                <span>CUENTA ACTIVA ARXEM®</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#0052FF] font-semibold">
+                  <UserCheck className="w-3.5 h-3.5" />
+                  <span>CUENTA ACTIVA ARXEM®</span>
+                </div>
+                {user.authProvider && user.authProvider !== 'email' && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#F7F7F4] border border-[#0D1117]/10 font-mono text-[10px] font-semibold text-[#334155]">
+                    {user.authProvider === 'google'
+                      ? 'Google · Wix'
+                      : user.authProvider === 'facebook'
+                        ? 'Facebook · Wix'
+                        : 'Wix Members'}
+                  </span>
+                )}
               </div>
               <h1
                 style={{ fontFamily: "'Outfit', sans-serif" }}

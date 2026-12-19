@@ -11,7 +11,8 @@ import {
   ShieldCheck,
   Truck,
   FileCheck,
-  CheckCircle2
+  CheckCircle2,
+  Play
 } from 'lucide-react';
 import {
   CatalogProduct,
@@ -30,6 +31,10 @@ import {
   trackLeadQuote
 } from '../lib/metaPixel';
 import { extractProductMeasure } from '../lib/productMeasure';
+import {
+  getPrimaryProductImage,
+  parseProductMediaItem
+} from '../lib/productMedia';
 
 function resolveInitialVariant(product: CatalogProduct): ProductVariant | null {
   if (product.variants.length === 0) return null;
@@ -178,9 +183,10 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
   const studioCutout = getStudioCutoutIfAvailable(product);
   const hasRealMedia = Boolean(product.media && product.media.length > 0);
-  const primaryImage = hasRealMedia
+  const rawActiveMedia = hasRealMedia
     ? product.media[selectedImageIdx] || product.media[0]
     : studioCutout || '';
+  const activeMedia = parseProductMediaItem(rawActiveMedia);
 
   const siblingMeasures = products.filter(
     (p) => p.subcategory === product.subcategory && p.id !== product.id
@@ -294,29 +300,48 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
           <div className="lg:col-span-7 lg:sticky lg:top-24">
             <div className="relative aspect-[4/3.6] rounded-[24px] sm:rounded-[28px] bg-white overflow-hidden flex items-center justify-center p-6 pt-12 pb-16 sm:p-16">
               {/* Top-Left Subtle Index */}
-              <div className="absolute top-4 left-4 sm:top-6 sm:left-6 font-mono text-[10px] uppercase tracking-[0.22em] text-[#0D1117]/35">
+              <div className="pointer-events-none absolute top-4 left-4 sm:top-6 sm:left-6 font-mono text-[10px] uppercase tracking-[0.22em] text-[#0D1117]/35">
                 {product.subcategory}
               </div>
 
-              {/* Main Product Image */}
+              {/* Main Product Image or Video */}
               <AnimatePresence mode="wait">
-                <motion.img
-                  key={primaryImage + activeVariantLabel}
-                  src={primaryImage}
-                  alt={product.name}
-                  initial={{ opacity: 0, scale: 0.96 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                  className={`relative z-10 max-h-[76%] max-w-[78%] object-contain ${!hasRealMedia && studioCutout && selectedImageIdx === 0
-                    ? 'drop-shadow-[0_24px_40px_rgba(13,17,23,0.16)]'
-                    : 'mix-blend-multiply'
-                    }`}
-                />
+                {activeMedia.isVideo ? (
+                  <motion.video
+                    key={activeMedia.src}
+                    src={activeMedia.src}
+                    poster={activeMedia.poster}
+                    controls
+                    playsInline
+                    autoPlay
+                    muted
+                    loop
+                    preload="metadata"
+                    initial={{ opacity: 0, scale: 0.97 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.98 }}
+                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    className="relative z-10 max-h-[82%] max-w-[88%] rounded-2xl bg-[#0D1117]/5 object-contain shadow-[0_20px_44px_-16px_rgba(13,17,23,0.22)]"
+                  />
+                ) : (
+                  <motion.img
+                    key={activeMedia.src + activeVariantLabel}
+                    src={activeMedia.src}
+                    alt={product.name}
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.98 }}
+                    transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+                    className={`relative z-10 max-h-[76%] max-w-[78%] object-contain ${!hasRealMedia && studioCutout && selectedImageIdx === 0
+                      ? 'drop-shadow-[0_24px_40px_rgba(13,17,23,0.16)]'
+                      : 'mix-blend-multiply'
+                      }`}
+                  />
+                )}
               </AnimatePresence>
 
               {/* Bottom Telemetry Strip inside Canvas */}
-              <div className="absolute bottom-4 inset-x-4 sm:bottom-5 sm:inset-x-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.16em] sm:tracking-[0.18em] text-[#0D1117]/40">
+              <div className="pointer-events-none absolute bottom-4 inset-x-4 sm:bottom-5 sm:inset-x-6 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.16em] sm:tracking-[0.18em] text-[#0D1117]/40">
                 <span className="truncate max-w-[58%] sm:max-w-none">{activeVariantLabel}</span>
                 <span className="shrink-0">
                   {product.leadEquivalency ? `${product.leadEquivalency} · ` : ''}
@@ -327,24 +352,59 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
 
             {/* Minimalist Thumbnails if multiple media */}
             {product.media.length > 1 && (
-              <div className="mt-4 flex items-center gap-3">
-                {product.media.map((url, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setSelectedImageIdx(idx)}
-                    className={`w-16 h-16 rounded-2xl bg-white p-2 transition-all ${selectedImageIdx === idx
-                      ? 'ring-1 ring-[#0D1117]'
-                      : 'opacity-50 hover:opacity-100'
-                      }`}
-                  >
-                    <img
-                      src={url}
-                      alt=""
-                      className="w-full h-full object-contain mix-blend-multiply"
-                    />
-                  </button>
-                ))}
+              <div className="mt-4 flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1 px-0.5">
+                {product.media.map((url, idx) => {
+                  const thumb = parseProductMediaItem(url);
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setSelectedImageIdx(idx)}
+                      aria-label={
+                        thumb.isVideo
+                          ? `Ver video del producto (${idx + 1})`
+                          : `Ver imagen ${idx + 1}`
+                      }
+                      className={`relative shrink-0 w-16 h-16 rounded-2xl bg-white p-1.5 overflow-hidden transition-all ${selectedImageIdx === idx
+                        ? 'ring-1.5 ring-[#0D1117] opacity-100'
+                        : 'opacity-60 hover:opacity-100'
+                        }`}
+                    >
+                      {thumb.isVideo ? (
+                        <>
+                          {thumb.poster ? (
+                            <img
+                              src={thumb.poster}
+                              alt={`${product.name} — video`}
+                              loading="lazy"
+                              className="w-full h-full object-cover rounded-xl"
+                            />
+                          ) : (
+                            <video
+                              src={thumb.src}
+                              muted
+                              playsInline
+                              preload="metadata"
+                              className="w-full h-full object-cover rounded-xl pointer-events-none"
+                            />
+                          )}
+                          <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#0D1117]/20 rounded-2xl">
+                            <span className="w-7 h-7 rounded-full bg-[#0D1117]/85 text-white flex items-center justify-center shadow-sm">
+                              <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
+                            </span>
+                          </span>
+                        </>
+                      ) : (
+                        <img
+                          src={thumb.src}
+                          alt=""
+                          loading="lazy"
+                          className="w-full h-full object-contain mix-blend-multiply"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -887,7 +947,8 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-7">
               {relatedProducts.map((rel, idx) => {
                 const relCutout = getStudioCutoutIfAvailable(rel);
-                const relHasRealMedia = Boolean(rel.media?.[0]);
+                const relImg = getPrimaryProductImage(rel.media);
+                const relHasRealMedia = Boolean(relImg);
                 const relMeasure = extractProductMeasure(rel);
                 return (
                   <article
@@ -905,7 +966,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
                         </span>
                       )}
                       <img
-                        src={rel.media?.[0] || relCutout || ''}
+                        src={relImg || relCutout || ''}
                         alt={rel.name}
                         loading="lazy"
                         className={`max-h-[72%] max-w-[76%] object-contain transition-transform duration-500 group-hover:scale-105 ${!relHasRealMedia && relCutout ? 'drop-shadow-md' : 'mix-blend-multiply'

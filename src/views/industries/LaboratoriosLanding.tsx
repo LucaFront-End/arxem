@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Check, Minus, Plus, ShoppingBag } from 'lucide-react';
 import type { CatalogProduct } from '../../data/catalogData';
 import { useCatalog } from '../../context/CatalogContext';
+import { getPrimaryProductImage } from '../../lib/productMedia';
 import { IndustrySubnavBar, type IndustryLandingProps } from './types';
 
 /**
@@ -474,7 +475,7 @@ export const LaboratoriosLanding: React.FC<IndustryLandingProps> = ({
                     </button>
 
                     <img
-                      src={prod.media[0]}
+                      src={getPrimaryProductImage(prod.media)}
                       alt={prod.name}
                       onClick={() => onSelectProduct(prod)}
                       className="w-12 h-12 rounded-xl object-contain bg-[#F7F7F4] p-1 cursor-pointer shrink-0"

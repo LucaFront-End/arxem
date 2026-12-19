@@ -3,6 +3,7 @@ import {
   type CatalogProduct,
   type ProductVariant
 } from '../data/catalogData.js';
+import { getProductImageUrls } from './productMedia.js';
 
 export type FeedFormat = 'xml' | 'csv' | 'tsv';
 export type FeedMarketplace = 'facebook' | 'google';
@@ -351,7 +352,7 @@ export function buildCatalogFeedItems({
   for (const product of products) {
     const cleanName = normalizeTitle(product.name);
     const brand = normalizeBrand(product.brand);
-    const allMedia = product.media
+    const allMedia = getProductImageUrls(product.media)
       .map((url) => resolveAbsoluteUrl(url, cleanBaseUrl))
       .filter(Boolean);
     const mainImage = allMedia[0] || `${cleanBaseUrl}/arxem-logo.png`;

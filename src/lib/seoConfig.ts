@@ -1,6 +1,10 @@
 import type { ActiveRoute } from '../components/Navbar.js';
 import type { CatalogProduct, SectorSlug } from '../data/catalogData.js';
 import { slugifyProduct } from './catalogFeed.js';
+import {
+  getPrimaryProductImage,
+  getProductImageUrls
+} from './productMedia.js';
 import type { StoreCollectionId, StoreFilterState } from './storeUrl.js';
 import {
   buildCityFaqItems,
@@ -359,14 +363,14 @@ export function resolveSeoMetadata(params: {
       canonicalPath,
       robots: 'index, follow',
       ogType: 'product',
-      ogImage: selectedProduct.media[0],
+      ogImage: getPrimaryProductImage(selectedProduct.media),
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'Product',
         name: selectedProduct.name,
         description,
         sku: selectedProduct.sku || selectedProduct.id,
-        image: selectedProduct.media,
+        image: getProductImageUrls(selectedProduct.media),
         brand: {
           '@type': 'Brand',
           name: selectedProduct.brand || 'ARXEM'

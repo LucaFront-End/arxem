@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { ArrowUpRight, Check, Plus, Sliders } from 'lucide-react';
 import type { CatalogProduct } from '../../data/catalogData';
 import { useCatalog } from '../../context/CatalogContext';
+import { getPrimaryProductImage } from '../../lib/productMedia';
 import { IndustrySubnavBar, type IndustryLandingProps } from './types';
 
 interface HospitalModality {
@@ -95,7 +96,7 @@ const DepartmentProductRow: React.FC<{
     >
       <div className="col-span-12 sm:col-span-5 flex items-center gap-4">
         <img
-          src={product.media[0]}
+          src={getPrimaryProductImage(product.media)}
           alt={product.name}
           className="w-14 h-14 rounded-xl object-contain bg-white p-1.5 border border-[#0D1117]/[0.06] shrink-0"
         />

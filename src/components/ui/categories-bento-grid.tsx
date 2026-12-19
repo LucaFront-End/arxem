@@ -6,6 +6,7 @@ import { ArrowUpRight, Sparkles, SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CatalogProduct, StorePillar } from "../../data/catalogData";
 import { useCatalog } from "../../context/CatalogContext";
+import { getPrimaryProductImage } from "../../lib/productMedia";
 
 export interface BentoCategoryConfig {
   id: string;
@@ -354,7 +355,7 @@ export function CategoriesBentoGrid({
                       <div>
                         <div className="relative h-40 rounded-xl bg-white p-4 mb-3 flex items-center justify-center overflow-hidden">
                           <img
-                            src={prod.media[0]}
+                            src={getPrimaryProductImage(prod.media)}
                             alt={prod.name}
                             className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
                           />

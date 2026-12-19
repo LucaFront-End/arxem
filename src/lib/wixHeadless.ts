@@ -424,9 +424,22 @@ interface WixStoreVariantRaw {
   };
 }
 
+interface WixStoreVideoFileRaw {
+  url?: string;
+  width?: number;
+  height?: number;
+  format?: string;
+}
+
 interface WixStoreMediaItemRaw {
   id?: string;
+  mediaType?: string;
+  thumbnail?: { url?: string };
   image?: { url?: string };
+  video?: {
+    files?: WixStoreVideoFileRaw[];
+    stillFrameMediaId?: string;
+  };
 }
 
 interface WixStoreProductRaw {
@@ -630,20 +643,79 @@ function normalizeNameKey(name: string): string {
     .trim();
 }
 
+function normalizeWixStaticImageBase(rawUrl: string): string {
+  const baseMatch = rawUrl.match(
+    /^(https:\/\/static\.wixstatic\.com\/media\/[^/]+)/
+  );
+  return baseMatch ? baseMatch[1] : rawUrl;
+}
+
 function extractStoreMediaUrls(wp: WixStoreProductRaw): string[] {
-  const rawItems = wp.media?.items ?? (wp.media?.mainMedia ? [wp.media.mainMedia] : []);
+  const rawItems = wp.media?.items?.length
+    ? wp.media.items
+    : wp.media?.mainMedia
+      ? [wp.media.mainMedia]
+      : [];
   const urls: string[] = [];
+
   for (const item of rawItems) {
-    if (item.id && !item.id.startsWith('http')) {
-      urls.push(`https://static.wixstatic.com/media/${item.id}`);
-    } else if (item.image?.url) {
-      // Normalize wixstatic fit URLs to base static media URL when possible
-      const baseMatch = item.image.url.match(
-        /^(https:\/\/static\.wixstatic\.com\/media\/[^/]+)/
+    const isVideo =
+      item.mediaType?.toLowerCase() === 'video' ||
+      Boolean(item.video?.files && item.video.files.length > 0);
+
+    if (isVideo) {
+      const mp4Candidates = (item.video?.files ?? [])
+        .filter((f) => {
+          const url = f.url?.trim() || '';
+          if (!url) return false;
+          if (url.includes('/storyboard/') || url.endsWith('/hls')) return false;
+          const fmt = (f.format || '').toLowerCase();
+          return fmt === 'mp4' || (!fmt && /\.mp4(?:$|\?)/i.test(url));
+        })
+        .sort(
+          (a, b) =>
+            (b.width || 0) * (b.height || 0) - (a.width || 0) * (a.height || 0)
+        );
+
+      const bestMp4 =
+        mp4Candidates[0]?.url?.trim() ||
+        (item.id && !item.id.startsWith('http')
+          ? `https://video.wixstatic.com/video/${item.id}/480p/mp4/file.mp4`
+          : '');
+
+      if (!bestMp4) continue;
+
+      let posterUrl = '';
+      const stillId = item.video?.stillFrameMediaId?.trim() || '';
+      if (stillId) {
+        posterUrl = stillId.startsWith('http')
+          ? normalizeWixStaticImageBase(stillId)
+          : `https://static.wixstatic.com/media/${stillId}`;
+      } else if (item.thumbnail?.url) {
+        posterUrl = normalizeWixStaticImageBase(item.thumbnail.url);
+      } else if (item.id && !item.id.startsWith('http')) {
+        posterUrl = `https://static.wixstatic.com/media/${item.id}f000.jpg`;
+      }
+
+      urls.push(
+        posterUrl
+          ? `${bestMp4}#poster=${encodeURIComponent(posterUrl)}`
+          : bestMp4
       );
-      urls.push(baseMatch ? baseMatch[1] : item.image.url);
+      continue;
+    }
+
+    if (item.image?.url) {
+      urls.push(normalizeWixStaticImageBase(item.image.url));
+    } else if (
+      item.id &&
+      !item.id.startsWith('http') &&
+      (item.id.includes('~mv2') || /\.(jpe?g|png|webp|gif|avif|svg)$/i.test(item.id))
+    ) {
+      urls.push(`https://static.wixstatic.com/media/${item.id}`);
     }
   }
+
   return Array.from(new Set(urls));
 }
 

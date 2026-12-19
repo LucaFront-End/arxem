@@ -21,6 +21,7 @@ import {
 import { useCatalog } from '../context/CatalogContext';
 import { trackInitiateCheckout } from '../lib/metaPixel';
 import { startArxemCheckoutRedirect } from '../lib/wixVisitorSession';
+import { getPrimaryProductImage } from '../lib/productMedia';
 
 export interface CartItem {
   id: string;
@@ -171,7 +172,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 return (
                   <div key={item.id} className="py-4 flex gap-3 items-start">
                     <img
-                      src={item.product.media[0]}
+                      src={getPrimaryProductImage(item.product.media)}
                       alt={item.product.name}
                       className="w-16 h-16 rounded-xl object-contain bg-[#F7F7F4] p-1.5 border border-[#0D1117]/10 shrink-0"
                     />

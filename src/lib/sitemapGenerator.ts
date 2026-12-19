@@ -1,4 +1,5 @@
 import { slugifyProduct } from './catalogFeed.js';
+import { getPrimaryProductImage } from './productMedia.js';
 import { STORE_COLLECTIONS } from './storeUrl.js';
 import {
   DEFAULT_FX_MARGIN_MXN,
@@ -200,7 +201,7 @@ export async function generateProductosSitemapXml(options: {
     if (seenUrls.has(fullLoc)) continue;
     seenUrls.add(fullLoc);
 
-    const imageUrl = (product.media?.[0] || '').trim();
+    const imageUrl = getPrimaryProductImage(product.media).trim();
     const productTitle = `${product.name} | ${PRODUCT_SITEMAP_BRAND}`;
     const rawCaption = (
       product.plainText ||

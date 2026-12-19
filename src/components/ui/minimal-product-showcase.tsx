@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { CatalogProduct, StorePillar } from "../../data/catalogData";
 import { useCatalog } from "../../context/CatalogContext";
 import { extractProductMeasure } from "../../lib/productMeasure";
+import { getPrimaryProductImage } from "../../lib/productMedia";
 
 interface MinimalProductShowcaseProps {
   products: CatalogProduct[];
@@ -314,8 +315,9 @@ function StudioProductCard({
     : null;
   const displayPrice = activeVariant ? activeVariant.price : product.basePrice;
   const displayUsd = activeVariant?.priceUsd ?? (!hasVariants ? product.priceUsd : undefined);
-  const hasRealMedia = Boolean(product.media?.[0]);
-  const studioImg = product.media?.[0] || getStudioCutout(product);
+  const primaryImg = getPrimaryProductImage(product.media);
+  const hasRealMedia = Boolean(primaryImg);
+  const studioImg = primaryImg || getStudioCutout(product);
   const extractedMeasure = extractProductMeasure(product);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {

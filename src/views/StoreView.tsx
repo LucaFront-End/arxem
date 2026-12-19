@@ -21,6 +21,7 @@ import {
   type StoreSortBy
 } from '../lib/storeUrl';
 import { extractProductMeasure } from '../lib/productMeasure';
+import { getPrimaryProductImage } from '../lib/productMedia';
 
 interface StoreViewProps {
   filter: StoreFilterState;
@@ -81,8 +82,9 @@ const MinimalGalleryItem: React.FC<{
   const variantLabel = activeVariant ? activeVariant.label : 'Estándar de Línea';
 
   const cutout = getStudioCutoutIfAvailable(product);
-  const hasRealMedia = Boolean(product.media?.[0]);
-  const imgSrc = product.media?.[0] || cutout || '';
+  const primaryImg = getPrimaryProductImage(product.media);
+  const hasRealMedia = Boolean(primaryImg);
+  const imgSrc = primaryImg || cutout || '';
   const extractedMeasure = extractProductMeasure(product);
   const topBadge = extractedMeasure?.badge || product.leadEquivalency;
 

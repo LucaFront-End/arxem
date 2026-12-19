@@ -468,9 +468,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               {user ? (
                 <>
-                  <span className="w-5 h-5 rounded-full bg-[#0052FF] text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
-                    {userInitials || 'AR'}
-                  </span>
+                  {user.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={user.name}
+                      referrerPolicy="no-referrer"
+                      className="w-5 h-5 rounded-full object-cover shrink-0"
+                    />
+                  ) : (
+                    <span className="w-5 h-5 rounded-full bg-[#0052FF] text-white font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
+                      {userInitials || 'AR'}
+                    </span>
+                  )}
                   <span className="hidden sm:inline max-w-[92px] truncate">{userFirstName}</span>
                 </>
               ) : (
@@ -525,9 +534,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="w-full flex items-center justify-between gap-3 text-left"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-8 h-8 rounded-full bg-[#0052FF] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
-                      {userInitials || 'AR'}
-                    </span>
+                    {user.avatarUrl ? (
+                      <img
+                        src={user.avatarUrl}
+                        alt={user.name}
+                        referrerPolicy="no-referrer"
+                        className="w-8 h-8 rounded-full object-cover shrink-0"
+                      />
+                    ) : (
+                      <span className="w-8 h-8 rounded-full bg-[#0052FF] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                        {userInitials || 'AR'}
+                      </span>
+                    )}
                     <div className="min-w-0">
                       <div className="text-xs font-bold text-[#0D1117] truncate">
                         {user.name}

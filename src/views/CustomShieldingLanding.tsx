@@ -16,6 +16,7 @@ import {
   openWhatsAppWithQuote
 } from '../data/taxonomyData';
 import { extractProductMeasure } from '../lib/productMeasure';
+import { getPrimaryProductImage } from '../lib/productMedia';
 import { syncArxemLeadAndQuote } from '../lib/wixVisitorSession';
 import {
   sanitizeNameInput,
@@ -2302,7 +2303,7 @@ export const CustomShieldingLanding: React.FC<CustomShieldingLandingProps> = ({
 
                 <div className="h-40 flex items-center justify-center my-2">
                   <img
-                    src={sheetProd.media?.[0] || '/products/orbit-02-lamina.png'}
+                    src={getPrimaryProductImage(sheetProd.media, '/products/orbit-02-lamina.png')}
                     alt={sheetProd.name}
                     className="max-h-36 object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
                   />

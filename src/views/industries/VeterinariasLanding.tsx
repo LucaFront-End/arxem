@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowUpRight, Check, Plus } from 'lucide-react';
 import { useCatalog } from '../../context/CatalogContext';
+import { getPrimaryProductImage } from '../../lib/productMedia';
 import { IndustrySubnavBar, type IndustryLandingProps } from './types';
 
 interface CollimatorPreset {
@@ -445,7 +446,7 @@ export const VeterinariasLanding: React.FC<IndustryLandingProps> = ({
                     <div>
                       <div className="h-36 flex items-center justify-center mb-4">
                         <img
-                          src={item.media[0]}
+                          src={getPrimaryProductImage(item.media)}
                           alt={item.name}
                           className="max-h-32 object-contain mix-blend-multiply group-hover:scale-105 transition-transform"
                         />
