@@ -231,6 +231,10 @@ async function ensureRedirectUriWhitelisted(opts: {
       );
 
       for (const fieldName of candidateFieldNames) {
+        const snakeFieldName = fieldName.replace(
+          /[A-Z]/g,
+          (m) => `_${m.toLowerCase()}`
+        );
         const patchAttempts: Array<{
           url: string;
           body: Record<string, unknown>;
@@ -241,7 +245,8 @@ async function ensureRedirectUriWhitelisted(opts: {
               [wrapperKey]: {
                 id: appId,
                 [fieldName]: merged
-              }
+              },
+              mask: fieldName
             }
           },
           {
@@ -251,7 +256,7 @@ async function ensureRedirectUriWhitelisted(opts: {
                 id: appId,
                 [fieldName]: merged
               },
-              fieldMask: fieldName
+              mask: { paths: [fieldName] }
             }
           },
           {
@@ -261,16 +266,17 @@ async function ensureRedirectUriWhitelisted(opts: {
                 id: appId,
                 [fieldName]: merged
               },
-              fieldMask: { paths: [fieldName] }
+              mask: snakeFieldName
             }
           },
           {
-            url: `${endpoint}?fieldMask.paths=${encodeURIComponent(fieldName)}`,
+            url: endpoint,
             body: {
               [wrapperKey]: {
                 id: appId,
                 [fieldName]: merged
-              }
+              },
+              mask: { paths: [snakeFieldName] }
             }
           }
         ];
