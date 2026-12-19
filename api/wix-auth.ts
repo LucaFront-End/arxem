@@ -192,11 +192,16 @@ async function ensureRedirectUriWhitelisted(opts: {
         continue;
       }
 
-      const data = (await getRes.json()) as {
-        oauthApp?: Record<string, unknown>;
-      };
+      const data = (await getRes.json()) as Record<string, unknown>;
+      const topKeys = Object.keys(data || {});
+      const wrapperKey =
+        topKeys.find((k) => k.toLowerCase() === 'oauthapp') || 'oAuthApp';
 
-      const appObj = data?.oauthApp;
+      const rawWrapper = data?.[wrapperKey];
+      const appObj =
+        rawWrapper && typeof rawWrapper === 'object'
+          ? (rawWrapper as Record<string, unknown>)
+          : data;
       if (appObj) {
         observedKeys = Object.keys(appObj);
       }
@@ -216,7 +221,7 @@ async function ensureRedirectUriWhitelisted(opts: {
         (typeof appObj?.id === 'string' && appObj.id) || clientId;
       const merged = Array.from(new Set([...existing, ...defaultCanonicalUris]));
 
-      // Determine candidate field names prioritized by any key actually present on oauthApp
+      // Determine candidate field names prioritized by any key actually present on oAuthApp
       const candidateFieldNames = Array.from(
         new Set([
           ...observedKeys.filter((k) => /uri/i.test(k)),
@@ -233,7 +238,16 @@ async function ensureRedirectUriWhitelisted(opts: {
           {
             url: endpoint,
             body: {
-              oauthApp: {
+              [wrapperKey]: {
+                id: appId,
+                [fieldName]: merged
+              }
+            }
+          },
+          {
+            url: endpoint,
+            body: {
+              [wrapperKey]: {
                 id: appId,
                 [fieldName]: merged
               },
@@ -243,7 +257,7 @@ async function ensureRedirectUriWhitelisted(opts: {
           {
             url: endpoint,
             body: {
-              oauthApp: {
+              [wrapperKey]: {
                 id: appId,
                 [fieldName]: merged
               },
@@ -253,7 +267,7 @@ async function ensureRedirectUriWhitelisted(opts: {
           {
             url: `${endpoint}?fieldMask.paths=${encodeURIComponent(fieldName)}`,
             body: {
-              oauthApp: {
+              [wrapperKey]: {
                 id: appId,
                 [fieldName]: merged
               }
@@ -274,17 +288,21 @@ async function ensureRedirectUriWhitelisted(opts: {
           lastStatus = patchRes.status;
           if (!patchRes.ok) continue;
 
-          const patchedJson = (await patchRes.json().catch(() => ({}))) as {
-            oauthApp?: Record<string, unknown>;
-          };
-          const updatedUris = extractUrisFromApp(patchedJson.oauthApp);
+          const patchedJson = (await patchRes.json().catch(() => ({}))) as Record<
+            string,
+            unknown
+          >;
+          const patchedApp =
+            (patchedJson?.[wrapperKey] as Record<string, unknown> | undefined) ||
+            patchedJson;
+          const updatedUris = extractUrisFromApp(patchedApp);
           if (updatedUris.includes(redirectUri)) {
             for (const u of updatedUris) whitelistedUrisCache.add(u);
             return {
               ensured: true,
-              source: `patched_${fieldName}`,
+              source: `patched_${wrapperKey}.${fieldName}`,
               status: patchRes.status,
-              appKeys: Object.keys(patchedJson.oauthApp || {})
+              appKeys: Object.keys(patchedApp || {})
             };
           }
         }
