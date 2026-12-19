@@ -114,7 +114,12 @@ async function ensureRedirectUriWhitelisted(opts: {
   apiKey: string;
   accountId?: string;
   redirectUri: string;
-}): Promise<{ ensured: boolean; source: string; status?: number }> {
+}): Promise<{
+  ensured: boolean;
+  source: string;
+  status?: number;
+  appKeys?: string[];
+}> {
   const { clientId, siteId, apiKey, accountId, redirectUri } = opts;
   if (whitelistedUrisCache.has(redirectUri)) {
     return { ensured: true, source: 'memory_cache' };
@@ -155,6 +160,25 @@ async function ensureRedirectUriWhitelisted(opts: {
   )}`;
 
   let lastStatus = 0;
+  let observedKeys: string[] = [];
+
+  const extractUrisFromApp = (
+    app: Record<string, unknown> | undefined
+  ): string[] => {
+    if (!app) return [];
+    for (const k of [
+      'allowedAuthorizationRedirectUris',
+      'allowedRedirectUris',
+      'authorizationRedirectUris',
+      'redirectUris'
+    ]) {
+      const val = app[k];
+      if (Array.isArray(val)) {
+        return val.filter((v): v is string => typeof v === 'string');
+      }
+    }
+    return [];
+  };
 
   for (const headers of headerVariants) {
     try {
@@ -169,49 +193,100 @@ async function ensureRedirectUriWhitelisted(opts: {
       }
 
       const data = (await getRes.json()) as {
-        oauthApp?: {
-          id?: string;
-          name?: string;
-          allowedAuthorizationRedirectUris?: string[];
-        };
+        oauthApp?: Record<string, unknown>;
       };
 
-      const existing = data?.oauthApp?.allowedAuthorizationRedirectUris ?? [];
-      if (existing.includes(redirectUri)) {
-        whitelistedUrisCache.add(redirectUri);
-        return { ensured: true, source: 'already_whitelisted', status: 200 };
+      const appObj = data?.oauthApp;
+      if (appObj) {
+        observedKeys = Object.keys(appObj);
       }
 
-      const merged = Array.from(new Set([...existing, ...defaultCanonicalUris]));
-      const patchPayloads = [
-        {
-          oauthApp: {
-            allowedAuthorizationRedirectUris: merged
-          }
-        },
-        {
-          oauthApp: {
-            id: data?.oauthApp?.id || clientId,
-            ...(data?.oauthApp?.name ? { name: data.oauthApp.name } : {}),
-            allowedAuthorizationRedirectUris: merged
-          }
-        }
-      ];
+      const existing = extractUrisFromApp(appObj);
+      if (existing.includes(redirectUri)) {
+        whitelistedUrisCache.add(redirectUri);
+        return {
+          ensured: true,
+          source: 'already_whitelisted',
+          status: 200,
+          appKeys: observedKeys
+        };
+      }
 
-      for (const payload of patchPayloads) {
-        const patchRes = await fetchWithTimeout(
-          endpoint,
+      const appId =
+        (typeof appObj?.id === 'string' && appObj.id) || clientId;
+      const merged = Array.from(new Set([...existing, ...defaultCanonicalUris]));
+
+      // Determine candidate field names prioritized by any key actually present on oauthApp
+      const candidateFieldNames = Array.from(
+        new Set([
+          ...observedKeys.filter((k) => /uri/i.test(k)),
+          'allowedAuthorizationRedirectUris',
+          'allowedRedirectUris'
+        ])
+      );
+
+      for (const fieldName of candidateFieldNames) {
+        const patchAttempts: Array<{
+          url: string;
+          body: Record<string, unknown>;
+        }> = [
           {
-            method: 'PATCH',
-            headers,
-            body: JSON.stringify(payload)
+            url: endpoint,
+            body: {
+              oauthApp: {
+                id: appId,
+                [fieldName]: merged
+              },
+              fieldMask: fieldName
+            }
           },
-          4500
-        );
-        lastStatus = patchRes.status;
-        if (patchRes.ok) {
-          for (const u of merged) whitelistedUrisCache.add(u);
-          return { ensured: true, source: 'patched', status: patchRes.status };
+          {
+            url: endpoint,
+            body: {
+              oauthApp: {
+                id: appId,
+                [fieldName]: merged
+              },
+              fieldMask: { paths: [fieldName] }
+            }
+          },
+          {
+            url: `${endpoint}?fieldMask.paths=${encodeURIComponent(fieldName)}`,
+            body: {
+              oauthApp: {
+                id: appId,
+                [fieldName]: merged
+              }
+            }
+          }
+        ];
+
+        for (const attempt of patchAttempts) {
+          const patchRes = await fetchWithTimeout(
+            attempt.url,
+            {
+              method: 'PATCH',
+              headers,
+              body: JSON.stringify(attempt.body)
+            },
+            4500
+          );
+          lastStatus = patchRes.status;
+          if (!patchRes.ok) continue;
+
+          const patchedJson = (await patchRes.json().catch(() => ({}))) as {
+            oauthApp?: Record<string, unknown>;
+          };
+          const updatedUris = extractUrisFromApp(patchedJson.oauthApp);
+          if (updatedUris.includes(redirectUri)) {
+            for (const u of updatedUris) whitelistedUrisCache.add(u);
+            return {
+              ensured: true,
+              source: `patched_${fieldName}`,
+              status: patchRes.status,
+              appKeys: Object.keys(patchedJson.oauthApp || {})
+            };
+          }
         }
       }
     } catch {
@@ -219,7 +294,12 @@ async function ensureRedirectUriWhitelisted(opts: {
     }
   }
 
-  return { ensured: false, source: 'patch_rejected', status: lastStatus };
+  return {
+    ensured: false,
+    source: 'patch_did_not_persist',
+    status: lastStatus,
+    appKeys: observedKeys
+  };
 }
 
 function normalizeManagedAuthUrl(fullUrl: string, checkoutBaseUrl: string): string {
