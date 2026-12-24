@@ -47,6 +47,7 @@ import { DynamicGlassLandingView } from './views/DynamicGlassLandingView';
 import { DynamicShieldingLandingView } from './views/DynamicShieldingLandingView';
 import { TypographyDemoLandingView } from './views/TypographyDemoLandingView';
 import { AccountView } from './views/AccountView';
+import { PolicyView } from './views/PolicyView';
 import { VisualAssistControl } from './components/VisualAssistControl';
 import type { DynamicLandingEntry } from './lib/landingService';
 import { setActivePageWhatsAppHook } from './data/taxonomyData';
@@ -200,6 +201,29 @@ function parsePathname(
   if (clean === '/cuenta' || clean === '/login' || clean === '/iniciar-sesion') {
     return { route: 'cuenta', product: defaultProd, authMode: 'login' };
   }
+  if (
+    clean === '/politica-de-envios' ||
+    clean === '/politicas-de-envio' ||
+    clean === '/politicas-de-envios' ||
+    clean === '/envios'
+  ) {
+    return { route: 'politica-envios', product: defaultProd };
+  }
+  if (
+    clean === '/politica-de-devoluciones' ||
+    clean === '/politicas-de-devolucion' ||
+    clean === '/devoluciones' ||
+    clean === '/garantias'
+  ) {
+    return { route: 'politica-devoluciones', product: defaultProd };
+  }
+  if (
+    clean === '/aviso-de-privacidad' ||
+    clean === '/politica-de-privacidad' ||
+    clean === '/privacidad'
+  ) {
+    return { route: 'aviso-privacidad', product: defaultProd };
+  }
   if (clean === '/zonas' || clean === '/ciudades') {
     return { route: 'zonas', product: defaultProd };
   }
@@ -277,6 +301,12 @@ function buildUrlForRoute(
       return '/demo-tipografia';
     case 'cuenta':
       return '/cuenta';
+    case 'politica-envios':
+      return '/politica-de-envios';
+    case 'politica-devoluciones':
+      return '/politica-de-devoluciones';
+    case 'aviso-privacidad':
+      return '/aviso-de-privacidad';
     case 'zonas':
       return '/zonas';
     case 'ciudad-landing':
@@ -422,6 +452,9 @@ export function App() {
       'thank-you': 'mi pedido en ARXEM',
       'demo-tipografia': 'Cotización de Láminas de Plomo para Rayos X en Tepatitlán Jalisco',
       cuenta: 'mi cuenta y cotizaciones en ARXEM',
+      'politica-envios': 'Política de Envíos y Cobertura Nacional ARXEM',
+      'politica-devoluciones': 'Política de Devoluciones y Garantías ARXEM',
+      'aviso-privacidad': 'Aviso de Privacidad y Datos Fiscales ARXEM',
     };
 
     const INDUSTRY_HOOKS: Record<SectorSlug, string> = {
@@ -914,6 +947,15 @@ export function App() {
             initialMode={accountMode}
             cartItems={cartItems}
             onOpenCart={() => setCartOpen(true)}
+            onNavigate={handleNavigate}
+          />
+        )}
+
+        {(activeRoute === 'politica-envios' ||
+          activeRoute === 'politica-devoluciones' ||
+          activeRoute === 'aviso-privacidad') && (
+          <PolicyView
+            policySlug={activeRoute}
             onNavigate={handleNavigate}
           />
         )}

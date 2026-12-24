@@ -38,7 +38,10 @@ export type ActiveRoute =
   | 'vidrio-landing'
   | 'lamina-landing'
   | 'demo-tipografia'
-  | 'cuenta';
+  | 'cuenta'
+  | 'politica-envios'
+  | 'politica-devoluciones'
+  | 'aviso-privacidad';
 
 interface NavbarProps {
   activeRoute: ActiveRoute;

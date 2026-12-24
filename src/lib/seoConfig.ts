@@ -12,6 +12,7 @@ import {
   buildLeadSheetFaqItems,
   type DynamicLandingEntry
 } from './landingService.js';
+import { POLICY_META_BY_ROUTE } from './wixPolicies.js';
 
 export const BRAND_SUFFIX = 'ARXEM PROTECCIÓN CONTRA RAYOS X';
 export const PRODUCT_BRAND_SUFFIX = 'ARXEM Protección contra Rayos X';
@@ -649,6 +650,35 @@ export function resolveSeoMetadata(params: {
       canonicalPath: '/cuenta',
       robots: 'noindex, nofollow',
       ogType: 'website'
+    };
+  }
+
+  if (
+    activeRoute === 'politica-envios' ||
+    activeRoute === 'politica-devoluciones' ||
+    activeRoute === 'aviso-privacidad'
+  ) {
+    const pMeta = POLICY_META_BY_ROUTE[activeRoute];
+    return {
+      title: pMeta.seoTitle,
+      description: pMeta.seoDescription,
+      primaryKeyword: pMeta.primaryKeyword,
+      secondaryKeywords: pMeta.secondaryKeywords,
+      canonicalPath: pMeta.canonicalPath,
+      robots: 'index, follow',
+      ogType: 'website',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: pMeta.seoTitle,
+        description: pMeta.seoDescription,
+        url: `${origin}${pMeta.canonicalPath}`,
+        isPartOf: {
+          '@type': 'WebSite',
+          name: BRAND_SUFFIX,
+          url: origin
+        }
+      }
     };
   }
 

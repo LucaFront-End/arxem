@@ -757,6 +757,34 @@ export const AccountView: React.FC<AccountViewProps> = ({
                         Inicia sesión aquí
                       </button>
                     </p>
+
+                    <p className="text-center text-[11px] text-[#475569] pt-1">
+                      Al crear tu cuenta aceptas nuestro{' '}
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('aviso-privacidad')}
+                        className="text-[#0052FF] hover:underline font-medium"
+                      >
+                        Aviso de Privacidad
+                      </button>
+                      ,{' '}
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('politica-envios')}
+                        className="text-[#0052FF] hover:underline font-medium"
+                      >
+                        Política de Envíos
+                      </button>{' '}
+                      y{' '}
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('politica-devoluciones')}
+                        className="text-[#0052FF] hover:underline font-medium"
+                      >
+                        Devoluciones
+                      </button>
+                      .
+                    </p>
                   </form>
                 )}
               </div>

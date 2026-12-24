@@ -78,6 +78,24 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
       email="ventas@arxem.mx"
       copiedLabel="¡Correo copiado al portapapeles! ✓"
       note="*Atención directa sin conmutador: 55 1313 5860 · Facturación CFDI 4.0 inmediata."
+      legalLabel="04 // POLÍTICAS & PRIVACIDAD"
+      legalLinks={[
+        {
+          title: 'Política de Envíos',
+          href: '/politica-de-envios',
+          onClick: () => onNavigate('politica-envios'),
+        },
+        {
+          title: 'Devoluciones y Garantías',
+          href: '/politica-de-devoluciones',
+          onClick: () => onNavigate('politica-devoluciones'),
+        },
+        {
+          title: 'Aviso de Privacidad',
+          href: '/aviso-de-privacidad',
+          onClick: () => onNavigate('aviso-privacidad'),
+        },
+      ]}
       stickers={['nom', 'pb', 'glass', 'logistics']}
       credits={[
         { role: 'Normativa Oficial', name: 'NOM-229-SSA1-2002 · COFEPRIS' },

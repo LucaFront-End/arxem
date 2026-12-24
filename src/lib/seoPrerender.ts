@@ -20,8 +20,14 @@ import { slugifyProduct } from './catalogFeed';
 import {
   DEFAULT_FX_MARGIN_MXN,
   DEFAULT_WIX_CLIENT_ID,
+  DEFAULT_WIX_SITE_ID,
   fetchLiveCatalogWithWixAndBanxico
 } from './wixHeadless';
+import {
+  POLICY_META_BY_ROUTE,
+  buildFallbackPolicyDocument,
+  queryAndSyncWixPolicyCollection
+} from './wixPolicies';
 import {
   buildCityFaqItems,
   buildGlassFaqItems,
@@ -202,7 +208,10 @@ function buildSemanticBodyHtml(params: {
     '<a href="/blindaje-personalizado">Calculadora de Láminas de Plomo</a> · ',
     '<a href="/industrias">Soluciones por Industria</a> · ',
     '<a href="/zonas">Cobertura en México</a> · ',
-    '<a href="/contacto">Contacto</a>',
+    '<a href="/contacto">Contacto</a> · ',
+    '<a href="/politica-de-envios">Política de Envíos</a> · ',
+    '<a href="/politica-de-devoluciones">Devoluciones</a> · ',
+    '<a href="/aviso-de-privacidad">Aviso de Privacidad</a>',
     '</nav>',
     '</main>'
   );
@@ -514,6 +523,58 @@ export async function generateStaticSeoPages(
       })
     );
   }
+
+  // 1b. Legal & Operational Policies synced dynamically with Wix CMS
+  const wixApiKey = getProcEnv('WIX_API_KEY');
+  const wixSiteId = getProcEnv('WIX_SITE_ID') || DEFAULT_WIX_SITE_ID;
+  const wixClientId = getProcEnv('WIX_CLIENT_ID') || DEFAULT_WIX_CLIENT_ID;
+  const policyRoutes: Array<{
+    paths: string[];
+    route: 'politica-envios' | 'politica-devoluciones' | 'aviso-privacidad';
+  }> = [
+    { paths: ['/politica-de-envios'], route: 'politica-envios' },
+    {
+      paths: ['/politica-de-devoluciones', '/devoluciones'],
+      route: 'politica-devoluciones'
+    },
+    { paths: ['/aviso-de-privacidad'], route: 'aviso-privacidad' }
+  ];
+
+  await Promise.all(
+    policyRoutes.map(async ({ paths, route }) => {
+      const pMeta = POLICY_META_BY_ROUTE[route];
+      const doc = await queryAndSyncWixPolicyCollection({
+        collectionId: pMeta.collectionId,
+        apiKey: wixApiKey,
+        siteId: wixSiteId,
+        clientId: wixClientId,
+        seedIfEmpty: Boolean(wixApiKey)
+      }).catch(() => buildFallbackPolicyDocument(route));
+
+      const seo = resolveSeoMetadata({
+        activeRoute: route,
+        storeFilter: DEFAULT_STORE_FILTER,
+        selectedIndustry: 'clinicas',
+        selectedProduct: defaultProd,
+        origin
+      });
+
+      const bodyHtml = buildSemanticBodyHtml({
+        eyebrow: pMeta.eyebrow,
+        heading: `${pMeta.thinHeading} ${pMeta.boldHeading}`,
+        subheading: pMeta.summary,
+        bullets: doc.sections.map((sec) => `${sec.numero} · ${sec.title}`),
+        faqs: doc.sections.map((sec) => ({
+          question: `${sec.numero}. ${sec.title}`,
+          answer: [sec.contenido, ...sec.bullets].filter(Boolean).join(' ')
+        }))
+      });
+
+      for (const p of paths) {
+        registerPage(p, 'pages', seo, bodyHtml);
+      }
+    })
+  );
 
   // 2. Store Category Pages
   for (const col of STORE_COLLECTIONS) {

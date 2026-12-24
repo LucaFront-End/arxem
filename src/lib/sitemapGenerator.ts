@@ -104,7 +104,10 @@ export function generatePagesSitemapXml(siteUrl: string): string {
     { path: '/tienda', changefreq: 'daily', priority: '0.9' },
     { path: '/zonas', changefreq: 'daily', priority: '0.8' },
     { path: '/nosotros', changefreq: 'monthly', priority: '0.7' },
-    { path: '/contacto', changefreq: 'monthly', priority: '0.7' }
+    { path: '/contacto', changefreq: 'monthly', priority: '0.7' },
+    { path: '/politica-de-envios', changefreq: 'monthly', priority: '0.6' },
+    { path: '/politica-de-devoluciones', changefreq: 'monthly', priority: '0.6' },
+    { path: '/aviso-de-privacidad', changefreq: 'monthly', priority: '0.6' }
   ];
 
   return wrapUrlset(

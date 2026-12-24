@@ -63,7 +63,10 @@ export const CatalogDownloadPopup: React.FC<CatalogDownloadPopupProps> = ({
     if (
       activeRoute === 'thank-you' ||
       activeRoute === 'demo-tipografia' ||
-      activeRoute === 'cuenta'
+      activeRoute === 'cuenta' ||
+      activeRoute === 'politica-envios' ||
+      activeRoute === 'politica-devoluciones' ||
+      activeRoute === 'aviso-privacidad'
     )
       return;
     try {

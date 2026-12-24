@@ -302,6 +302,8 @@ export interface StickerSlapFooterProps {
   email?: string;
   copiedLabel?: string;
   note?: string;
+  legalLabel?: string;
+  legalLinks?: Job[];
   socials?: Social[];
   stickers?: StickerSpec[];
   credits?: Credit[];
@@ -447,6 +449,10 @@ const CSS =
   ".ssf-map:hover{color:#fff}" +
   ".ssf-map:hover path,.ssf-map:focus-visible path{animation:ssf-rewrite .7s cubic-bezier(.6,0,.3,1)}" +
   ".ssf-note{margin-top:clamp(12px,1.2cqw,16px);max-width:38ch;font-size:12px;line-height:1.55;color:rgba(247,247,244,0.45)}" +
+  ".ssf-legal{margin-top:clamp(18px,1.8cqw,24px);padding-top:clamp(14px,1.4cqw,18px);border-top:1px solid rgba(255,255,255,0.08);width:100%}" +
+  ".ssf-legal-list{display:flex;flex-wrap:wrap;gap:8px 16px}" +
+  ".ssf-legal-link{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.08em;color:rgba(247,247,244,0.68);transition:color .2s ease}" +
+  ".ssf-legal-link:hover{color:#60A5FA;text-decoration:underline}" +
   // the wordmark stage
   ".ssf-stage{position:relative;z-index:1;margin-top:auto;width:min(92%,calc(var(--ssf-wmh) * var(--ssf-ar)));align-self:center;padding:clamp(16px,2cqw,28px) clamp(8px,1cqw,16px) 0}" +
   ".ssf-stage-in{position:relative;container-type:inline-size;transform:translateY(calc((1 - var(--ssf-sp,1)) * 12%))}" +
@@ -1009,6 +1015,8 @@ export default function StickerSlapFooter({
   email = "ventas@arxem.mx",
   copiedLabel = "¡Correo copiado al portapapeles! ✓",
   note = "*Atención directa sin conmutador: 55 1313 5860 · Facturación CFDI 4.0 inmediata.",
+  legalLabel = "04 // POLÍTICAS & AVISO LEGAL",
+  legalLinks = [],
   socials = DEFAULT_SOCIALS,
   stickers = DEFAULT_STICKERS,
   credits = DEFAULT_CREDITS,
@@ -1415,6 +1423,23 @@ export default function StickerSlapFooter({
           )}
         </ul>
         {note && <p className="ssf-note">{note}</p>}
+        {legalLinks.length > 0 && (
+          <div className="ssf-legal">
+            {legalLabel && <h3 className="ssf-tag">{legalLabel}</h3>}
+            <ul className="ssf-legal-list">
+              {legalLinks.map((lnk, idx) => (
+                <li key={idx}>
+                  <a
+                    className="ssf-legal-link"
+                    {...linkProps(lnk.href, lnk.onClick)}
+                  >
+                    {lnk.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <span className="ssf-sr" role="status">
           {copied ? "Correo copiado" : ""}
         </span>

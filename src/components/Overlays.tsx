@@ -296,6 +296,32 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             >
               Vaciar carrito
             </button>
+
+            <div className="pt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[10px] text-[#475569]">
+              <a
+                href="/politica-de-envios"
+                onClick={onClose}
+                className="hover:text-[#0052FF] hover:underline"
+              >
+                Política de Envíos
+              </a>
+              <span>·</span>
+              <a
+                href="/politica-de-devoluciones"
+                onClick={onClose}
+                className="hover:text-[#0052FF] hover:underline"
+              >
+                Devoluciones
+              </a>
+              <span>·</span>
+              <a
+                href="/aviso-de-privacidad"
+                onClick={onClose}
+                className="hover:text-[#0052FF] hover:underline"
+              >
+                Aviso de Privacidad
+              </a>
+            </div>
           </div>
         )}
       </div>
